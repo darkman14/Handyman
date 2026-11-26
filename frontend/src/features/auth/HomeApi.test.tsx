@@ -69,7 +69,7 @@ describe('home calls GET /api/me', () => {
   it('AC3 signs out once and flags the ended session when 401 persists', async () => {
     fetchMock.mockImplementation(async () => json(401));
     await renderHome();
-    expect(await screen.findByText('status:signedOut ended:true')).toBeTruthy();
+    expect(await screen.findByText('status:signedOut ended:true', { includeHiddenElements: true })).toBeTruthy();
     expect(refreshSession).toHaveBeenCalledTimes(1);
     expect(signOut).toHaveBeenCalledTimes(1);
   });
@@ -78,7 +78,10 @@ describe('home calls GET /api/me', () => {
     fetchMock.mockImplementation(async () => json(403, { code: 'user_blocked' }));
     await renderHome();
     expect(await screen.findByText('Your account has been blocked. Contact support.')).toBeTruthy();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Sign out' }).pop()!);
+    // BUG-0028: only the blocked screen is rendered, nothing else is reachable
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.queryByText(/^status:/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(signOut).toHaveBeenCalledWith({ scope: 'local' }));
     await waitFor(() => expect(screen.queryByText(/has been blocked/)).toBeNull());
   });

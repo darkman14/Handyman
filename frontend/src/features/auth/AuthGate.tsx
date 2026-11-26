@@ -1,5 +1,6 @@
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { en } from '@/i18n/en';
 import { LoadingScreen } from '@/ui';
 import { useAuth } from './AuthProvider';
@@ -31,11 +32,36 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [key]);
 
   const covered = status === 'restoring' || target !== null;
+  // Blocked: nothing else is rendered, so nothing is reachable by Tab or a screen reader.
+  if (blocked) return <BlockedScreen />;
   return (
     <>
-      {children}
+      <CoveredTree hidden={covered}>{children}</CoveredTree>
       {covered ? <LoadingScreen overlay label={en.session.restoring} /> : null}
-      {blocked ? <BlockedScreen /> : null}
     </>
   );
 }
+
+/** Keeps the navigator mounted (router.replace needs it) but unreachable while it is covered. */
+function CoveredTree({ hidden, children }: { hidden: boolean; children: ReactNode }) {
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    // `inert` only exists on web DOM nodes; on native the ref has no setAttribute.
+    const node = ref.current as unknown as { setAttribute?: (n: string, v: string) => void; removeAttribute?: (n: string) => void } | null;
+    if (hidden) node?.setAttribute?.('inert', '');
+    else node?.removeAttribute?.('inert');
+  }, [hidden]);
+  return (
+    <View
+      ref={ref}
+      style={styles.fill}
+      aria-hidden={hidden || undefined}
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+    >
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({ fill: { flex: 1 } });
