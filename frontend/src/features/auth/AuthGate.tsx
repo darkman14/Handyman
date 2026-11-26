@@ -19,7 +19,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   const isPublic = isPublicPath(pathname);
   const redirectParam = typeof params.redirect === 'string' ? params.redirect : undefined;
-  const target = status === 'signedOut' && !isPublic
+  const target = blocked ? null : status === 'signedOut' && !isPublic
     ? { pathname: '/' as const, params: pathname === DEFAULT_HOME ? {} : { redirect: pathname } }
     : status === 'signedIn' && isPublic
       ? safeRedirect(redirectParam) ?? DEFAULT_HOME

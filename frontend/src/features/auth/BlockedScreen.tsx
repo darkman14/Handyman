@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ComponentRef } from 'react';
-import { AccessibilityInfo, findNodeHandle, StyleSheet, View } from 'react-native';
+import { useRef, type ComponentRef } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useFocusOnMount } from '@/lib/useFocusOnMount';
 import { en } from '@/i18n/en';
 import { Button, Card, Screen, Text, useTheme } from '@/ui';
 import { useAuth } from './AuthProvider';
@@ -9,11 +10,7 @@ export function BlockedScreen() {
   const { signOut } = useAuth();
   const { colors } = useTheme();
   const messageRef = useRef<ComponentRef<typeof View>>(null);
-  useEffect(() => {
-    messageRef.current?.focus?.(); // web: moves keyboard focus to the message
-    const node = findNodeHandle(messageRef.current);
-    if (node) AccessibilityInfo.setAccessibilityFocus(node);
-  }, []);
+  useFocusOnMount(messageRef);
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
       <Screen>
