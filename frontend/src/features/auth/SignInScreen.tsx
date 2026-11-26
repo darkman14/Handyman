@@ -3,7 +3,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { en } from '@/i18n/en';
-import { Button, Card, Screen, Text, TextField } from '@/ui';
+import { Banner, Button, Card, Screen, Text, TextField } from '@/ui';
+import { useAuth } from './AuthProvider';
 import { normalizeSerbianPhone, SERBIA_PREFIX } from './phone';
 import { safeRedirect } from './redirect';
 import { useRequestCode } from './useRequestCode';
@@ -15,6 +16,7 @@ type Values = z.infer<typeof schema>;
 
 export function SignInScreen() {
   const router = useRouter();
+  const { sessionEnded } = useAuth();
   const { phone: param, redirect } = useLocalSearchParams<{ phone?: string; redirect?: string }>();
   const safeTarget = safeRedirect(redirect);
   const initialPhone = (typeof param === 'string' && normalizeSerbianPhone(param)) || SERBIA_PREFIX;
@@ -34,6 +36,7 @@ export function SignInScreen() {
 
   return (
     <Screen>
+      {sessionEnded ? <Banner message={en.session.ended} /> : null}
       <Card>
         <Text variant="title" role="header">{en.auth.signInTitle}</Text>
         <Text muted>{en.auth.signInHelp}</Text>

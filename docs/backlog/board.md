@@ -11,7 +11,7 @@
 | US-0007 | Request a sign-in code by phone | E02 | done |
 | US-0008 | Sign in with the SMS code | E02 | done |
 | US-0009 | Stay signed in and sign out | E02 | done |
-| US-0010 | App calls the API as the signed-in user | E02 | ready |
+| US-0010 | App calls the API as the signed-in user | E02 | in-progress |
 | US-0011 | Business tables exist in a locked-down app schema | E01 | done |
 | US-0012 | The database refuses duplicates that break core rules | E01 | done |
 | US-0013 | A job moves only along the allowed lifecycle | E01 | done |

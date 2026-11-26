@@ -3,6 +3,8 @@ import { en } from '@/i18n/en';
 import { supabase } from '@/lib/supabase';
 import { SignInScreen } from './SignInScreen';
 
+let mockEnded = false;
+jest.mock('./AuthProvider', () => ({ useAuth: () => ({ sessionEnded: mockEnded }) }));
 const mockPush = jest.fn();
 let mockParams: { phone?: string } = {};
 jest.mock('expo-router', () => ({
@@ -17,6 +19,7 @@ const send = () => screen.getByRole('button', { name: en.auth.sendCode });
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
+  mockEnded = false;
   signIn.mockResolvedValue({ data: {}, error: null });
 });
 
@@ -110,5 +113,15 @@ describe('SignInScreen', () => {
     mockParams = { phone: '+381600000201' };
     await render(<SignInScreen />);
     expect(field().props.value).toBe('+381600000201');
+  });
+});
+
+describe('SignInScreen session ended', () => {
+  it('shows the info banner only after the session ended', async () => {
+    await render(<SignInScreen />);
+    expect(screen.queryByText(en.session.ended)).toBeNull();
+    mockEnded = true;
+    await render(<SignInScreen />);
+    expect(screen.getByText('Your session has ended. Sign in again.')).toBeTruthy();
   });
 });

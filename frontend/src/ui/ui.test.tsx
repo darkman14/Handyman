@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Badge, Button, Card, ConfirmDialog, LoadingScreen, Screen, Stars, Text, TextField } from '.';
+import { Badge, Banner, Button, Card, ConfirmDialog, LoadingScreen, Screen, Stars, Text, TextField } from '.';
 
 describe('Button', () => {
   it('renders, handles press and has an accessibility label', async () => {
@@ -115,5 +115,13 @@ describe('LoadingScreen', () => {
   it('shows its label', async () => {
     await render(<LoadingScreen label="Loading" />);
     expect(screen.getByText('Loading')).toBeTruthy();
+  });
+});
+
+describe('Banner', () => {
+  it('shows its message as an alert', async () => {
+    await render(<Banner message="Heads up" />);
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByText('Heads up')).toBeTruthy();
   });
 });

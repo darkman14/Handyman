@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { AuthProvider } from './AuthProvider';
 import { HomeScreen } from './HomeScreen';
@@ -6,11 +7,17 @@ import { HomeScreen } from './HomeScreen';
 const getSession = supabase.auth.getSession as jest.Mock;
 const signOut = supabase.auth.signOut as jest.Mock;
 
-const renderHome = () => render(<AuthProvider><HomeScreen /></AuthProvider>);
+const renderHome = () =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <AuthProvider><HomeScreen /></AuthProvider>
+    </QueryClientProvider>,
+  );
 
 beforeEach(() => {
   jest.clearAllMocks();
-  getSession.mockResolvedValue({ data: { session: { user: { phone: '381600000201' } } }, error: null });
+  global.fetch = jest.fn(async () => new Response('{}', { status: 200 })) as never;
+  getSession.mockResolvedValue({ data: { session: { access_token: 't', user: { id: 'u1', phone: '381600000201' } } }, error: null });
 });
 
 it('greets the signed-in user by phone', async () => {

@@ -3,7 +3,7 @@ id: US-0010
 title: App calls the API as the signed-in user
 epic: E02
 feature: F02.3
-status: ready
+status: in-progress
 ---
 
 ## Story
@@ -49,7 +49,12 @@ As a signed-in client or worker, I want the app to talk to the Handyman API as m
 - 2026-11-10: the blocked screen shows generic text without support contact details for the MVP.
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+`GET /api/me` (no behaviour change, contract made truthful):
+- 200 `MeResponse { id: uuid }`
+- 401 problem+json, code `unauthorized` (missing/invalid token)
+- 403 problem+json, code `user_blocked`
+- 404 problem+json, code `profile_missing`
+- `ProblemDetails` schema now has a `code: string` property (all problem+json bodies carry a stable code; validation errors also carry `errors`).
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |

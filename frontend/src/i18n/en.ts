@@ -20,11 +20,16 @@ export const en = {
   },
   session: {
     restoring: 'Loading your session',
+    ended: 'Your session has ended. Sign in again.',
+    blocked: 'Your account has been blocked. Contact support.',
   },
   home: {
     title: 'Welcome',
     signedInAs: 'Signed in as {phone}',
     loading: 'Loading',
+    signedIn: 'Signed in',
+    error: 'Something went wrong. Try again.',
+    retry: 'Try again',
     placeholder: 'Your home screen is coming soon.',
     signOut: 'Sign out',
     signOutTitle: 'Sign out?',
