@@ -3,7 +3,7 @@ id: US-0010
 title: App calls the API as the signed-in user
 epic: E02
 feature: F02.3
-status: in-progress
+status: done
 ---
 
 ## Story
@@ -59,10 +59,10 @@ As a signed-in client or worker, I want the app to talk to the Handyman API as m
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | n/a | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | n/a | |
+| AC1 | pass (api): `Ac1_me_with_valid_token_returns_200_with_exactly_the_id` | pass (app): `AC1 home shows a loading state, then Signed in, and the call carries a bearer token`, `AC1 token never appears in the URL or the browser console`, `AC1 reload keeps calling the API as the same user` |
+| AC2 | n/a | pass (app, real API + Supabase): `AC2 invalid access token that is not yet expired is replaced by a refreshed one and the call succeeds`, `AC2 expired access token is refreshed silently before the call` |
+| AC3 | pass (api, status): `Ac3_me_without_token_returns_401`, `Ac3_me_with_garbage_token_returns_401`, `Ac3_me_with_expired_token_returns_401`. Gap: 401 body is empty, not problem+json with a code, BUG-0027 (low), pinned by `KNOWN_GAP_BUG_0027_...` | pass (app): `AC3 401 after a successful refresh signs out once...`, `AC3 banner is gone after the next sign-in...`, `AC3 401 when the refresh is rejected...`, `AC3 banner is not a permanent flag...`. Several parallel 401s cannot be triggered from the home screen (one call); covered by Jest only |
+| AC4 | pass (api): `Ac4_blocked_user_gets_403_problem_json_user_blocked_on_me_and_other_endpoints`, `Ac4_unblocked_again_after_clearing_blocked_at`, `Ac4_blocked_body_has_no_contact_details_or_user_data`, `Ac4_a_different_403_code_does_not_collide_with_user_blocked`, `Ac4_missing_profile_is_404_profile_missing_never_user_blocked`. Contract tests: `Contract_*` (4) | pass (app): `AC4 blocked user sees the full-screen message...`, `AC4 blocked screen stays through URL navigation, reload and the back button`, `AC4 blocked user does not make the app loop...` (BUG-0031), `AC4 blocked: Tab and Shift+Tab cannot leave the blocked screen...` (BUG-0028), `AC4 Sign out from the blocked screen...`, `AC4 403 with another code (not_allowed) or no body...`, phone and desktop width tests. Confirmed manually in a real browser with real Petar blocked (cleared afterwards): message plus single Sign out, focus on the message, Tab cannot leave, URLs and back keep it, 1 call to /api/me, Sign out returns to sign-in, Ana signs in afterwards. BUG-0028, 0029, 0031 fixed |
+| AC5 | n/a | pass (app): `AC5 500/502/503 shows the error message and Try again repeats the call`, `AC5 network error ...`, `AC5 double click on Try again ...`, `AC5 error screen ... phone width` |
 
 ## Dev notes

@@ -383,8 +383,10 @@ test.describe('US-0008 sign in with the SMS code', () => {
     await signIn(page).click();
     await expect(page.getByText(`Signed in as ${ANA.shown}`)).toBeVisible();
     await page.goBack();
-    // Observation only: the code screen is replaced by home, so back lands on sign-in; the code field is never prefilled.
-    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    // Back lands on '/', which a signed-in user is sent away from (US-0009 AC3), so home shows again (it used to
+    // flash sign-in first). Either way the code screen with a stale code is never shown.
+    await expect(page.getByText(`Signed in as ${ANA.shown}`)).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Code' })).toHaveCount(0);
   });
 
   test('no token or code appears in the URL after sign-in', async ({ page }) => {
