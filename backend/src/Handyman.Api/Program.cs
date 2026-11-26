@@ -45,7 +45,7 @@ builder.Services.AddScoped<IDevSeedStep, SeedDevUsersStep>();
 builder.Services.AddScoped<IDevSeedStep, SeedDevWorkersStep>();
 // Sample jobs need users, workers, trades and areas from the steps above.
 builder.Services.AddScoped<IDevSeedStep, SeedDevSampleJobsStep>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddSchemaTransformer<ProblemCodeSchemaTransformer>());
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 // Unreadable bodies/parameters must throw (in every environment) so the exception handler answers 400 validation_failed.
@@ -94,8 +94,10 @@ api.MapGet("/me", (System.Security.Claims.ClaimsPrincipal user, HttpContext http
         if (status is not { ProfileExists: true })
             return Results.Problem(ApiExceptionHandler.ProblemFor(StatusCodes.Status404NotFound, "profile_missing", "Not found",
                 "Your profile has not been created yet."));
-        return Results.Ok(new { id = user.Id() });
+        return Results.Ok(new MeResponse(user.Id()));
     }).WithName("GetMe")
+    .Produces<MeResponse>(StatusCodes.Status200OK)
+    .ProducesProblem(StatusCodes.Status401Unauthorized) // unauthorized
     .ProducesProblem(StatusCodes.Status403Forbidden)  // user_blocked
     .ProducesProblem(StatusCodes.Status404NotFound);  // profile_missing
 Handyman.Api.Features.Trades.ListTrades.Map(api);

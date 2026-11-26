@@ -78,6 +78,10 @@ export interface components {
             name: string;
             kind: string;
         };
+        MeResponse: {
+            /** Format: uuid */
+            id: string;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -85,6 +89,8 @@ export interface components {
             status?: null | number | string;
             detail?: null | string;
             instance?: null | string;
+            /** @description Stable machine-readable error code, e.g. user_blocked, profile_missing, unauthorized, validation_failed. */
+            code?: string;
         };
         TradeResponse: {
             /** Format: int32 */
@@ -127,6 +133,24 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Forbidden */
             403: {
                 headers: {
