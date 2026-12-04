@@ -4,7 +4,7 @@ title: 415 (wrong content type) comes back with an empty body: no problem+json, 
 story: US-0017
 criterion: AC4
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 

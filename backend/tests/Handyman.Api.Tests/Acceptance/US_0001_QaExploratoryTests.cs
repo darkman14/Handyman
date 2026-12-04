@@ -362,10 +362,8 @@ public class US_0001_QaExploratoryTests(ApiFactory factory) : IClassFixture<ApiF
     }
 
     [Fact]
-    public async Task KNOWN_GAP_BUG_0016_all_zero_guid_sub_is_accepted_but_should_be_401() =>
-        // Desired: 401 (the nil GUID is not a user id). Pins current behavior so the suite stays green; flip to Unauthorized when fixed.
-        // Since US-0002 the token is still accepted but no app.users row exists for the nil id, so /me answers 404 profile_missing.
-        (await Me(Raw(Hdr(), Pay(sub: Guid.Empty.ToString())))).ShouldBe(HttpStatusCode.NotFound);
+    public async Task BUG_0016_all_zero_guid_sub_returns_401() =>
+        (await Me(Raw(Hdr(), Pay(sub: Guid.Empty.ToString())))).ShouldBe(HttpStatusCode.Unauthorized);
 
     [Fact]
     public async Task Sub_as_number_null_array_or_object_returns_401()
@@ -511,7 +509,7 @@ public class US_0001_QaExploratoryTests(ApiFactory factory) : IClassFixture<ApiF
             var res = await Send("/api/me", token);
             res.StatusCode.ShouldBe(HttpStatusCode.Unauthorized, name);
             var body = await res.Content.ReadAsStringAsync();
-            body.ShouldBeEmpty(name);
+            body.ShouldContain("\"code\":\"unauthorized\"", Case.Sensitive, name);
             var headers = string.Join("\n", res.Headers.Select(h => $"{h.Key}: {string.Join(",", h.Value)}"));
             foreach (var secret in new[] { TestAuth.Secret, "Exception", "StackTrace", "   at ", "Npgsql", "Microsoft.", "System." })
             {
