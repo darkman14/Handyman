@@ -10,11 +10,17 @@ public sealed record AreaResponse(int Id, string Name, string Kind);
 /// <summary>ParentId null (or empty in the query string) means the top level.</summary>
 public sealed record ListAreasQuery(int? ParentId) : IQuery<IReadOnlyList<AreaResponse>>
 {
-    /// <summary>Empty or missing is the top level; anything that is not an integer is a 400 naming parentId.</summary>
+    private static readonly System.Text.RegularExpressions.Regex Canonical =
+        new(@"\A(0|-?[1-9][0-9]*)\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Missing or exactly empty is the top level (US-0020 AC1). Anything else must be the canonical integer spelling
+    /// (0, 5, -5: no plus sign, no leading zeros, no -0, no whitespace) or it is a 400 naming parentId.
+    /// </summary>
     public static ListAreasQuery From(string? parentId)
     {
-        if (string.IsNullOrWhiteSpace(parentId)) return new ListAreasQuery((int?)null);
-        if (!int.TryParse(parentId, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var id))
+        if (string.IsNullOrEmpty(parentId)) return new ListAreasQuery((int?)null);
+        if (!Canonical.IsMatch(parentId) || !int.TryParse(parentId, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var id))
             throw new Infrastructure.InvalidParameterException("parentId", "parentId must be a whole number.");
         return new ListAreasQuery(id);
     }

@@ -72,7 +72,8 @@ if (!isDocGeneration && migrateOnStartup)
 if (!isDocGeneration)
     await DevSeedStartup.RunAsync(app.Services, app.Environment, app.Configuration);
 
-app.UseExceptionHandler(); // first, so it catches everything below; 401/403 are not exceptions and stay as they are
+app.UseExceptionHandler(); // first, so it catches everything below
+app.UseStatusCodePages(ApiExceptionHandler.WriteStatusCodeAsync); // problem+json for empty 4xx (404, 405, 415, 403)
 app.UseSerilogRequestLogging();
 app.UseCors();
 app.UseAuthentication();

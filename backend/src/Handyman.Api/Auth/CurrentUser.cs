@@ -8,6 +8,6 @@ public static class CurrentUser
     public static Guid Id(this ClaimsPrincipal user)
     {
         var sub = user.FindFirstValue("sub") ?? user.FindFirstValue(ClaimTypes.NameIdentifier);
-        return Guid.TryParse(sub, out var id) ? id : throw new UnauthorizedAccessException("Token has no valid sub claim.");
+        return Guid.TryParse(sub, out var id) && id != Guid.Empty ? id : throw new UnauthorizedAccessException("Token has no valid sub claim.");
     }
 }
