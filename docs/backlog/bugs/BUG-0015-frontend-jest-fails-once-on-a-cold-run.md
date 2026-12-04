@@ -4,7 +4,7 @@ title: One frontend Jest test fails on the first (cold) run after a build, then 
 story: none
 criterion: none
 severity: low
-status: open
+status: fixed
 found-by: tech lead
 ---
 
@@ -23,3 +23,6 @@ Suspect: a default 5 s test timeout hit while Jest transforms files on a cold ca
 
 ## Suggested fix (optional)
 Reproduce with `npx jest --clearCache && npm test` and keep the full output. If it is a timeout, set a suitable `testTimeout` in the Jest config or reduce the work in the slow test. Do not add retries.
+
+## Resolution
+Reproduced on 2026-12-04 with `npx jest --clearCache && npx jest`: the first test of several suites (`Screen > renders its children`, `home calls GET /api/me > AC1 ...`) exceeded the 5 s default while Jest transformed files. Fixed by `"testTimeout": 30000` in the Jest config in `frontend/package.json`. A cold-cache run now passes (110 of 110). No retries added.

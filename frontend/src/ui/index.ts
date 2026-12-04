@@ -9,3 +9,4 @@ export { Badge } from './Badge';
 export { Stars } from './Stars';
 export { ConfirmDialog } from './ConfirmDialog';
 export { LoadingScreen } from './LoadingScreen';
+export { Banner } from './Banner';

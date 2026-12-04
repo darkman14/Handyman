@@ -1,9 +1,18 @@
 import type { Session } from '@supabase/supabase-js';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { subscribeApiEvents } from '@/api/client';
 import { supabase } from '@/lib/supabase';
 
 export type AuthStatus = 'restoring' | 'signedIn' | 'signedOut';
-type AuthValue = { status: AuthStatus; session: Session | null; signOut: () => Promise<void> };
+type AuthValue = {
+  status: AuthStatus;
+  session: Session | null;
+  signOut: () => Promise<void>;
+  /** True after the API rejected the session for good; shown on the sign-in screen until the next sign-in. */
+  sessionEnded: boolean;
+  /** True when the API said the account is blocked; the gate then shows only the blocked screen. */
+  blocked: boolean;
+};
 
 const AuthContext = createContext<AuthValue | null>(null);
 
@@ -12,11 +21,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     status: 'restoring',
     session: null,
   });
+  const [sessionEnded, setSessionEnded] = useState(false);
+  const [blocked, setBlocked] = useState(false);
+  const endedRef = useRef(false);
+
+  useEffect(
+    () =>
+      subscribeApiEvents({
+        onBlocked: () => setBlocked(true),
+        // Several calls can fail together: end the session only once.
+        onSessionEnded: () => {
+          if (endedRef.current) return;
+          endedRef.current = true;
+          setSessionEnded(true);
+          setState({ status: 'signedOut', session: null });
+          Promise.resolve(supabase.auth.signOut({ scope: 'local' })).catch(() => {});
+        },
+      }),
+    [],
+  );
 
   useEffect(() => {
     let active = true;
-    const apply = (session: Session | null) =>
-      active && setState({ status: session ? 'signedIn' : 'signedOut', session });
+    const apply = (session: Session | null) => {
+      if (!active) return;
+      if (session) {
+        endedRef.current = false;
+        setSessionEnded(false);
+      } else {
+        setBlocked(false);
+      }
+      setState({ status: session ? 'signedIn' : 'signedOut', session });
+    };
 
     // Restores the stored session; a failed refresh (revoked, expired) ends as signed out.
     supabase.auth
@@ -39,10 +75,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Fall through: the device must end up signed out either way.
     }
+    setBlocked(false);
     setState({ status: 'signedOut', session: null });
   }, []);
 
-  const value = useMemo(() => ({ ...state, signOut }), [state, signOut]);
+  const value = useMemo(
+    () => ({ ...state, signOut, sessionEnded, blocked }),
+    [state, signOut, sessionEnded, blocked],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

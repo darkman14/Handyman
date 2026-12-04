@@ -36,6 +36,13 @@ describe('AuthGate', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
+  it('BUG-0025 hides the covered screen from screen readers while the session is restored', async () => {
+    getSession.mockReturnValue(new Promise(() => {}));
+    await renderGate();
+    expect(screen.queryByText('app')).toBeNull(); // default queries skip hidden elements
+    expect(screen.getByText('app', { includeHiddenElements: true })).toBeTruthy();
+  });
+
   it('AC1 stays on the protected screen when a session is restored', async () => {
     getSession.mockResolvedValue({ data: { session }, error: null });
     await renderGate();

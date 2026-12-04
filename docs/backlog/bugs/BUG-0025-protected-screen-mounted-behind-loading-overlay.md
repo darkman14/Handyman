@@ -14,13 +14,14 @@ found-by: qa-app
 3. Wait for the sign-in screen.
 
 ## Expected
-A signed-out user never gets protected screen content rendered (the guard should not mount the protected route until the session is known).
+The protected route is not mounted (and fires no API calls) until the session is known and the user is allowed there.
 
 ## Actual
-`AuthGate` keeps `<Stack />` mounted and covers it with `LoadingScreen overlay`, so the home screen ("Welcome", "Sign out" button) is present in the DOM and accessibility tree while the session is restoring or the redirect is pending. Sighted users see only the overlay. Assistive tech and keyboard Tab can still reach the hidden "Sign out" button (the overlay is a sibling, not a modal or `inert`). Today the placeholder home shows no personal data, but real protected screens will fire their API calls before the redirect.
+Partly fixed in 10dc400: while the session is restoring or a redirect is pending, `AuthGate` keeps the navigator mounted but wraps it in an `inert` / `aria-hidden` tree (verified: `inert` is set during the redirect and removed afterwards, also after sign-in and reload), so keyboard Tab and screen readers can no longer reach it.
+Remaining (low): the protected route is still mounted behind the loading overlay, so its queries and API calls can fire before the redirect to sign-in. Today's placeholder home makes no personal call while signed out, but real protected screens will. (In the production static build the route chunk is lazy-loaded, so the mounted text is not reliably observable there.)
 
 ## Evidence
-- Passing KNOWN_GAP test: `KNOWN_GAP BUG-0025 protected screen is mounted behind the overlay while signed out` in `frontend/e2e/us-0009-stay-signed-in-and-sign-out.spec.ts`
+- Test: `KNOWN_GAP BUG-0025 protected screen is never exposed (inert and aria-hidden) behind the overlay while signed out` in `frontend/e2e/us-0009-stay-signed-in-and-sign-out.spec.ts` (passes; asserts the exposure part, not the mounting).
 
 ## Suggested fix (optional)
-Render `children` only when the route is allowed (signed in, or public path); otherwise render only the loading screen. If the navigator must stay mounted for router.replace to work, mark the covered content `inert`/`aria-hidden` and `importantForAccessibility="no-hide-descendants"` while blocked.
+Render protected routes only when allowed, or have the protected screens' query hooks wait for `status === "signedIn"` (`enabled`), so nothing fires while covered.
