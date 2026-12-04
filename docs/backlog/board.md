@@ -22,7 +22,7 @@
 | US-0018 | Reference data is in place in every environment | E01 | done |
 | US-0019 | Anyone can list the trades | E01 | done |
 | US-0020 | Anyone can browse areas level by level | E01 | done |
-| US-0021 | New user is taken to onboarding instead of an error | E03 | draft |
+| US-0021 | New user is taken to onboarding instead of an error | E03 | ready |
 | US-0022 | New client creates a profile | E03 | draft |
 | US-0023 | New worker creates a profile with their trades | E03 | draft |
 | US-0024 | Worker picks the neighborhoods they cover | E03 | draft |
