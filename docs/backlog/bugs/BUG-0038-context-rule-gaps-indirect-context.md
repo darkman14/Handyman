@@ -4,7 +4,7 @@ title: AC2 rule still misses a wrong context reached through IServiceScopeFactor
 story: US-0016
 criterion: AC2
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 
@@ -23,3 +23,6 @@ Reported.
 
 ## Suggested fix
 Also flag IServiceScopeFactory and any type assignable to IServiceProvider or DbContext, apply the IServiceProvider check to followed helpers.
+
+## Resolution
+ArchitectureRules.ContextViolations now flags IServiceScopeFactory, any IServiceProvider-assignable type and any DbContext subclass other than AppDbContext/ReadDbContext, also in followed helpers, and follows interfaces to their implementations in the API and handler assemblies. Tests flipped.

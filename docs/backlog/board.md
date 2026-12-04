@@ -25,7 +25,7 @@
 | BUG-0001 | Referral code uniqueness bypassed by tab/nbsp/newline padding (US-0012 AC4) | E01 | fixed |
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
 | BUG-0003 | AC2 rule misses IServiceProvider / plain DbContext in handlers (US-0016 AC2, low) | E01 | fixed |
-| BUG-0004 | ReadDbContext can write after SELECT set_config(read_only off) on an open connection (US-0016 AC4, low) | E01 | open |
+| BUG-0004 | ReadDbContext can write after SELECT set_config(read_only off) on an open connection (US-0016 AC4, low) | E01 | accepted-risk |
 | BUG-0005 | 415, unknown route and 405 come back with an empty body, no problem+json code (US-0017 AC4, low) | E01 | fixed |
 | BUG-0006 | [RegularExpression] validation message echoes the regex pattern (US-0017 AC4, low) | E01 | fixed |
 | BUG-0007 | Nested request objects are not validated (US-0017 AC4, low) | E01 | fixed |
@@ -54,9 +54,9 @@
 | BUG-0030 | US-0009 open-redirect e2e tests hit the real OTP rate limit when the full suite runs (US-0009 AC2, low) | E02 | fixed |
 | BUG-0031 | Blocked user redirect loop: GET /api/me called hundreds of times (US-0010 AC4, high) | E02 | fixed |
 | BUG-0032 | HomeApi AC1 test raced the response; leaked Query timers kept Jest alive (US-0010 AC1, low) | E02 | fixed |
-| BUG-0038 | AC2 rule misses IServiceScopeFactory, interface-typed helpers, helper IServiceProvider, DbContext subclasses (US-0016 AC2, low) | E01 | open |
-| BUG-0034 | ReferenceData Down deletes foreign areas that only share names with reference rows (US-0018 AC4, low) | E01 | open |
-| BUG-0035 | JwksCache replaces good keys with a valid but empty key set (US-0019 AC5, low) | E01 | open |
-| BUG-0036 | Requests during the first JWKS download get 401 (US-0019 AC5, low) | E01 | open |
-| BUG-0037 | ReadDbContext writes via COMMIT inside a SELECT command or a new transaction after a set_config bypass (US-0016 AC4, medium) | E01 | open |
+| BUG-0038 | AC2 rule misses IServiceScopeFactory, interface-typed helpers, helper IServiceProvider, DbContext subclasses (US-0016 AC2, low) | E01 | fixed |
+| BUG-0034 | ReferenceData Down deletes foreign areas that only share names with reference rows (US-0018 AC4, low) | E01 | fixed |
+| BUG-0035 | JwksCache replaces good keys with a valid but empty key set (US-0019 AC5, low) | E01 | fixed |
+| BUG-0036 | Requests during the first JWKS download get 401 (US-0019 AC5, low) | E01 | fixed |
+| BUG-0037 | ReadDbContext writes via COMMIT inside a SELECT command or a new transaction after a set_config bypass (US-0016 AC4, medium) | E01 | accepted-risk |
 | BUG-0039 | JwksCache can download twice when concurrent callers race (US-0019 AC5, low) | E01 | fixed |

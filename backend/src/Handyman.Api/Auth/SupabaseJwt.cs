@@ -113,30 +113,55 @@ public class JwksCache
     {
         var snapshot = _snapshot;
         var now = DateTime.UtcNow;
-        if (NeedsRefresh(snapshot, kid, now) && !InBackoff(now) && Interlocked.CompareExchange(ref _refreshing, 1, 0) == 0)
+        if (NeedsRefresh(snapshot, kid, now) && !InBackoff(now))
         {
-            try
+            if (Interlocked.CompareExchange(ref _refreshing, 1, 0) == 0)
             {
-                // Another caller may have refreshed between our check and taking the flag: decide again on the current state.
-                snapshot = _snapshot;
-                now = DateTime.UtcNow;
-                if (NeedsRefresh(snapshot, kid, now) && !InBackoff(now))
+                try
                 {
-                    var set = new JsonWebKeySet(_http.GetStringAsync(jwksUrl).GetAwaiter().GetResult());
-                    snapshot = _snapshot = new JwksSnapshot(set, DateTime.UtcNow);
+                    // Another caller may have refreshed between our check and taking the flag: decide again on the current state.
+                    snapshot = _snapshot;
+                    now = DateTime.UtcNow;
+                    if (NeedsRefresh(snapshot, kid, now) && !InBackoff(now))
+                    {
+                        var set = new JsonWebKeySet(Download(jwksUrl));
+                        // A valid answer without signing keys (200 {} behind a proxy) is a failed refresh, not a new key set.
+                        if (set.GetSigningKeys().Count == 0) throw new InvalidOperationException("JWKS has no signing keys.");
+                        snapshot = _snapshot = new JwksSnapshot(set, DateTime.UtcNow);
+                    }
+                }
+                catch (Exception)
+                {
+                    // Hanging, unreachable, malformed or empty JWKS: keep serving the last good keys, do not retry right away.
+                    Interlocked.Exchange(ref _failedAtTicks, DateTime.UtcNow.Ticks);
+                }
+                finally
+                {
+                    Interlocked.Exchange(ref _refreshing, 0);
                 }
             }
-            catch (Exception)
+            else if (snapshot == null)
             {
-                // Hanging, unreachable or malformed JWKS: keep serving the last good keys, do not retry right away.
-                Interlocked.Exchange(ref _failedAtTicks, DateTime.UtcNow.Ticks);
+                // First download in flight and nothing cached: wait for it (bounded by the request timeout) instead of failing the request.
+                var deadline = DateTime.UtcNow + _http.Timeout;
+                while (_snapshot == null && Volatile.Read(ref _refreshing) == 1 && DateTime.UtcNow < deadline)
+                    Thread.Sleep(10);
             }
-            finally
-            {
-                Interlocked.Exchange(ref _refreshing, 0);
-            }
+            snapshot = _snapshot;
         }
         return snapshot?.Set.GetSigningKeys() ?? [];
+    }
+
+    /// <summary>
+    /// Synchronous on purpose: GetKeys is called from the synchronous key resolver, and a sync-over-async download needs a
+    /// thread-pool thread to finish, which starves when many callers wait on a cold cache (the timeout is the only exit).
+    /// </summary>
+    private string Download(string jwksUrl)
+    {
+        using var response = _http.Send(new HttpRequestMessage(HttpMethod.Get, jwksUrl));
+        response.EnsureSuccessStatusCode();
+        using var reader = new StreamReader(response.Content.ReadAsStream());
+        return reader.ReadToEnd();
     }
 
     private static bool NeedsRefresh(JwksSnapshot? snapshot, string? kid, DateTime now)

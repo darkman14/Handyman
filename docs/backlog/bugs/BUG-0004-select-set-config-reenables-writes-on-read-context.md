@@ -4,7 +4,7 @@ title: ReadDbContext writes again after SELECT set_config('default_transaction_r
 story: US-0016
 criterion: AC4
 severity: low
-status: open
+status: accepted-risk
 found-by: qa-api
 ---
 
@@ -29,3 +29,6 @@ Only deliberately malicious or very careless code (raw SQL that calls set_config
 
 ## Suggested fix (optional)
 Also reject, in the command guard, command text containing `set_config`, `SET `/`RESET`/`BEGIN`/`COMMIT` keywords (fail closed), or use a Postgres role with SELECT-only grants for ReadDbContext (strongest; cannot be flipped by the session).
+
+## Decision
+Accepted as a documented risk (2026-12-04, owner decision). No product code sends raw SQL to ReadDbContext; the architecture rules and the read-only session guard stay as mitigation. A SELECT-only Postgres role would close it; revisit if raw SQL ever reaches the read context.

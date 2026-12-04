@@ -4,7 +4,7 @@ title: ReadDbContext can write: COMMIT inside a SELECT-prefixed command, or a ne
 story: US-0016
 criterion: AC4
 severity: medium
-status: open
+status: accepted-risk
 found-by: qa-api
 ---
 
@@ -23,3 +23,6 @@ Rows are deleted. The guard checks only the start of the text, so extra statemen
 
 ## Suggested fix
 Refuse any text with a semicolon outside literals (or use a single-statement parser), and run the read-only re-assert on connection state changes (BeginTransaction) or begin transactions as READ ONLY.
+
+## Decision
+Accepted as a documented risk (2026-12-04, owner decision). No product code sends raw SQL to ReadDbContext; the architecture rules and the read-only session guard stay as mitigation. A SELECT-only Postgres role would close it; revisit if raw SQL ever reaches the read context.
