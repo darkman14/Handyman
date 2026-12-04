@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Handyman.Api.Cqrs;
 using Handyman.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Handyman.Api.Tests.Cqrs;
 
@@ -74,11 +75,17 @@ public static class ArchitectureRules
                 violations.Add($"command handler {handler.FullName} depends on ReadDbContext");
             if (isQuery && all.Any(d => Mentions(d, typeof(AppDbContext))))
                 violations.Add($"query handler {handler.FullName} depends on AppDbContext");
-            if (Dependencies(handler).Any(d => Mentions(d, typeof(IServiceProvider)) || Mentions(d, typeof(DbContext))))
-                violations.Add($"handler {handler.FullName} takes IServiceProvider or a plain DbContext; ask for AppDbContext (commands) or ReadDbContext (queries)");
+            if (all.Any(HidesContext))
+                violations.Add($"handler {handler.FullName} (or a helper it follows) takes IServiceProvider, IServiceScopeFactory or a context other than AppDbContext/ReadDbContext; ask for AppDbContext (commands) or ReadDbContext (queries)");
         }
         return violations;
     }
+
+    /// <summary>A way to get a context without naming it: a service provider, a scope factory, a plain DbContext or a DbContext subclass.</summary>
+    private static bool HidesContext(Type dependency) => Flatten(dependency).Any(t =>
+        t == typeof(IServiceScopeFactory)
+        || typeof(IServiceProvider).IsAssignableFrom(t)
+        || (typeof(DbContext).IsAssignableFrom(t) && t != typeof(AppDbContext) && t != typeof(ReadDbContext)));
 
     /// <summary>The handler's own dependencies plus, recursively, those of API-assembly classes it depends on.</summary>
     private static IEnumerable<Type> AllDependencies(Type handler)
@@ -90,11 +97,26 @@ public static class ArchitectureRules
         {
             yield return dep;
             foreach (var inner in Flatten(dep))
-                if (inner is { IsClass: true, IsAbstract: false } && (inner.Assembly == typeof(AppDbContext).Assembly || inner.Assembly == handler.Assembly)
-                    && inner != typeof(AppDbContext) && inner != typeof(ReadDbContext) && seen.Add(inner))
-                    queue.Enqueue(inner);
+            {
+                if (!(inner.Assembly == typeof(AppDbContext).Assembly || inner.Assembly == handler.Assembly)) continue;
+                if (inner is { IsClass: true, IsAbstract: false })
+                {
+                    if (inner != typeof(AppDbContext) && inner != typeof(ReadDbContext) && seen.Add(inner)) queue.Enqueue(inner);
+                }
+                else if (inner.IsInterface && !inner.IsGenericTypeDefinition)
+                {
+                    // An interface hides its implementations: follow every concrete class that implements it.
+                    foreach (var impl in Implementations(inner, handler.Assembly))
+                        if (seen.Add(impl)) queue.Enqueue(impl);
+                }
+            }
         }
     }
+
+    private static IEnumerable<Type> Implementations(Type contract, Assembly handlerAssembly) =>
+        new[] { typeof(AppDbContext).Assembly, handlerAssembly }.Distinct()
+            .SelectMany(a => a.GetTypes())
+            .Where(t => t is { IsClass: true, IsAbstract: false, IsGenericTypeDefinition: false } && contract.IsAssignableFrom(t));
 
     private static IEnumerable<Type> Flatten(Type type)
     {

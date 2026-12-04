@@ -22,6 +22,8 @@ public class JwksCacheTests
     private sealed class FakeHandler(Func<CancellationToken, Task<HttpResponseMessage>> respond) : HttpMessageHandler
     {
         public int Calls;
+        protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken ct) => SendAsync(request, ct).GetAwaiter().GetResult();
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Interlocked.Increment(ref Calls);
@@ -69,15 +71,15 @@ public class JwksCacheTests
     }
 
     [Fact]
-    public async Task Concurrent_callers_are_not_blocked_behind_a_hanging_download()
+    public async Task Concurrent_callers_during_a_hanging_first_download_wait_at_most_the_timeout_and_start_no_second_download()
     {
         var handler = new FakeHandler(Hang);
-        var cache = new JwksCache(handler, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(30));
+        var cache = new JwksCache(handler, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(30));
         var slow = Task.Run(() => cache.GetKeys(Url, "k1").ToList());
         await Task.Delay(300); // the first caller is now inside the download
         var sw = Stopwatch.StartNew();
-        await Task.Run(() => cache.GetKeys(Url, "k1").ToList()).WaitAsync(TimeSpan.FromSeconds(1));
-        sw.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
+        await Task.Run(() => cache.GetKeys(Url, "k1").ToList()).WaitAsync(TimeSpan.FromSeconds(3));
+        sw.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(2.5));
         (await slow).ShouldBeEmpty();
         handler.Calls.ShouldBe(1);
     }

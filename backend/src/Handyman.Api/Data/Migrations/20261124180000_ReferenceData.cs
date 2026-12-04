@@ -103,7 +103,7 @@ $ref$;
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            // Removes only the rows this migration added, found by name, kind and parent name (never by id: rows that
+            // Removes only the rows this migration added, found by name, kind and parent name (never by id: Up adopts the lowest-id city Beograd, so only that city's tree is removed; rows that
             // had to move to another id on Up are found too, and a foreign row that sits on a reference id is left alone).
             // A row that anything still refers to (child area, store, job, user, worker) is kept, so Down never fails on other data.
             migrationBuilder.Sql(@"
@@ -111,6 +111,7 @@ DELETE FROM app.stores s WHERE s.name = 'Home Center Vračar' AND s.referral_cod
   AND NOT EXISTS (SELECT 1 FROM app.jobs j WHERE j.store_id = s.id);
 DELETE FROM app.areas a USING app.areas p
   WHERE a.parent_id = p.id AND a.kind = 'Neighborhood' AND p.kind = 'Municipality'
+  AND p.parent_id = (SELECT min(b.id) FROM app.areas b WHERE b.kind = 'City' AND b.parent_id IS NULL AND b.name = 'Beograd')
   AND (p.name, a.name) IN (VALUES
       ('Vračar', 'Crveni krst'), ('Vračar', 'Čubura'), ('Vračar', 'Englezovac'), ('Vračar', 'Kalenić'),
       ('Vračar', 'Krunski venac'), ('Vračar', 'Neimar'),
@@ -125,6 +126,7 @@ DELETE FROM app.areas a USING app.areas p
   AND NOT EXISTS (SELECT 1 FROM app.worker_areas w WHERE w.area_id = a.id);
 DELETE FROM app.areas a USING app.areas p
   WHERE a.parent_id = p.id AND a.kind = 'Municipality' AND p.kind = 'City' AND p.name = 'Beograd'
+  AND p.id = (SELECT min(b.id) FROM app.areas b WHERE b.kind = 'City' AND b.parent_id IS NULL AND b.name = 'Beograd')
   AND a.name IN ('Vračar', 'Novi Beograd', 'Zvezdara')
   AND NOT EXISTS (SELECT 1 FROM app.areas c WHERE c.parent_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM app.stores s WHERE s.area_id = a.id)
@@ -132,6 +134,7 @@ DELETE FROM app.areas a USING app.areas p
   AND NOT EXISTS (SELECT 1 FROM app.users u WHERE u.home_area_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM app.worker_areas w WHERE w.area_id = a.id);
 DELETE FROM app.areas a WHERE a.parent_id IS NULL AND a.kind = 'City' AND a.name = 'Beograd'
+  AND a.id = (SELECT min(b.id) FROM app.areas b WHERE b.kind = 'City' AND b.parent_id IS NULL AND b.name = 'Beograd')
   AND NOT EXISTS (SELECT 1 FROM app.areas c WHERE c.parent_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM app.stores s WHERE s.area_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM app.jobs j WHERE j.area_id = a.id)

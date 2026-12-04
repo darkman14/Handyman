@@ -4,7 +4,7 @@ title: Requests that arrive during the first JWKS download are rejected with 401
 story: US-0019
 criterion: AC5
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 
@@ -22,3 +22,6 @@ Only the refreshing caller gets keys; others get an empty set and 401. The app c
 
 ## Suggested fix
 When there is no snapshot at all, non-refreshing callers wait (bounded by the timeout) for the refresh; keep the no-wait path when cached keys exist.
+
+## Resolution
+With no snapshot, callers that do not hold the refresh flag wait for the first download (bounded by the request timeout). With cached keys nobody waits, and no lock is held during download. Test flipped; JwksCacheTests hanging-download test now expects a bounded wait; the cold-cache concurrency test uses 20 callers because each waiter blocks a pool thread.

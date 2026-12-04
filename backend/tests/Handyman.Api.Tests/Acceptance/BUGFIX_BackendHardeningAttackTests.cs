@@ -32,7 +32,7 @@ using Shouldly;
 namespace Handyman.Api.Tests.Acceptance;
 
 // QA attack tests for the backend hardening branch (fix/backend-hardening): BUG-0003, BUG-0004, BUG-0012, BUG-0013, BUG-0018.
-// KNOWN_GAP tests pin today's behavior of a confirmed bug and pass; flip them when the bug is fixed.
+// KNOWN_GAP tests (BUG-0004/0037 only) pin today's behavior of a confirmed, accepted bug; flip them when it is fixed.
 
 // ---------------------------------------------------------------------------------------------------------------
 // BUG-0003: ArchitectureRules.ContextViolations on synthetic handler shapes
@@ -128,7 +128,7 @@ public class BUGFIX_Bug0003_ContextRuleAttackTests
     public void A_class_that_is_not_a_handler_may_take_anything() =>
         ArchitectureRules.ContextViolations([typeof(NotAHandler), typeof(HelperWithSp)]).ShouldBeEmpty();
 
-    // ---- documented gaps (BUG-0038): reaching the wrong context without naming it in a handler constructor ----
+    // ---- BUG-0038: reaching the wrong context without naming it in a handler constructor ----
     internal sealed class QueryScopeFactory(IServiceScopeFactory f) : IQueryHandler<Qry, int> { public Task<int> Handle(Qry q, CancellationToken ct) => Task.FromResult(f.GetHashCode()); }
     internal sealed class QueryOtherContext(OtherContext c) : IQueryHandler<Qry, int> { public Task<int> Handle(Qry q, CancellationToken ct) => Task.FromResult(c.GetHashCode()); }
     internal sealed class QueryViaHelperWithSp(HelperWithSp h) : IQueryHandler<Qry, int> { public Task<int> Handle(Qry q, CancellationToken ct) => Task.FromResult(h.GetHashCode()); }
@@ -141,7 +141,7 @@ public class BUGFIX_Bug0003_ContextRuleAttackTests
     [InlineData(typeof(QueryViaHelperWithSp))]
     [InlineData(typeof(QueryViaHelperWithScopeFactory))]
     [InlineData(typeof(QueryViaInterface))]
-    public void KNOWN_GAP_BUG_0038_context_reached_indirectly_is_not_reported(Type handler) => Hits(handler).ShouldBe(0, handler.Name);
+    public void Context_reached_indirectly_is_reported(Type handler) => Hits(handler).ShouldBeGreaterThan(0, handler.Name);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -695,10 +695,8 @@ public class BUGFIX_Bug0012_ReferenceDataDownAttackTests : IAsyncLifetime
         (await Q(cs, "SELECT trade_id, area_id, store_id FROM app.jobs"))[0].ShouldBe([2, 6, 1]);
     }
 
-    // Down finds neighborhoods by (municipality name, neighborhood name) but does not check that the municipality
-    // hangs under Beograd: foreign data in another city that reuses the names is deleted.
     [Fact]
-    public async Task KNOWN_GAP_BUG_0034_down_deletes_a_foreign_neighborhood_under_a_same_named_municipality_of_another_city()
+    public async Task Down_keeps_a_foreign_neighborhood_under_a_same_named_municipality_of_another_city()
     {
         var cs = await NewDb();
         await Ctx(cs).GetService<IMigrator>().MigrateAsync(Before);
@@ -707,18 +705,18 @@ public class BUGFIX_Bug0012_ReferenceDataDownAttackTests : IAsyncLifetime
             """);
         await Up(cs);
         await Down(cs);
-        (await Count(cs, "SELECT count(*) FROM app.areas WHERE id = 102")).ShouldBe(0, "today: the foreign neighborhood is deleted; the correct result is 1");
+        (await Count(cs, "SELECT count(*) FROM app.areas WHERE id = 102")).ShouldBe(1, "the foreign neighborhood is not part of the reference tree");
     }
 
     [Fact]
-    public async Task KNOWN_GAP_BUG_0034_down_deletes_the_second_foreign_city_called_Beograd()
+    public async Task Down_keeps_the_second_foreign_city_called_Beograd()
     {
         var cs = await NewDb();
         await Ctx(cs).GetService<IMigrator>().MigrateAsync(Before);
         await Exec(cs, "INSERT INTO app.areas (id, name, kind) OVERRIDING SYSTEM VALUE VALUES (100, 'Beograd', 'City'), (101, 'Beograd', 'City');");
         await Up(cs);
         await Down(cs);
-        (await Count(cs, "SELECT count(*) FROM app.areas WHERE id = 101")).ShouldBe(0, "today: the higher-id foreign Beograd is deleted; the migration never touched it");
+        (await Count(cs, "SELECT count(*) FROM app.areas WHERE id = 101")).ShouldBe(1, "the migration adopted the lowest id and never touched the other Beograd");
     }
 }
 
@@ -883,12 +881,12 @@ public class BUGFIX_Bug0013_JwksAttackTests
         cache.GetKeys(server.JwksUrl, "k1").Count().ShouldBe(1);
     }
 
-    // A syntactically valid but empty key set (a proxy answering 200 {} or {"keys":[]}) replaces the good keys.
+    // A syntactically valid but empty key set (a proxy answering 200 {} or {"keys":[]}) is a failed refresh: the good keys stay.
     [Theory]
     [InlineData("{}")]
     [InlineData("{\"keys\":[]}")]
     [InlineData("{\"error\":\"maintenance\"}")]
-    public async Task KNOWN_GAP_BUG_0035_an_empty_but_valid_key_set_replaces_the_good_keys(string body)
+    public async Task An_empty_but_valid_key_set_keeps_the_good_keys(string body)
     {
         await using var server = await FakeJwksServer.StartAsync();
         var key = FakeJwksServer.NewKey("k1");
@@ -897,8 +895,8 @@ public class BUGFIX_Bug0013_JwksAttackTests
         cache.GetKeys(server.JwksUrl, "k1").Count().ShouldBe(1);
         Age(cache, TimeSpan.FromMinutes(5));
         server.Behavior = server.Serve(body);
-        cache.GetKeys(server.JwksUrl, "unknown-kid").Count().ShouldBe(0, "today the good key is dropped; the correct result is 1");
-        cache.GetKeys(server.JwksUrl, "k1").Count().ShouldBe(0, "today every signed-in request is rejected until the next refresh");
+        cache.GetKeys(server.JwksUrl, "unknown-kid").Count().ShouldBe(1);
+        cache.GetKeys(server.JwksUrl, "k1").Count().ShouldBe(1);
     }
 
     [Fact]
@@ -948,15 +946,17 @@ public class BUGFIX_Bug0013_JwksAttackTests
         var key = FakeJwksServer.NewKey("k1");
         server.Behavior = async ctx => { await Task.Delay(400); await server.Serve(FakeJwksServer.JwksOf(key))(ctx); };
         var cache = Cache(timeoutMs: 3000);
-        var results = await Task.WhenAll(Enumerable.Range(0, 200).Select(_ => Task.Run(() => cache.GetKeys(server.JwksUrl, "k1").Count())));
+        var results = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ =>
+            // dedicated threads: the fake server shares this process's thread pool, which 20 blocked callers would starve
+            Task.Factory.StartNew(() => cache.GetKeys(server.JwksUrl, "k1").Count(), TaskCreationOptions.LongRunning)));
         server.Calls.ShouldBe(1);
-        results.Count(r => r == 1).ShouldBeGreaterThanOrEqualTo(1);
+        results.ShouldAllBe(r => r == 1); // the callers wait for the one download (20: each waiter blocks a pool thread)
         cache.GetKeys(server.JwksUrl, "k1").Count().ShouldBe(1);
     }
 
-    // The callers that arrive while the first download runs are not made to wait: they get no keys, so a VALID token is rejected.
+    // Callers that arrive while the first download runs wait for it (bounded by the timeout) instead of getting no keys.
     [Fact]
-    public async Task KNOWN_GAP_BUG_0036_callers_during_the_first_download_get_no_keys()
+    public async Task Callers_during_the_first_download_wait_and_get_the_keys()
     {
         await using var server = await FakeJwksServer.StartAsync();
         var key = FakeJwksServer.NewKey("k1");
@@ -964,7 +964,7 @@ public class BUGFIX_Bug0013_JwksAttackTests
         var cache = Cache(timeoutMs: 3000);
         var first = Task.Run(() => cache.GetKeys(server.JwksUrl, "k1").Count());
         await Task.Delay(150);
-        cache.GetKeys(server.JwksUrl, "k1").Count().ShouldBe(0, "today: no keys while the first download is in flight (valid token rejected); the correct result is 1 after a short wait");
+        cache.GetKeys(server.JwksUrl, "k1").Count().ShouldBe(1);
         (await first).ShouldBe(1);
     }
 

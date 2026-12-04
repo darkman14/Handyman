@@ -4,7 +4,7 @@ title: JwksCache replaces good keys with a valid but empty JWKS (200 {} or {"key
 story: US-0019
 criterion: AC5
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 
@@ -22,3 +22,6 @@ Snapshot is replaced by an empty set; every signed-in request gets 401 until the
 
 ## Suggested fix
 Treat a key set with no signing keys as a failed refresh.
+
+## Resolution
+A key set with no signing keys is treated as a failed refresh (last good keys kept, back-off starts). Tests flipped.

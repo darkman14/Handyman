@@ -4,7 +4,7 @@ title: ReferenceData Down deletes foreign areas that only share names with refer
 story: US-0018
 criterion: AC4
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 
@@ -23,3 +23,6 @@ The foreign Čubura (parent Vračar under Nis) is deleted: the neighborhood dele
 
 ## Suggested fix
 Join the municipality to its parent `p2` with kind City and name Beograd; delete only the city that carries the reference tree.
+
+## Resolution
+Down now deletes only the reference tree under the lowest-id city Beograd (the one Up adopts): neighborhoods require a municipality whose parent is that city, and only that city is removed. Tests flipped in BUGFIX_BackendHardeningAttackTests.
