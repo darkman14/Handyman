@@ -20,9 +20,20 @@ public static class SupabaseJwt
         var principal = context.Principal;
         var sub = principal?.FindFirst("sub")?.Value;
         var role = principal?.FindFirst("role")?.Value;
-        if (!Guid.TryParse(sub, out _) || role != "authenticated")
+        if (!Guid.TryParse(sub, out var id) || id == Guid.Empty || role != "authenticated")
             context.Fail("Token is not a signed-in user token.");
         return Task.CompletedTask;
+    }
+
+    /// <summary>401 for a missing, invalid or expired token: problem+json with code "unauthorized", WWW-Authenticate kept.</summary>
+    private static Task WriteUnauthorizedProblem(JwtBearerChallengeContext context)
+    {
+        context.HandleResponse();
+        var error = string.IsNullOrEmpty(context.Error) ? (context.AuthenticateFailure is null ? null : "invalid_token") : context.Error;
+        context.Response.Headers.WWWAuthenticate = error is null ? "Bearer" : $"Bearer error=\"{error}\"";
+        var problem = ApiExceptionHandler.ProblemFor(StatusCodes.Status401Unauthorized, "unauthorized", "Unauthorized", "Sign in again.");
+        var options = context.HttpContext.RequestServices.GetRequiredService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>().Value.SerializerOptions;
+        return ApiExceptionHandler.WriteAsync(context.HttpContext, problem, options, context.HttpContext.RequestAborted);
     }
 
     public static IServiceCollection AddSupabaseJwt(this IServiceCollection services)
@@ -63,7 +74,7 @@ public static class SupabaseJwt
                     options.TokenValidationParameters.IssuerSigningKeyResolver =
                         (_, _, kid, _) => jwks.GetKeys($"{url}/auth/v1/.well-known/jwks.json", kid);
                 }
-                options.Events = new JwtBearerEvents { OnTokenValidated = RejectUnusableIdentity };
+                options.Events = new JwtBearerEvents { OnTokenValidated = RejectUnusableIdentity, OnChallenge = WriteUnauthorizedProblem };
             });
         services.AddAuthorization();
         return services;

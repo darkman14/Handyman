@@ -4,7 +4,7 @@ title: Nested objects in a request body are not validated; invalid inner values 
 story: US-0017
 criterion: AC4
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 

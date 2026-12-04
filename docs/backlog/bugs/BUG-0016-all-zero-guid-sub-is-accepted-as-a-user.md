@@ -4,7 +4,7 @@ title: A validly signed token with sub 00000000-0000-0000-0000-000000000000 is a
 story: US-0001
 criterion: AC4
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 

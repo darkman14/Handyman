@@ -63,8 +63,8 @@ As a client or worker, I want the app to tell me clearly why something didn't wo
   - 404: `<thing>_not_found` from `NotFoundException(thing)`.
   - 400: `validation_failed` with `errors` per field (also malformed JSON).
   - 500: `server_error`, fixed text "Something went wrong. Try again.", logged on the server.
-  - Other rejected requests (for example 415) keep their status with `request_rejected`.
-- Validation is a reflection-based endpoint filter on the `/api` group (the built-in `AddValidation()` didn't cover test-assembly types and its 400 has no `code`). It does not walk nested objects: keep request records flat.
+  - Framework 4xx without a body (updated 2026-12-04, BUG-0005): `not_found`, `method_not_allowed`, `unsupported_media_type`, `forbidden`; any other keeps its status with `request_rejected`.
+- Validation is a reflection-based endpoint filter on the `/api` group (the built-in `AddValidation()` didn't cover test-assembly types and its 400 has no `code`). It walks nested objects, lists, lists of lists and dictionary values (updated 2026-12-04, BUG-0007 and BUG-0033); nesting deeper than 8 levels is rejected.
 - The problem-details `type` is a placeholder (`https://httpstatuses.io/<status>`).
 
 - QA (qa-api, 2026-11-24): 265 backend tests green. New file `Acceptance/US_0017_QaFailuresAsProblemDetailsTests.cs`: real decorator chain (rollback, no push, correct mapping for domain, concurrency, not-found, 500), Development and Production environments, inner exceptions, body variants, client abort, auth unchanged. Known gaps are kept as passing `KNOWN_GAP_BUG_000x` tests that must be flipped when fixed.

@@ -4,7 +4,7 @@ title: Web e2e against the Metro dev server is slow and flaky because the gzippe
 story: US-0009
 criterion: n/a
 severity: low
-status: open
+status: fixed
 found-by: tech-lead
 ---
 
@@ -25,3 +25,6 @@ Every page load takes about 25 s. `page.reload()` in the US-0008 tests then exce
 
 ## Suggested fix (optional)
 Point Playwright at a static `expo export --platform web` build served locally (fast and closer to production), or find out why Metro's gzip is slow on this setup (Node v25; the repo's CI uses lts).
+
+## Resolution
+Fixed on 2026-12-04: `npm run e2e` now builds a static web export and serves it with `frontend/scripts/serve-web.mjs` (Playwright `webServer`, `E2E_SKIP_BUILD=1` skips the build). US-0008, US-0009 and US-0010 (97 tests) pass with `--retries=0` in 2.1 minutes. The raised timeouts in the older specs can be lowered later.

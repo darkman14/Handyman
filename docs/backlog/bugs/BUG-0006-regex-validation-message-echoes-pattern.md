@@ -4,7 +4,7 @@ title: [RegularExpression] default message echoes the regex pattern to the clien
 story: US-0017
 criterion: AC4
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 

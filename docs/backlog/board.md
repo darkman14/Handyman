@@ -26,9 +26,9 @@
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
 | BUG-0003 | AC2 rule misses IServiceProvider / plain DbContext in handlers (US-0016 AC2, low) | E01 | fixed |
 | BUG-0004 | ReadDbContext can write after SELECT set_config(read_only off) on an open connection (US-0016 AC4, low) | E01 | open |
-| BUG-0005 | 415, unknown route and 405 come back with an empty body, no problem+json code (US-0017 AC4, low) | E01 | open |
-| BUG-0006 | [RegularExpression] validation message echoes the regex pattern (US-0017 AC4, low) | E01 | open |
-| BUG-0007 | Nested request objects are not validated (US-0017 AC4, low) | E01 | open |
+| BUG-0005 | 415, unknown route and 405 come back with an empty body, no problem+json code (US-0017 AC4, low) | E01 | fixed |
+| BUG-0006 | [RegularExpression] validation message echoes the regex pattern (US-0017 AC4, low) | E01 | fixed |
+| BUG-0007 | Nested request objects are not validated (US-0017 AC4, low) | E01 | fixed |
 | BUG-0008 | Job has no concurrency token; real concurrent saves never raise a conflict (US-0017 AC2, medium) | E01 | verified |
 | BUG-0010 | Parallel ratings by both parties leave the job Done, not Closed; xmin cannot detect it (US-0017 AC2, medium) | E01 | open (E07) |
 | BUG-0009 | Flaky backend tests: container start timeout and a timing-sensitive US_0012 test (test reliability, medium) | E01 | fixed |
@@ -37,18 +37,18 @@
 | BUG-0013 | JWKS download has no short timeout and runs under a lock; a hanging Supabase stalls bearer-token requests incl. public ones (US-0019 AC5, low) | E01 | fixed |
 | BUG-0014 | GET /areas accepts +1, 0001, -0 as ids; padded id is 400 but all-blank is top level (US-0020 AC5, low) | E01 | open |
 | BUG-0015 | Frontend Jest: one test fails on a cold first run, passes on rerun (low) | - | fixed |
-| BUG-0016 | All-zero GUID `sub` is accepted as a signed-in user (US-0001 AC4, low) | E02 | open |
+| BUG-0016 | All-zero GUID `sub` is accepted as a signed-in user (US-0001 AC4, low) | E02 | fixed |
 | BUG-0017 | Empty `Seed:Enabled` value crashes API startup (US-0004 AC2, medium) | E02 | fixed |
 | BUG-0018 | Concurrent hosts can duplicate the sample jobs (US-0006 AC5, low) | E02 | fixed |
 | BUG-0019 | Real local Supabase tokens get 401: issuer is 127.0.0.1, API expects the configured Url (US-0003 AC4, medium) | E02 | fixed |
 | BUG-0020 | Pressing Enter in the phone field does not submit the sign-in form (US-0007 AC2, low) | E02 | fixed |
-| BUG-0021 | Send code loading state is not exposed as aria-busy (US-0007 AC2, low) | E02 | open |
+| BUG-0021 | Send code loading state is not exposed as aria-busy (US-0007 AC2, low) | E02 | fixed |
 | BUG-0022 | Phone validation message is not announced and not tied to the field (US-0007 AC3, medium) | E02 | fixed |
-| BUG-0023 | Stack header shows raw route names "index" and "code" (US-0007 AC1, low) | E02 | open |
+| BUG-0023 | Stack header shows raw route names "index" and "code" (US-0007 AC1, low) | E02 | fixed |
 | BUG-0024 | /code without a phone shows an empty number instead of redirecting (US-0007 AC2, low) | E02 | fixed |
-| BUG-0025 | Protected home screen is mounted in the DOM behind the loading overlay while signed out (US-0009 AC2, low; partly fixed: now inert, still mounted) | E02 | open |
+| BUG-0025 | Protected home screen is mounted in the DOM behind the loading overlay while signed out (US-0009 AC2, low; partly fixed: now inert, still mounted) | E02 | fixed |
 | BUG-0026 | Web e2e against the Metro dev server takes ~25 s per page load and flakes (low) | E02 | open |
-| BUG-0027 | 401 has an empty body; contract and story promise problem+json code `unauthorized` (US-0010 AC3, low) | E02 | open |
+| BUG-0027 | 401 has an empty body; contract and story promise problem+json code `unauthorized` (US-0010 AC3, low) | E02 | fixed |
 | BUG-0028 | Blocked screen leaves the covered home screen focusable and readable (US-0010 AC4, medium) | E02 | fixed |
 | BUG-0029 | Blocked screen crashes the web app to a blank page, findNodeHandle unsupported on web (US-0010 AC4, high) | E02 | fixed |
 | BUG-0030 | US-0009 open-redirect e2e tests hit the real OTP rate limit when the full suite runs (US-0009 AC2, low) | E02 | fixed |

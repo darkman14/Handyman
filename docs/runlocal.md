@@ -119,11 +119,19 @@ The easiest way is the shared test environment (`workflow.md` section 6, Step 5)
 | Frontend type check | `cd frontend && npm run typecheck` |
 | Regenerate the OpenAPI file | `dotnet build backend` (writes `docs/api/Handyman.Api.json`) |
 | Regenerate API types | `cd frontend && npm run api:types` |
-| Web e2e tests (API + web running) | `cd frontend && npm run e2e` |
+| Web e2e tests (API running if the spec needs it) | `cd frontend && npm run e2e` (builds and serves a static export on :8081; see below) |
 | Access token for a seeded user | `./scripts/dev-token.sh +381600000201` (PowerShell: `./scripts/dev-token.ps1 +381600000201`) |
 | Call the API as that user | `curl -H "Authorization: Bearer $(./scripts/dev-token.sh +381600000201)" http://localhost:5080/api/jobs/mine` |
 | Add a migration | `dotnet ef migrations add <Name> --project backend/src/Handyman.Api` |
 | Apply migrations without starting the API | `dotnet ef database update --project backend/src/Handyman.Api` |
+
+### Web e2e tests
+
+`npm run e2e` runs Playwright against a static web export (`expo export --platform web` into `frontend/dist`, served by `frontend/scripts/serve-web.mjs` on port 8081), not the Metro dev server: Metro's gzipped dev bundle takes about 25 s per page load (BUG-0026). Playwright builds and starts the server itself and reuses a server already on 8081.
+
+- Skip the build when `dist` is current: `E2E_SKIP_BUILD=1 npm run e2e` (PowerShell: `$env:E2E_SKIP_BUILD=1; npm run e2e`).
+- `EXPO_PUBLIC_*` values from `frontend/.env.local` are baked into the export. After changing them (or any app code), rebuild: run without `E2E_SKIP_BUILD`, and stop any server already on 8081 first, because it would be reused with the old build.
+- Stop `npm run web` (also port 8081) before running e2e.
 
 ## 7. Reset to a clean database
 

@@ -4,7 +4,7 @@ title: 401 answers with an empty body, but the contract and story promise proble
 story: US-0010
 criterion: AC3
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 
