@@ -4,7 +4,7 @@ title: Protected home screen is rendered in the DOM behind the loading overlay w
 story: US-0009
 criterion: AC2
 severity: low
-status: open
+status: fixed
 found-by: qa-app
 ---
 

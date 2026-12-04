@@ -42,13 +42,13 @@
 | BUG-0018 | Concurrent hosts can duplicate the sample jobs (US-0006 AC5, low) | E02 | open |
 | BUG-0019 | Real local Supabase tokens get 401: issuer is 127.0.0.1, API expects the configured Url (US-0003 AC4, medium) | E02 | fixed |
 | BUG-0020 | Pressing Enter in the phone field does not submit the sign-in form (US-0007 AC2, low) | E02 | fixed |
-| BUG-0021 | Send code loading state is not exposed as aria-busy (US-0007 AC2, low) | E02 | open |
+| BUG-0021 | Send code loading state is not exposed as aria-busy (US-0007 AC2, low) | E02 | fixed |
 | BUG-0022 | Phone validation message is not announced and not tied to the field (US-0007 AC3, medium) | E02 | fixed |
-| BUG-0023 | Stack header shows raw route names "index" and "code" (US-0007 AC1, low) | E02 | open |
+| BUG-0023 | Stack header shows raw route names "index" and "code" (US-0007 AC1, low) | E02 | fixed |
 | BUG-0024 | /code without a phone shows an empty number instead of redirecting (US-0007 AC2, low) | E02 | fixed |
-| BUG-0025 | Protected home screen is mounted in the DOM behind the loading overlay while signed out (US-0009 AC2, low; partly fixed: now inert, still mounted) | E02 | open |
-| BUG-0026 | Web e2e against the Metro dev server takes ~25 s per page load and flakes (low) | E02 | fixed |
-| BUG-0027 | 401 has an empty body; contract and story promise problem+json code `unauthorized` (US-0010 AC3, low) | E02 | open |
+| BUG-0025 | Protected home screen is mounted in the DOM behind the loading overlay while signed out (US-0009 AC2, low; partly fixed: now inert, still mounted) | E02 | fixed |
+| BUG-0026 | Web e2e against the Metro dev server takes ~25 s per page load and flakes (low) | E02 | open |
+| BUG-0027 | 401 has an empty body; contract and story promise problem+json code `unauthorized` (US-0010 AC3, low) | E02 | fixed |
 | BUG-0028 | Blocked screen leaves the covered home screen focusable and readable (US-0010 AC4, medium) | E02 | fixed |
 | BUG-0029 | Blocked screen crashes the web app to a blank page, findNodeHandle unsupported on web (US-0010 AC4, high) | E02 | fixed |
 | BUG-0030 | US-0009 open-redirect e2e tests hit the real OTP rate limit when the full suite runs (US-0009 AC2, low) | E02 | fixed |
