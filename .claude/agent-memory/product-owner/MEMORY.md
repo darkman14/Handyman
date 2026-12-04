@@ -1,1 +1,1 @@
-- [Backlog naming and decisions](project_backlog_naming.md) — E01/E02 ids/folders, decided E01+E02 rules and codes, dependency notes, UI copy, seeded-data mapping
+- [Backlog naming and decisions](project_backlog_naming.md) — E01/E02/E03 ids/folders, decided rules and codes (E03 Q1-Q8 decided 2026-12-04, carry-overs to E04/E05), UI copy, seed mapping
