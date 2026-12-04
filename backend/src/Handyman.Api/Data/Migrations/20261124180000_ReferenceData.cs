@@ -103,29 +103,42 @@ $ref$;
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            // Removes only the rows this migration added (by id, kind and name) and only when nothing refers to them.
+            // Removes only the rows this migration added, found by name, kind and parent name (never by id: rows that
+            // had to move to another id on Up are found too, and a foreign row that sits on a reference id is left alone).
+            // A row that anything still refers to (child area, store, job, user, worker) is kept, so Down never fails on other data.
             migrationBuilder.Sql(@"
-DELETE FROM app.stores s WHERE s.id = 1 AND s.name = 'Home Center Vračar' AND s.referral_code = 'VRACAR01'
+DELETE FROM app.stores s WHERE s.name = 'Home Center Vračar' AND s.referral_code = 'VRACAR01'
   AND NOT EXISTS (SELECT 1 FROM app.jobs j WHERE j.store_id = s.id);
-DELETE FROM app.areas a WHERE a.id BETWEEN 5 AND 20 AND a.kind = 'Neighborhood'
-  AND NOT EXISTS (SELECT 1 FROM app.stores s WHERE s.area_id = a.id)
-  AND NOT EXISTS (SELECT 1 FROM app.jobs j WHERE j.area_id = a.id)
-  AND NOT EXISTS (SELECT 1 FROM app.users u WHERE u.home_area_id = a.id)
-  AND NOT EXISTS (SELECT 1 FROM app.worker_areas w WHERE w.area_id = a.id);
-DELETE FROM app.areas a WHERE a.id BETWEEN 2 AND 4 AND a.kind = 'Municipality'
+DELETE FROM app.areas a USING app.areas p
+  WHERE a.parent_id = p.id AND a.kind = 'Neighborhood' AND p.kind = 'Municipality'
+  AND (p.name, a.name) IN (VALUES
+      ('Vračar', 'Crveni krst'), ('Vračar', 'Čubura'), ('Vračar', 'Englezovac'), ('Vračar', 'Kalenić'),
+      ('Vračar', 'Krunski venac'), ('Vračar', 'Neimar'),
+      ('Novi Beograd', 'Bežanijska kosa'), ('Novi Beograd', 'Fontana'), ('Novi Beograd', 'Ledine'),
+      ('Novi Beograd', 'Paviljoni'), ('Novi Beograd', 'Tošin bunar'),
+      ('Zvezdara', 'Cvetkova pijaca'), ('Zvezdara', 'Đeram'), ('Zvezdara', 'Konjarnik'),
+      ('Zvezdara', 'Mali Mokri Lug'), ('Zvezdara', 'Mirijevo'))
   AND NOT EXISTS (SELECT 1 FROM app.areas c WHERE c.parent_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM app.stores s WHERE s.area_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM app.jobs j WHERE j.area_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM app.users u WHERE u.home_area_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM app.worker_areas w WHERE w.area_id = a.id);
-DELETE FROM app.areas a WHERE a.id = 1 AND a.kind = 'City' AND a.name = 'Beograd'
+DELETE FROM app.areas a USING app.areas p
+  WHERE a.parent_id = p.id AND a.kind = 'Municipality' AND p.kind = 'City' AND p.name = 'Beograd'
+  AND a.name IN ('Vračar', 'Novi Beograd', 'Zvezdara')
   AND NOT EXISTS (SELECT 1 FROM app.areas c WHERE c.parent_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM app.stores s WHERE s.area_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM app.jobs j WHERE j.area_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM app.users u WHERE u.home_area_id = a.id)
   AND NOT EXISTS (SELECT 1 FROM app.worker_areas w WHERE w.area_id = a.id);
-DELETE FROM app.trades t WHERE t.id BETWEEN 1 AND 6
-  AND t.name IN ('Appliance repair', 'Electrical', 'Plumbing', 'Heating & AC', 'Painting', 'Carpentry')
+DELETE FROM app.areas a WHERE a.parent_id IS NULL AND a.kind = 'City' AND a.name = 'Beograd'
+  AND NOT EXISTS (SELECT 1 FROM app.areas c WHERE c.parent_id = a.id)
+  AND NOT EXISTS (SELECT 1 FROM app.stores s WHERE s.area_id = a.id)
+  AND NOT EXISTS (SELECT 1 FROM app.jobs j WHERE j.area_id = a.id)
+  AND NOT EXISTS (SELECT 1 FROM app.users u WHERE u.home_area_id = a.id)
+  AND NOT EXISTS (SELECT 1 FROM app.worker_areas w WHERE w.area_id = a.id);
+DELETE FROM app.trades t
+  WHERE t.name IN ('Appliance repair', 'Electrical', 'Plumbing', 'Heating & AC', 'Painting', 'Carpentry')
   AND NOT EXISTS (SELECT 1 FROM app.jobs j WHERE j.trade_id = t.id)
   AND NOT EXISTS (SELECT 1 FROM app.worker_trades w WHERE w.trade_id = t.id);
 ");

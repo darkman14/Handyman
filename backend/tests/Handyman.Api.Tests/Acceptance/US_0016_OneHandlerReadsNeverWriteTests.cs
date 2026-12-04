@@ -70,6 +70,13 @@ internal static class QaFakes
         public Task<Unit> Handle(C2 c, CancellationToken ct) => Task.FromResult(sp.GetHashCode() == 0 ? Unit.Value : Unit.Value);
     }
 
+    internal sealed class HelperWithAppDb(AppDbContext db) { public AppDbContext Db { get; } = db; }
+    public sealed record Q10 : IQuery<int>;
+    internal sealed class ViaHelper(HelperWithAppDb helper) : IQueryHandler<Q10, int>
+    {
+        public Task<int> Handle(Q10 q, CancellationToken ct) => Task.FromResult(helper.GetHashCode());
+    }
+
     public sealed record C3 : ICommand<Unit>;
     public sealed record Q8 : IQuery<int>;
     internal sealed class Mixed(AppDbContext db) : ICommandHandler<C3, Unit>, IQueryHandler<Q8, int>
@@ -87,11 +94,11 @@ public class US_0016_MutationTests
 {
     private static int Hits(params Type[] t) => ArchitectureRules.ContextViolations(t).Count;
 
-    // Documented gaps: these pass today because the rule does not see them. Flip to 1 when the rule is hardened.
-    [Fact] public void AC2_query_handler_with_IServiceProvider_is_NOT_caught_known_gap() => Hits(typeof(QaFakes.ViaServiceProvider)).ShouldBe(0);
-    [Fact] public void AC2_query_handler_taking_plain_DbContext_is_NOT_caught_known_gap() => Hits(typeof(QaFakes.ViaBaseDbContext)).ShouldBe(0);
-    [Fact] public void AC2_command_handler_with_IServiceProvider_is_NOT_caught_known_gap() => Hits(typeof(QaFakes.CmdViaSp)).ShouldBe(0);
+    [Fact] public void AC2_query_handler_with_IServiceProvider_is_caught() => Hits(typeof(QaFakes.ViaServiceProvider)).ShouldBe(1);
+    [Fact] public void AC2_query_handler_taking_plain_DbContext_is_caught() => Hits(typeof(QaFakes.ViaBaseDbContext)).ShouldBe(1);
+    [Fact] public void AC2_command_handler_with_IServiceProvider_is_caught() => Hits(typeof(QaFakes.CmdViaSp)).ShouldBe(1);
 
+    [Fact] public void AC2_query_handler_depending_on_a_helper_that_takes_AppDbContext_is_caught() => Hits(typeof(QaFakes.ViaHelper)).ShouldBe(1);
     [Fact] public void AC2_query_handler_with_Lazy_AppDbContext_is_caught() => Hits(typeof(QaFakes.ViaLazy)).ShouldBe(1);
     [Fact] public void AC2_query_handler_inheriting_base_that_takes_AppDbContext_is_caught() => Hits(typeof(QaFakes.ViaBase)).ShouldBe(1);
     [Fact] public void AC2_query_handler_primary_constructor_is_caught() => Hits(typeof(QaFakes.ViaPrimaryCtorUsed)).ShouldBe(1);

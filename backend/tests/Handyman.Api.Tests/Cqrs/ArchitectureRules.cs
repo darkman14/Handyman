@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Handyman.Api.Cqrs;
 using Handyman.Api.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Handyman.Api.Tests.Cqrs;
 
@@ -57,7 +58,9 @@ public static class ArchitectureRules
     }
 
     /// <summary>A command handler must not touch ReadDbContext; a query handler must not touch AppDbContext
-    /// (constructor parameters and instance fields, also inside generic arguments such as Func or IDbContextFactory).</summary>
+    /// (constructor parameters and instance fields, also inside generic arguments such as Func or IDbContextFactory).
+    /// A handler also must not take IServiceProvider or a plain DbContext (they hide which context is used), and the
+    /// rule follows the constructor dependencies of concrete classes from the API assembly (helper services).</summary>
     public static List<string> ContextViolations(IEnumerable<Type> types)
     {
         var violations = new List<string>();
@@ -65,13 +68,42 @@ public static class ArchitectureRules
         {
             var isCommand = Implemented(handler, typeof(ICommandHandler<,>)).Any();
             var isQuery = Implemented(handler, typeof(IQueryHandler<,>)).Any();
+            var all = AllDependencies(handler).ToList();
 
-            if (isCommand && Dependencies(handler).Any(d => Mentions(d, typeof(ReadDbContext))))
+            if (isCommand && all.Any(d => Mentions(d, typeof(ReadDbContext))))
                 violations.Add($"command handler {handler.FullName} depends on ReadDbContext");
-            if (isQuery && Dependencies(handler).Any(d => Mentions(d, typeof(AppDbContext))))
+            if (isQuery && all.Any(d => Mentions(d, typeof(AppDbContext))))
                 violations.Add($"query handler {handler.FullName} depends on AppDbContext");
+            if (Dependencies(handler).Any(d => Mentions(d, typeof(IServiceProvider)) || Mentions(d, typeof(DbContext))))
+                violations.Add($"handler {handler.FullName} takes IServiceProvider or a plain DbContext; ask for AppDbContext (commands) or ReadDbContext (queries)");
         }
         return violations;
+    }
+
+    /// <summary>The handler's own dependencies plus, recursively, those of API-assembly classes it depends on.</summary>
+    private static IEnumerable<Type> AllDependencies(Type handler)
+    {
+        var seen = new HashSet<Type> { handler };
+        var queue = new Queue<Type>([handler]);
+        while (queue.Count > 0)
+        foreach (var dep in Dependencies(queue.Dequeue()))
+        {
+            yield return dep;
+            foreach (var inner in Flatten(dep))
+                if (inner is { IsClass: true, IsAbstract: false } && (inner.Assembly == typeof(AppDbContext).Assembly || inner.Assembly == handler.Assembly)
+                    && inner != typeof(AppDbContext) && inner != typeof(ReadDbContext) && seen.Add(inner))
+                    queue.Enqueue(inner);
+        }
+    }
+
+    private static IEnumerable<Type> Flatten(Type type)
+    {
+        yield return type;
+        if (type.HasElementType)
+            foreach (var t in Flatten(type.GetElementType()!)) yield return t;
+        if (type.IsGenericType)
+            foreach (var a in type.GetGenericArguments())
+            foreach (var t in Flatten(a)) yield return t;
     }
 
     private static IEnumerable<Type> Dependencies(Type handler)

@@ -13,7 +13,20 @@ public class SeedDevSampleJobsStep(AppDbContext db, ILogger<SeedDevSampleJobsSte
     private const string Ana = "+381600000201", Milan = "+381600000202", Ivana = "+381600000203";
     private const string Jelena = "+381600000102", Nikola = "+381600000103";
 
+    /// <summary>Key of the Postgres advisory lock that serialises this step across hosts starting at once.</summary>
+    private const long AdvisoryLockKey = 0x48616E64_4A6F6273; // "HandJobs"
+
     public async Task SeedAsync(CancellationToken ct)
+    {
+        // The check "no jobs exist" and the insert run in one transaction holding a transaction-scoped advisory
+        // lock, so a second host waits here and then sees the first host's jobs (and skips).
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({AdvisoryLockKey})", ct);
+        await SeedLockedAsync(ct);
+        await tx.CommitAsync(ct);
+    }
+
+    private async Task SeedLockedAsync(CancellationToken ct)
     {
         if (await db.Jobs.AnyAsync(ct))
         {

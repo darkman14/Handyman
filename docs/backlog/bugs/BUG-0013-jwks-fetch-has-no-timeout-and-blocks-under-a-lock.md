@@ -4,7 +4,7 @@ title: JWKS download has no short timeout and runs under a lock, so a hanging Su
 story: US-0019
 criterion: AC5
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 

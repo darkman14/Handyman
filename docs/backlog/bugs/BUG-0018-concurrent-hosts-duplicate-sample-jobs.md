@@ -4,7 +4,7 @@ title: Two API hosts starting at once can each seed the sample jobs (check-then-
 story: US-0006
 criterion: AC5
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 

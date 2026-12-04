@@ -301,10 +301,10 @@ public class US_0006_QaExploratoryTests
     }
 
     [Fact]
-    public async Task KNOWN_GAP_two_hosts_seeding_at_once_may_duplicate_the_sample_set_but_never_partially()
+    public async Task two_hosts_seeding_at_once_create_the_sample_set_exactly_once()
     {
-        // BUG-0018: "no jobs exist" check and insert are not serialised. This test pins what always holds
-        // (whole sets only, distinct numbers) and tolerates the duplicate.
+        // BUG-0018: check and insert are serialised by an advisory lock, so exactly one set exists.
+        // 
         var db = new TestDatabase();
         try
         {
@@ -313,13 +313,13 @@ public class US_0006_QaExploratoryTests
             await RunStepsAsync(db, admin, typeof(SeedDevUsersStep), typeof(SeedDevWorkersStep));
             var runs = Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
             {
-                try { await RunStepsAsync(db, admin, typeof(SeedDevSampleJobsStep)); } catch (Exception) { }
+                await RunStepsAsync(db, admin, typeof(SeedDevSampleJobsStep));
             })).ToArray();
             await Task.WhenAll(runs);
             var jobs = await CountAsync(db, "SELECT count(*) FROM app.jobs");
-            Assert.True(jobs >= 3 && jobs % 3 == 0);
+            Assert.Equal(3, jobs);
             Assert.Equal(jobs, await CountAsync(db, "SELECT count(DISTINCT number) FROM app.jobs"));
-            Assert.Equal(jobs, await CountAsync(db, "SELECT count(*) FROM app.bids") / 3 * 3);
+            Assert.Equal(3, await CountAsync(db, "SELECT count(*) FROM app.bids"));
         }
         finally { await db.DisposeAsync(); }
     }

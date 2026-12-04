@@ -4,7 +4,7 @@ title: AC2 rule does not see a handler that reaches the wrong context through IS
 story: US-0016
 criterion: AC2
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 

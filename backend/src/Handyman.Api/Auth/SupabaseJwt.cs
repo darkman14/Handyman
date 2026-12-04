@@ -70,27 +70,64 @@ public static class SupabaseJwt
     }
 }
 
-/// <summary>Downloads and caches the Supabase JWKS; refreshes when an unknown key id shows up.</summary>
+/// <summary>
+/// Downloads and caches the Supabase JWKS; refreshes when an unknown key id shows up. The download has a short
+/// timeout and never runs under a lock: one caller refreshes, the others keep using the cached keys. A failed
+/// refresh keeps the last good key set and is not retried for <see cref="FailureBackoff"/>.
+/// </summary>
 public class JwksCache
 {
-    private readonly object _lock = new();
-    private JsonWebKeySet? _set;
-    private DateTime _fetched = DateTime.MinValue;
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(3);
+    public static readonly TimeSpan FailureBackoff = TimeSpan.FromSeconds(30);
+
+    private readonly HttpClient _http;
+    private readonly TimeSpan _failureBackoff;
+    private int _refreshing;
+    private volatile JwksSnapshot? _snapshot;
+    private long _failedAtTicks = long.MinValue;
+
+    private sealed record JwksSnapshot(JsonWebKeySet Set, DateTime Fetched);
+
+    public JwksCache() : this(null, DefaultTimeout, FailureBackoff) { }
+
+    /// <summary>For tests: a custom message handler, request timeout and failure back-off.</summary>
+    public JwksCache(HttpMessageHandler? handler, TimeSpan timeout, TimeSpan failureBackoff)
+    {
+        _http = handler is null ? new HttpClient() : new HttpClient(handler);
+        _http.Timeout = timeout;
+        _failureBackoff = failureBackoff;
+    }
 
     public IEnumerable<SecurityKey> GetKeys(string jwksUrl, string? kid)
     {
-        lock (_lock)
+        var snapshot = _snapshot;
+        var now = DateTime.UtcNow;
+        var stale = snapshot == null || now - snapshot.Fetched > TimeSpan.FromHours(1);
+        var unknown = kid != null && snapshot != null && !snapshot.Set.Keys.Any(k => k.Kid == kid)
+                      && now - snapshot.Fetched > TimeSpan.FromMinutes(1);
+        if ((stale || unknown) && !InBackoff(now) && Interlocked.CompareExchange(ref _refreshing, 1, 0) == 0)
         {
-            var stale = DateTime.UtcNow - _fetched > TimeSpan.FromHours(1);
-            var unknown = kid != null && _set != null && !_set.Keys.Any(k => k.Kid == kid)
-                          && DateTime.UtcNow - _fetched > TimeSpan.FromMinutes(1);
-            if (_set == null || stale || unknown)
+            try
             {
-                using var http = new HttpClient();
-                _set = new JsonWebKeySet(http.GetStringAsync(jwksUrl).GetAwaiter().GetResult());
-                _fetched = DateTime.UtcNow;
+                var set = new JsonWebKeySet(_http.GetStringAsync(jwksUrl).GetAwaiter().GetResult());
+                snapshot = _snapshot = new JwksSnapshot(set, DateTime.UtcNow);
             }
-            return _set.GetSigningKeys();
+            catch (Exception)
+            {
+                // Hanging, unreachable or malformed JWKS: keep serving the last good keys, do not retry right away.
+                Interlocked.Exchange(ref _failedAtTicks, DateTime.UtcNow.Ticks);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _refreshing, 0);
+            }
         }
+        return snapshot?.Set.GetSigningKeys() ?? [];
+    }
+
+    private bool InBackoff(DateTime now)
+    {
+        var failed = Interlocked.Read(ref _failedAtTicks);
+        return failed != long.MinValue && now - new DateTime(failed, DateTimeKind.Utc) < _failureBackoff;
     }
 }
