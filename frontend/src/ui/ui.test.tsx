@@ -24,6 +24,13 @@ describe('Button loading', () => {
     expect(onPress).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Send code' })).toBeBusy();
   });
+
+  it('BUG-0021 exposes the busy state while loading and not when idle', async () => {
+    await render(<Button title="Send code" onPress={() => {}} loading />);
+    expect(screen.getByRole('button', { name: 'Send code' })).toBeBusy();
+    await render(<Button title="Save" onPress={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Save' })).not.toBeBusy();
+  });
 });
 
 describe('Text tone', () => {

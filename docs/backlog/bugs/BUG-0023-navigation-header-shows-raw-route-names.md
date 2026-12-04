@@ -4,7 +4,7 @@ title: Stack header shows raw route names "index" and "code"
 story: US-0007
 criterion: AC1
 severity: low
-status: open
+status: fixed
 found-by: qa-app
 ---
 

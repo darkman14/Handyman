@@ -162,13 +162,15 @@ test.describe('US-0007 request sign-in code', () => {
     await expect(page.getByText('Sent to +381 60 000 0201')).toBeVisible();
   });
 
-  test('KNOWN_GAP BUG-0021 loading state is not exposed as aria-busy', async ({ page }) => {
-    await mockOtp(page, 200, {}, 800);
+  test('AC2 loading state is exposed as aria-busy only while sending (BUG-0021 fixed)', async ({ page }) => {
+    await mockOtp(page, 200, {}, 1200);
     await page.goto('/');
     await fill(page, '0600000201');
+    await expect(send(page)).not.toHaveAttribute('aria-busy', 'true');
     await send(page).click();
     await expect(send(page)).toBeDisabled();
-    await expect(send(page)).not.toHaveAttribute('aria-busy', 'true');
+    await expect(send(page)).toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByText('Sent to +381 60 000 0201')).toBeVisible();
   });
 
   test('AC3 validation message is announced as an alert and tied to the invalid field (BUG-0022)', async ({ page }) => {
@@ -208,13 +210,17 @@ test.describe('US-0007 request sign-in code', () => {
     await expect(page.getByText(INVALID)).toHaveCount(0);
   });
 
-  test('KNOWN_GAP BUG-0023 navigation headers show raw route names ("index", "code")', async ({ page }) => {
+  test('no navigation header shows raw route names on sign-in or code screens (BUG-0023 fixed)', async ({ page }) => {
     await mockOtp(page, 200, {});
     await page.goto('/');
-    await expect(page.getByText('index', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await expect(page.getByText('index', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading')).toHaveCount(1);
     await fill(page, '0600000201');
     await send(page).click();
-    await expect(page.getByText('code', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Enter the code' })).toBeVisible();
+    await expect(page.getByText('code', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading')).toHaveCount(1);
   });
 
   test('reload on the code screen keeps the number and browser back returns to sign-in', async ({ page }) => {

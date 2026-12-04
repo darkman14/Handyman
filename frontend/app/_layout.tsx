@@ -10,7 +10,7 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <AuthGate>
-          <Stack />
+          <Stack screenOptions={{ headerShown: false }} />
         </AuthGate>
       </AuthProvider>
     </QueryClientProvider>

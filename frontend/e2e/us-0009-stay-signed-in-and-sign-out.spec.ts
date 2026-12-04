@@ -28,6 +28,9 @@ test.describe('US-0009 stay signed in and sign out', () => {
     await expect(home(page)).toBeVisible();
     await expect(page.getByText(`Signed in as ${ANA.shown}`)).toBeVisible();
     await expect(page).toHaveURL(/\/home$/);
+    // BUG-0023: no navigation header with the raw route name, only the screen's own title.
+    await expect(page.getByRole('heading')).toHaveCount(1);
+    await expect(page.getByText('home', { exact: true })).toHaveCount(0);
   });
 
   test('AC1 a new tab in the same browser is signed in', async ({ page, context }) => {
@@ -64,26 +67,59 @@ test.describe('US-0009 stay signed in and sign out', () => {
     await expect(home(page)).toBeVisible();
   });
 
-  test('KNOWN_GAP BUG-0025 protected screen is never exposed (inert and aria-hidden) behind the overlay while signed out', async ({ page }) => {
-    type W = { __home: boolean; __homeUncovered: boolean };
+  test('AC2 signed out: protected screen is never exposed and makes no API call (BUG-0025 fixed)', async ({ page }) => {
+    type W = { __homeUncovered: boolean };
+    const apiCalls: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes(':5080/')) apiCalls.push(r.url());
+    });
     await page.addInitScript(() => {
       const w = window as unknown as W;
-      w.__home = false;
       w.__homeUncovered = false;
       new MutationObserver(() => {
         if (!document.body.innerText.includes('Welcome')) return;
-        w.__home = true;
         // "Uncovered" = home text present while no ancestor is inert / aria-hidden.
-        const covered = !!document.querySelector('[inert], [aria-hidden="true"]');
-        if (!covered) w.__homeUncovered = true;
+        if (!document.querySelector('[inert], [aria-hidden="true"]')) w.__homeUncovered = true;
       }).observe(document, { childList: true, subtree: true, characterData: true, attributes: true });
     });
     await page.goto('/home');
     await expect(signInHeading(page)).toBeVisible();
-    // BUG-0025 (partial): the protected screen may still be mounted behind the overlay (the static build lazy-loads
-    // the route, so this is not reliably observable), but it is never visible text without inert / aria-hidden around it.
+    await page.waitForTimeout(1500);
     expect(await page.evaluate(() => (window as unknown as W).__homeUncovered)).toBe(false);
-    await expect(page.locator('[inert]')).toHaveCount(0); // overlay and inert are removed once the sign-in screen is shown
+    expect(apiCalls).toEqual([]);
+  });
+
+  test('AC1 while the session is being restored no API call fires and home is hidden from assistive tech (BUG-0025 fixed)', async ({ page }) => {
+    await signInViaUi(page);
+    // Make the stored access token expired so restoring needs a (held) refresh round trip.
+    await page.evaluate(() => {
+      const k = Object.keys(localStorage).find((x) => /^sb-.*-auth-token$/.test(x))!;
+      const v = JSON.parse(localStorage.getItem(k)!);
+      v.expires_at = Math.floor(Date.now() / 1000) - 60;
+      localStorage.setItem(k, JSON.stringify(v));
+    });
+    const apiCalls: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().includes(':5080/')) apiCalls.push(r.url());
+    });
+    let release!: () => void;
+    const gate = new Promise<void>((res) => (release = res));
+    let refreshSeen = false;
+    await page.route('**/auth/v1/token**', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fallback();
+      refreshSeen = true;
+      await gate;
+      await route.fallback();
+    });
+    await page.goto('/home');
+    await expect.poll(() => refreshSeen).toBe(true);
+    await page.waitForTimeout(1000);
+    expect(apiCalls).toEqual([]);
+    expect(await page.evaluate(() => document.body.innerText.includes('Welcome') ? !!document.querySelector('[inert], [aria-hidden="true"]') : true)).toBe(true);
+    await expect(page.getByRole('heading', { name: 'Welcome' })).toHaveCount(0);
+    release();
+    await expect(home(page)).toBeVisible();
+    expect(apiCalls.length).toBeGreaterThan(0);
   });
 
   for (const bad of ['//evil.com', 'https://evil.com', 'javascript:alert(1)', '/\\evil.com', '\\\\evil.com', '/%5Cevil.com', '/code', '/']) {

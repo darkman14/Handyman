@@ -4,7 +4,7 @@ title: Send code loading state is not exposed to assistive tech (no aria-busy)
 story: US-0007
 criterion: AC2
 severity: low
-status: open
+status: fixed
 found-by: qa-app
 ---
 
