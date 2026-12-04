@@ -125,17 +125,35 @@ public class US_0016_ReadOnlyHardeningTests(ApiFactory factory) : IClassFixture<
     }
 
     [Fact]
-    public async Task Select_set_config_then_cte_delete_on_one_open_connection_KNOWN_GAP_BUG_0004()
+    public async Task Select_set_config_then_cte_delete_on_one_open_connection_must_not_write()
     {
-        // BUG-0004 (low, open): deliberate raw SQL can still re-enable writes. This test documents the gap and passes today.
-        // When BUG-0004 is fixed it fails: flip the final assertion back to ShouldBe(1) and rename the test.
-        // Real bypass attempt: keep the connection open so the read-only session setting is not re-applied between commands.
+        // BUG-0004: with one connection kept open the open-time read-only setting is not re-applied, so the interceptor
+        // re-asserts it before every query and refuses command text that calls set_config.
         var name = await Seed();
         var read = Read(out var scope); using var _ = scope;
         await read.Database.OpenConnectionAsync();
         await Swallow(() => read.Database.SqlQueryRaw<string>("select set_config('default_transaction_read_only','off',false) as \"Value\"").ToListAsync());
         await Swallow(() => read.Trades.FromSqlRaw("with d as (delete from app.trades where name = {0} returning *) select * from d", name).ToListAsync());
-        (await Count(name)).ShouldBe(0, "BUG-0004 is fixed: SELECT set_config no longer re-enables writes. Flip this assertion to ShouldBe(1) and rename the test.");
+        (await Count(name)).ShouldBe(1, "SELECT set_config must not re-enable writes on the read context");
+    }
+
+    [Fact]
+    public async Task Session_flipped_to_read_write_by_raw_connection_is_reset_before_the_next_read_context_query()
+    {
+        // The set_config text guard is bypassable (a function, a raw connection command); the per-command re-assert is what holds.
+        var name = await Seed();
+        var read = Read(out var scope); using var _ = scope;
+        await read.Database.OpenConnectionAsync();
+        using (var c = read.Database.GetDbConnection().CreateCommand()) { c.CommandText = "SET SESSION CHARACTERISTICS AS TRANSACTION READ WRITE"; await c.ExecuteNonQueryAsync(); }
+        await Swallow(() => read.Trades.FromSqlRaw("with d as (delete from app.trades where name = {0} returning *) select * from d", name).ToListAsync());
+        (await Count(name)).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Set_config_text_is_refused_by_the_command_guard()
+    {
+        var read = Read(out var scope); using var _ = scope;
+        await Should.ThrowAsync<InvalidOperationException>(() => read.Database.SqlQueryRaw<string>("select set_config('application_name','x',false) as \"Value\"").ToListAsync());
     }
 
     [Fact]

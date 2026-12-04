@@ -4,7 +4,7 @@ title: ReferenceData Down deletes a foreign neighborhood on a reference id, and 
 story: US-0018
 criterion: AC4
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 

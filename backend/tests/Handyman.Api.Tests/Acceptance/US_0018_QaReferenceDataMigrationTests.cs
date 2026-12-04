@@ -333,28 +333,32 @@ public class US_0018_QaReferenceDataMigrationTests : IAsyncLifetime
         (await Q(cs, "SELECT trade_id, area_id, store_id FROM app.jobs"))[0].ShouldBe([3, 12, 1]);
     }
 
-    /// <summary>KNOWN_GAP_BUG_0012: flip to ShouldBe(1) when fixed (Down must match the name too).</summary>
+    /// <summary>BUG-0012: Down matches by name, kind and parent, never by id alone.</summary>
     [Fact]
-    public async Task KNOWN_GAP_BUG_0012_down_deletes_a_foreign_neighborhood_that_sits_on_a_reference_id()
+    public async Task BUG_0012_down_keeps_a_foreign_neighborhood_that_sits_on_a_reference_id()
     {
         var cs = await NewDb();
         await MigrateTo(cs, Before);
         await Exec(cs, "INSERT INTO app.areas (id, name, kind) OVERRIDING SYSTEM VALUE VALUES (7, 'Foreign hood', 'Neighborhood');");
         await Ctx(cs).Database.MigrateAsync();
         await MigrateTo(cs, Before);
-        (await Count(cs, "SELECT count(*) FROM app.areas WHERE name = 'Foreign hood'")).ShouldBe(0);
+        (await Count(cs, "SELECT count(*) FROM app.areas WHERE name = 'Foreign hood'")).ShouldBe(1);
+        // the reference row that moved to another id is removed, nothing else is left behind
+        (await Count(cs, "SELECT count(*) FROM app.areas WHERE name = 'Englezovac'")).ShouldBe(0);
+        (await Count(cs, "SELECT count(*) FROM app.areas")).ShouldBe(1);
     }
 
-    /// <summary>KNOWN_GAP_BUG_0012: flip to ex.ShouldBeNull() when fixed.</summary>
+    /// <summary>BUG-0012: Down succeeds, keeps the foreign child and the neighborhood it hangs under.</summary>
     [Fact]
-    public async Task KNOWN_GAP_BUG_0012_down_fails_when_a_foreign_area_is_a_child_of_a_reference_neighborhood()
+    public async Task BUG_0012_down_succeeds_when_a_foreign_area_is_a_child_of_a_reference_neighborhood()
     {
         var cs = await NewDb();
         await Ctx(cs).Database.MigrateAsync();
         await Exec(cs, "INSERT INTO app.areas (name, kind, parent_id) VALUES ('Block A', 'Neighborhood', 6);");
         var ex = await Record.ExceptionAsync(() => MigrateTo(cs, Before));
-        ((PostgresException)ex!).SqlState.ShouldBe("23503");
-        (await Count(cs, "SELECT count(*) FROM app.areas WHERE name = 'Block A'")).ShouldBe(1); // nothing lost, transaction rolled back
+        ex.ShouldBeNull();
+        (await Count(cs, "SELECT count(*) FROM app.areas WHERE name = 'Block A'")).ShouldBe(1);
+        (await Count(cs, "SELECT count(*) FROM app.areas WHERE id = 6")).ShouldBe(1); // parent kept because a child refers to it
     }
 
     [Fact]

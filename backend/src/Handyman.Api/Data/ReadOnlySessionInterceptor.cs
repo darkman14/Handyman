@@ -10,6 +10,9 @@ namespace Handyman.Api.Data;
 ///    It runs on every open, so it survives Npgsql's pool reset (DISCARD ALL) and works with the Supabase session pooler.
 ///    A transaction-mode pooler may hand out another server connection per transaction, so:
 /// 2. Every command EF sends must be a SELECT/WITH query, and never a non-query.
+/// 3. The read-only session setting is re-asserted before every query on the same connection, so a SELECT
+///    set_config('default_transaction_read_only','off') on a connection kept open cannot switch writes on for the
+///    next command. Command text that mentions set_config is refused outright (fail closed).
 /// </summary>
 public sealed class ReadOnlySessionInterceptor : DbConnectionInterceptor, IDbCommandInterceptor
 {
@@ -33,25 +36,29 @@ public sealed class ReadOnlySessionInterceptor : DbConnectionInterceptor, IDbCom
     public InterceptionResult<DbDataReader> ReaderExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
     {
         RequireSelect(command);
+        ReassertReadOnly(command);
         return result;
     }
 
-    public ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
+    public async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
     {
         RequireSelect(command);
-        return new(result);
+        await ReassertReadOnlyAsync(command, cancellationToken);
+        return result;
     }
 
     public InterceptionResult<object> ScalarExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<object> result)
     {
         RequireSelect(command);
+        ReassertReadOnly(command);
         return result;
     }
 
-    public ValueTask<InterceptionResult<object>> ScalarExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<object> result, CancellationToken cancellationToken = default)
+    public async ValueTask<InterceptionResult<object>> ScalarExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<object> result, CancellationToken cancellationToken = default)
     {
         RequireSelect(command);
-        return new(result);
+        await ReassertReadOnlyAsync(command, cancellationToken);
+        return result;
     }
 
     public InterceptionResult<int> NonQueryExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<int> result) =>
@@ -60,8 +67,31 @@ public sealed class ReadOnlySessionInterceptor : DbConnectionInterceptor, IDbCom
     public ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException(Refused);
 
+    private static void ReassertReadOnly(DbCommand command)
+    {
+        using var reassert = NewReassertCommand(command);
+        reassert.ExecuteNonQuery();
+    }
+
+    private static async Task ReassertReadOnlyAsync(DbCommand command, CancellationToken cancellationToken)
+    {
+        await using var reassert = NewReassertCommand(command);
+        await reassert.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static DbCommand NewReassertCommand(DbCommand command)
+    {
+        // Created from the connection, so it is not intercepted itself.
+        var reassert = command.Connection!.CreateCommand();
+        reassert.CommandText = ReadOnlySql;
+        reassert.Transaction = command.Transaction;
+        return reassert;
+    }
+
     private static void RequireSelect(DbCommand command)
     {
+        if (command.CommandText.Contains("set_config", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(Refused);
         // EF can prefix its SQL with "-- tag" comment lines (TagWith); skip those, refuse anything else that is not a query.
         var text = command.CommandText.TrimStart();
         while (text.StartsWith("--", StringComparison.Ordinal))
