@@ -9,7 +9,7 @@ const signOut = supabase.auth.signOut as jest.Mock;
 
 const renderHome = () =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } })}>
       <AuthProvider><HomeScreen /></AuthProvider>
     </QueryClientProvider>,
   );

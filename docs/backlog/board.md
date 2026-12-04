@@ -53,3 +53,4 @@
 | BUG-0029 | Blocked screen crashes the web app to a blank page, findNodeHandle unsupported on web (US-0010 AC4, high) | E02 | fixed |
 | BUG-0030 | US-0009 open-redirect e2e tests hit the real OTP rate limit when the full suite runs (US-0009 AC2, low) | E02 | fixed |
 | BUG-0031 | Blocked user redirect loop: GET /api/me called hundreds of times (US-0010 AC4, high) | E02 | fixed |
+| BUG-0032 | HomeApi AC1 test raced the response; leaked Query timers kept Jest alive (US-0010 AC1, low) | E02 | fixed |

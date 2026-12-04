@@ -28,7 +28,7 @@ function Status() {
 
 const renderHome = () =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } })}>
       <AuthProvider>
         <AuthGate>
           <HomeScreen />
@@ -50,9 +50,17 @@ beforeEach(() => {
 
 describe('home calls GET /api/me', () => {
   it('AC1 shows loading, then Signed in, sending the access token', async () => {
-    fetchMock.mockImplementation(async () => json(200, {}));
+    // hold the response back so the loading state is observable on any machine speed
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    fetchMock.mockImplementation(async () => {
+      await gate;
+      return json(200, {});
+    });
     await renderHome();
     expect(await screen.findByLabelText('Loading')).toBeTruthy();
+    expect(screen.queryByText('Signed in')).toBeNull();
+    release();
     expect(await screen.findByText('Signed in')).toBeTruthy();
     expect((fetchMock.mock.calls[0][0] as Request).url).toBe('http://api.test/api/me');
     expect(authHeaders()).toEqual(['Bearer t1']);
