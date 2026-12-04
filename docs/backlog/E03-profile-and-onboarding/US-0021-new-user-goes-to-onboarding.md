@@ -3,7 +3,7 @@ id: US-0021
 title: New user is taken to onboarding instead of an error
 epic: E03
 feature: F03.1
-status: draft
+status: ready
 ---
 
 ## Story
