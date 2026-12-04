@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { supabase } from '@/lib/supabase';
@@ -17,15 +18,97 @@ const getSession = supabase.auth.getSession as jest.Mock;
 const onAuthStateChange = supabase.auth.onAuthStateChange as jest.Mock;
 const session = { user: { phone: '381600000201' } };
 
+const fetchMock = jest.fn();
+const answer = (status: number, body?: object) =>
+  fetchMock.mockImplementation(async () =>
+    new Response(body ? JSON.stringify(body) : null, { status, headers: { 'content-type': 'application/json' } }));
 const renderGate = () =>
-  render(<AuthProvider><AuthGate><Text>app</Text></AuthGate></AuthProvider>);
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: 0 } } })}>
+      <AuthProvider><AuthGate><Text>app</Text></AuthGate></AuthProvider>
+    </QueryClientProvider>,
+  );
 const loading = () => screen.queryByRole('progressbar');
 
 beforeEach(() => {
   jest.clearAllMocks();
+  fetchMock.mockReset();
+  global.fetch = fetchMock as never;
+  answer(200, {});
   mockPathname = '/home';
   mockParams = {};
   getSession.mockResolvedValue({ data: { session: null }, error: null });
+});
+
+describe('US-0021 onboarding redirect', () => {
+  const signedIn = () => getSession.mockResolvedValue({ data: { session }, error: null });
+
+  it('AC2 a user without a profile is sent from any protected screen to onboarding, content never shown', async () => {
+    signedIn();
+    answer(404, { code: 'profile_missing' });
+    mockPathname = '/jobs/42';
+    await renderGate();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding'));
+    expect(screen.queryByText('app')).toBeNull(); // covered, hidden from users and screen readers
+    expect(loading()).toBeTruthy();
+  });
+
+  it('AC2 does not show the protected screen while the profile is being checked', async () => {
+    signedIn();
+    fetchMock.mockImplementation(() => new Promise(() => {}));
+    await renderGate();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.queryByText('app')).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('AC1 stays on onboarding without looping and calls GET /me once (BUG-0031)', async () => {
+    signedIn();
+    answer(404, { code: 'profile_missing' });
+    mockPathname = '/onboarding';
+    await renderGate();
+    await waitFor(() => expect(loading()).toBeNull());
+    expect(screen.getByText('app')).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('AC4 a user with a profile who opens onboarding goes home', async () => {
+    signedIn();
+    mockPathname = '/onboarding';
+    await renderGate();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/home'));
+    expect(screen.queryByText('app')).toBeNull();
+  });
+
+  it('AC4 a user with a profile on a protected screen is left alone', async () => {
+    signedIn();
+    mockPathname = '/jobs/42';
+    await renderGate();
+    await waitFor(() => expect(loading()).toBeNull());
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['another 404 code', 404, { code: 'job_not_found' }],
+    ['a 404 without body', 404, undefined],
+    ['a 5xx', 503, undefined],
+  ])('AC5 %s is not "no profile": onboarding goes to home where the error shows', async (_n, status, body) => {
+    signedIn();
+    answer(status, body);
+    mockPathname = '/onboarding';
+    await renderGate();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/home'));
+    expect(mockReplace).not.toHaveBeenCalledWith('/onboarding');
+  });
+
+  it('AC5 a generic error on a protected screen does not redirect', async () => {
+    signedIn();
+    answer(503);
+    await renderGate();
+    await waitFor(() => expect(loading()).toBeNull());
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
 });
 
 describe('AuthGate', () => {

@@ -1,5 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Badge, Banner, Button, Card, ConfirmDialog, LoadingScreen, Screen, Stars, Text, TextField } from '.';
+import { Badge, Banner, Button, Card, ChoiceCard, ConfirmDialog, LoadingScreen, Screen, Stars, Text, TextField } from '.';
+
+describe('ChoiceCard', () => {
+  it('is a labelled button showing its sub-text and handles press', async () => {
+    const onPress = jest.fn();
+    await render(<ChoiceCard title="I fix things" description="Get jobs" onPress={onPress} />);
+    expect(screen.getByText('Get jobs')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'I fix things' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('Button', () => {
   it('renders, handles press and has an accessibility label', async () => {

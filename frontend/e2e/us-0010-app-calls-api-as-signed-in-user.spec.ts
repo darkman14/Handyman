@@ -393,11 +393,11 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
     await ctx.close();
   });
 
-  test('Edge 404 profile_missing (out of scope, E03) currently shows the generic error with Try again', async ({ page }) => {
+  test('Edge 404 profile_missing goes to onboarding, not the generic error (US-0021)', async ({ page }) => {
     await answerMe(page, 404, 'profile_missing');
     await signIn(page);
-    await expect(page.getByText(ERROR)).toBeVisible();
-    await expect(tryAgain(page)).toBeVisible();
+    await expect(page.getByText('How will you use Handyman?')).toBeVisible();
+    await expect(page.getByText(ERROR)).toHaveCount(0);
     await expect(page.getByText(BLOCKED)).toHaveCount(0);
   });
 
