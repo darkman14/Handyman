@@ -69,15 +69,22 @@ public class US_0010_AppCallsApiAsSignedInUserTests(ApiFactory factory) : IClass
         (await WithToken(token).GetAsync("/api/me")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    // KNOWN_GAP BUG-0027: the contract (and story) promise 401 problem+json with code `unauthorized`;
-    // the JwtBearer challenge actually answers with an empty body. This test pins the current behaviour.
+    // BUG-0027: 401 is problem+json with code `unauthorized`, and WWW-Authenticate stays.
     [Fact]
-    public async Task KNOWN_GAP_BUG_0027_401_has_no_problem_json_body_and_no_code()
+    public async Task BUG_0027_401_is_problem_json_with_code_unauthorized()
     {
-        var response = await factory.CreateClient().GetAsync("/api/me");
-        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync()).ShouldBeEmpty();
-        response.Content.Headers.ContentType.ShouldBeNull();
+        var anonymous = await factory.CreateClient().GetAsync("/api/me");
+        var garbage = factory.CreateClient();
+        garbage.DefaultRequestHeaders.Authorization = new("Bearer", "not-a-token");
+        foreach (var response in new[] { anonymous, await garbage.GetAsync("/api/me") })
+        {
+            response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+            response.Content.Headers.ContentType!.MediaType.ShouldBe("application/problem+json");
+            response.Headers.WwwAuthenticate.Single().Scheme.ShouldBe("Bearer");
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            doc.RootElement.GetProperty("code").GetString().ShouldBe("unauthorized");
+            doc.RootElement.GetProperty("status").GetInt32().ShouldBe(401);
+        }
     }
 
     // AC4

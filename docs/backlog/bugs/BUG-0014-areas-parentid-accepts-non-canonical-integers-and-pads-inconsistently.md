@@ -4,7 +4,7 @@ title: GET /api/areas accepts non-canonical integers (+1, 0001, -0) as ids, and 
 story: US-0020
 criterion: AC5
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 

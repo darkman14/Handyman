@@ -33,6 +33,12 @@ public sealed class InvalidParameterException(string parameter, string message)
 ///   job_not_cancellable   Cancel on a job that is not Open or Assigned
 ///   business_rule_violated  DomainException created without an explicit code (fallback)
 ///   &lt;thing&gt;_not_found    NotFoundException(thing) -> 404
+///   not_found             Unknown route (framework 404, no handler)
+///   method_not_allowed    Known route, wrong HTTP method (405)
+///   unsupported_media_type  Wrong content type (415)
+///   unauthorized          Missing, invalid or expired token (401)
+///   forbidden             Authorization policy refused (403)
+///   request_rejected      Any other framework 4xx
 ///   validation_failed     Bad or malformed request -> 400
 ///   server_error          Anything else -> 500
 /// </summary>
@@ -66,7 +72,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger, IOp
         NotFoundException e => (StatusCodes.Status404NotFound, e.Code, "Not found", e.Message),
         // Malformed JSON, wrong content type, unparsable route/query values: the framework's own 4xx.
         InvalidParameterException e => (StatusCodes.Status400BadRequest, ValidationFailed, "Validation failed", e.Message),
-        BadHttpRequestException { StatusCode: not StatusCodes.Status400BadRequest } e => (e.StatusCode, "request_rejected",
+        BadHttpRequestException { StatusCode: not StatusCodes.Status400BadRequest } e => (e.StatusCode, CodeForStatus(e.StatusCode),
             "Request rejected", "The request was rejected."),
         BadHttpRequestException => (StatusCodes.Status400BadRequest, ValidationFailed, "Validation failed",
             "The request could not be read. Check the body and parameters."),
@@ -75,6 +81,28 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger, IOp
         _ => (StatusCodes.Status500InternalServerError, ServerError, "Server error",
             "Something went wrong. Try again."),
     };
+
+    /// <summary>Stable code for a framework 4xx that never reached a handler (unknown route, wrong method, wrong content type).</summary>
+    public static string CodeForStatus(int status) => status switch
+    {
+        StatusCodes.Status401Unauthorized => "unauthorized",
+        StatusCodes.Status403Forbidden => "forbidden",
+        StatusCodes.Status404NotFound => "not_found",
+        StatusCodes.Status405MethodNotAllowed => "method_not_allowed",
+        StatusCodes.Status415UnsupportedMediaType => "unsupported_media_type",
+        _ => "request_rejected",
+    };
+
+    /// <summary>Fills in problem+json for a 4xx/5xx the framework answered with an empty body.</summary>
+    public static Task WriteStatusCodeAsync(StatusCodeContext context)
+    {
+        var http = context.HttpContext;
+        var status = http.Response.StatusCode;
+        var title = Microsoft.AspNetCore.WebUtilities.ReasonPhrases.GetReasonPhrase(status);
+        var problem = ProblemFor(status, CodeForStatus(status), title.Length > 0 ? title : "Request rejected", "The request was rejected.");
+        var options = http.RequestServices.GetRequiredService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>().Value.SerializerOptions;
+        return WriteAsync(http, problem, options, http.RequestAborted);
+    }
 
     public static ProblemDetails ProblemFor(int status, string code, string title, string detail)
     {

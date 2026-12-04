@@ -92,10 +92,9 @@ public class US_0020_QaExploratoryTests(ApiFactory factory) : IClassFixture<ApiF
     [Theory]
     [InlineData("?parentId")]
     [InlineData("?parentId=")]
-    [InlineData("?parentId=%20%20")]
     [InlineData("?foo=bar")]
     [InlineData("?parentId=&parentId=")]
-    public async Task Missing_empty_or_blank_parentId_is_the_top_level(string query)
+    public async Task Missing_or_empty_parentId_is_the_top_level(string query)
     {
         var body = await Ok(query);
         Names(body).ShouldBe(["Beograd"]);
@@ -197,17 +196,27 @@ public class US_0020_QaExploratoryTests(ApiFactory factory) : IClassFixture<ApiF
         r.Content.Headers.Allow.ShouldContain("GET");
     }
 
-    // KNOWN_GAP BUG-0014: non-canonical integers are accepted and whitespace handling is inconsistent
-    [Fact]
-    public async Task KNOWN_GAP_BUG_0014_non_canonical_ids_are_accepted_as_the_same_id()
+    // BUG-0014: one spelling per id; only the exactly empty value is the top level, any whitespace is a 400.
+    [Theory]
+    [InlineData("%2B1")]
+    [InlineData("0001")]
+    [InlineData("-0")]
+    [InlineData("-01")]
+    [InlineData("%201")]
+    [InlineData("1%20")]
+    [InlineData("%20%20")]
+    [InlineData("%09")]
+    public async Task BUG_0014_non_canonical_ids_and_whitespace_are_400(string value)
     {
-        var beogradId = (await Ok(""))[0].GetProperty("id").GetInt32();
-        var canonical = Names(await Ok($"?parentId={beogradId}"));
-        Names(await Ok($"?parentId=%2B{beogradId}")).ShouldBe(canonical); // +1
-        Names(await Ok($"?parentId=000{beogradId}")).ShouldBe(canonical); // 0001
-        (await Ok("?parentId=-0")).GetArrayLength().ShouldBe(0);
-        // padded value is a 400 while an all-blank value is the top level
-        (await Call($"?parentId=%20{beogradId}")).Status.ShouldBe(HttpStatusCode.BadRequest);
-        Names(await Ok("?parentId=%20%20")).ShouldBe(["Beograd"]);
+        var (status, body) = await Call($"?parentId={value}");
+        status.ShouldBe(HttpStatusCode.BadRequest);
+        body.GetProperty("code").GetString().ShouldBe("validation_failed");
     }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("2147483647")]
+    public async Task BUG_0014_canonical_integers_still_work(string value) =>
+        (await Ok($"?parentId={value}")).GetArrayLength().ShouldBe(0);
 }

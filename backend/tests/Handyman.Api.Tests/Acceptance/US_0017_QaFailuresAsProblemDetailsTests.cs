@@ -31,6 +31,8 @@ public record QaFlat(
 
 public record QaNested([property: Required] string? Name, QaFlat? Inner);
 
+public record QaList(List<QaFlat>? Items);
+
 public sealed record QaFailCommand(string Mode, string Prefix) : ICommand<string>;
 
 public sealed class QaFailHandler(AppDbContext db, PendingPushes pushes) : ICommandHandler<QaFailCommand, string>
@@ -82,6 +84,7 @@ public sealed class QaEndpointsStartupFilter : IStartupFilter
                 Results.Ok(await h.Handle(new QaFailCommand(mode, prefix), ct)));
             g.MapPost("/flat", (QaFlat body, QaCounters c) => { Interlocked.Increment(ref c.Handler); return Results.Ok(body); });
             g.MapPost("/nested", (QaNested body, QaCounters c) => { Interlocked.Increment(ref c.Handler); return Results.Ok(body); });
+            g.MapPost("/list", (QaList body, QaCounters c) => { Interlocked.Increment(ref c.Handler); return Results.Ok(body); });
             g.MapGet("/guid/{id}", (Guid id, QaCounters c) => { Interlocked.Increment(ref c.Handler); return Results.Ok(id); });
             g.MapGet("/need", (int page, QaCounters c) => { Interlocked.Increment(ref c.Handler); return Results.Ok(page); });
             g.MapGet("/wait", async (QaCounters c, CancellationToken ct) =>
@@ -232,23 +235,49 @@ public class US_0017_QaFailuresAsProblemDetailsTests : IClassFixture<ApiFactory>
             text.ShouldNotContain(leak);
     }
 
-    // KNOWN_GAP BUG-0006 (low): the RegularExpression default message echoes the regex pattern to the client.
+    // BUG-0006: the RegularExpression default message must not echo the regex pattern to the client.
     [Fact]
-    public async Task KNOWN_GAP_BUG_0006_regex_validation_message_echoes_the_pattern()
+    public async Task BUG_0006_regex_validation_message_does_not_echo_the_pattern()
     {
         var response = await _holder.Client().PostAsJsonAsync("/api/qa/flat", new { stars = 3, slug = "BAD", title = "ok" });
-        var text = await response.Content.ReadAsStringAsync();
-        text.ShouldContain("^[a-z]+$"); // flip to ShouldNotContain when BUG-0006 is fixed
+        var body = await Problem(response, HttpStatusCode.BadRequest, "validation_failed");
+        (await response.Content.ReadAsStringAsync()).ShouldNotContain("^[a-z]+$");
+        body.GetProperty("errors").GetProperty("slug").GetArrayLength().ShouldBe(1);
     }
 
-    // KNOWN_GAP BUG-0007 (low): nested objects are not validated, an invalid inner object reaches the handler.
+    // BUG-0007: nested objects are validated; the handler is not called.
     [Fact]
-    public async Task KNOWN_GAP_BUG_0007_nested_objects_are_not_validated()
+    public async Task BUG_0007_nested_objects_are_validated()
     {
-        var response = await _holder.Client().PostAsJsonAsync("/api/qa/nested", new { name = "ok", inner = new { stars = 99 } });
-        response.StatusCode.ShouldBe(HttpStatusCode.OK); // should be 400 once nested validation exists
-        _counters.Handler.ShouldBe(1);
+        var response = await _holder.Client().PostAsJsonAsync("/api/qa/nested", new { name = "ok", inner = new { title = "ok", stars = 99, slug = "bad" } });
+        var body = await Problem(response, HttpStatusCode.BadRequest, "validation_failed");
+        body.GetProperty("errors").GetProperty("inner.stars").GetArrayLength().ShouldBe(1);
+        _counters.Handler.ShouldBe(0);
         (await _holder.Client().PostAsJsonAsync("/api/qa/nested", new { })).StatusCode.ShouldBe(HttpStatusCode.BadRequest); // top level still works
+        (await _holder.Client().PostAsJsonAsync("/api/qa/nested", new { name = "ok", inner = new { title = "ok", stars = 3, slug = "bad" } }))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    // BUG-0007: collections of objects are walked, keys carry the index.
+    [Fact]
+    public async Task BUG_0007_collections_of_objects_are_validated()
+    {
+        var response = await _holder.Client().PostAsJsonAsync("/api/qa/list",
+            new { items = new[] { new { title = "ok", stars = 3, slug = "ok" }, new { title = "ok", stars = 0, slug = "ok" } } });
+        var body = await Problem(response, HttpStatusCode.BadRequest, "validation_failed");
+        body.GetProperty("errors").GetProperty("items[1].stars").GetArrayLength().ShouldBe(1);
+        _counters.Handler.ShouldBe(0);
+    }
+
+    // BUG-0005: unknown route and wrong method answer problem+json with stable codes.
+    [Fact]
+    public async Task BUG_0005_unknown_route_and_wrong_method_are_problem_json()
+    {
+        var client = _holder.Client();
+        await Problem(await client.GetAsync("/api/does-not-exist"), HttpStatusCode.NotFound, "not_found");
+        var wrongMethod = await client.PostAsync("/api/areas", null);
+        await Problem(wrongMethod, HttpStatusCode.MethodNotAllowed, "method_not_allowed");
+        wrongMethod.Content.Headers.Allow.ShouldContain("GET");
     }
 
     [Theory]
@@ -286,15 +315,12 @@ public class US_0017_QaFailuresAsProblemDetailsTests : IClassFixture<ApiFactory>
         await Problem(response, HttpStatusCode.BadRequest, "validation_failed");
     }
 
-    // KNOWN_GAP BUG-0005 (low): the framework answers 415 itself with an empty body, so there is no problem+json and no code
-    // (the dev notes promise request_rejected). Flip to the problem assertions when fixed.
+    // BUG-0005: the framework answers 415 itself; UseStatusCodePages turns it into problem+json.
     [Fact]
-    public async Task KNOWN_GAP_BUG_0005_wrong_content_type_is_415_with_an_empty_body()
+    public async Task BUG_0005_wrong_content_type_is_415_problem_json()
     {
         var response = await _holder.Client().PostAsync("/api/qa/flat", new StringContent("{\"title\":\"a\",\"stars\":3}", Encoding.UTF8, "text/plain"));
-        response.StatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
-        response.Content.Headers.ContentType.ShouldBeNull();
-        (await response.Content.ReadAsStringAsync()).ShouldBeEmpty();
+        await Problem(response, HttpStatusCode.UnsupportedMediaType, "unsupported_media_type");
         _counters.Handler.ShouldBe(0);
     }
 
@@ -344,7 +370,7 @@ public class US_0017_QaFailuresAsProblemDetailsTests : IClassFixture<ApiFactory>
         bad.DefaultRequestHeaders.Authorization = new("Bearer", "not.a.token");
         var response = await bad.GetAsync("/api/me");
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await response.Content.ReadAsStringAsync()).ShouldBeEmpty();
+        (await response.Content.ReadAsStringAsync()).ShouldContain("\"code\":\"unauthorized\"");
 
         var valid = _factory.ClientFor(await _factory.SeedUserAsync());
         (await valid.GetAsync("/api/me")).StatusCode.ShouldBe(HttpStatusCode.OK);
