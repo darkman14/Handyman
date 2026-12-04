@@ -36,7 +36,7 @@
 | BUG-0012 | ReferenceData Down deletes a foreign neighborhood on a reference id and fails on child areas (US-0018 AC4, low) | E01 | open |
 | BUG-0013 | JWKS download has no short timeout and runs under a lock; a hanging Supabase stalls bearer-token requests incl. public ones (US-0019 AC5, low) | E01 | open |
 | BUG-0014 | GET /areas accepts +1, 0001, -0 as ids; padded id is 400 but all-blank is top level (US-0020 AC5, low) | E01 | open |
-| BUG-0015 | Frontend Jest: one test fails on a cold first run, passes on rerun (low) | - | open |
+| BUG-0015 | Frontend Jest: one test fails on a cold first run, passes on rerun (low) | - | fixed |
 | BUG-0016 | All-zero GUID `sub` is accepted as a signed-in user (US-0001 AC4, low) | E02 | open |
 | BUG-0017 | Empty `Seed:Enabled` value crashes API startup (US-0004 AC2, medium) | E02 | fixed |
 | BUG-0018 | Concurrent hosts can duplicate the sample jobs (US-0006 AC5, low) | E02 | open |
