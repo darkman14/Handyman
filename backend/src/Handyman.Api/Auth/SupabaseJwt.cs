@@ -102,15 +102,18 @@ public class JwksCache
     {
         var snapshot = _snapshot;
         var now = DateTime.UtcNow;
-        var stale = snapshot == null || now - snapshot.Fetched > TimeSpan.FromHours(1);
-        var unknown = kid != null && snapshot != null && !snapshot.Set.Keys.Any(k => k.Kid == kid)
-                      && now - snapshot.Fetched > TimeSpan.FromMinutes(1);
-        if ((stale || unknown) && !InBackoff(now) && Interlocked.CompareExchange(ref _refreshing, 1, 0) == 0)
+        if (NeedsRefresh(snapshot, kid, now) && !InBackoff(now) && Interlocked.CompareExchange(ref _refreshing, 1, 0) == 0)
         {
             try
             {
-                var set = new JsonWebKeySet(_http.GetStringAsync(jwksUrl).GetAwaiter().GetResult());
-                snapshot = _snapshot = new JwksSnapshot(set, DateTime.UtcNow);
+                // Another caller may have refreshed between our check and taking the flag: decide again on the current state.
+                snapshot = _snapshot;
+                now = DateTime.UtcNow;
+                if (NeedsRefresh(snapshot, kid, now) && !InBackoff(now))
+                {
+                    var set = new JsonWebKeySet(_http.GetStringAsync(jwksUrl).GetAwaiter().GetResult());
+                    snapshot = _snapshot = new JwksSnapshot(set, DateTime.UtcNow);
+                }
             }
             catch (Exception)
             {
@@ -123,6 +126,14 @@ public class JwksCache
             }
         }
         return snapshot?.Set.GetSigningKeys() ?? [];
+    }
+
+    private static bool NeedsRefresh(JwksSnapshot? snapshot, string? kid, DateTime now)
+    {
+        var stale = snapshot == null || now - snapshot.Fetched > TimeSpan.FromHours(1);
+        var unknown = kid != null && snapshot != null && !snapshot.Set.Keys.Any(k => k.Kid == kid)
+                      && now - snapshot.Fetched > TimeSpan.FromMinutes(1);
+        return stale || unknown;
     }
 
     private bool InBackoff(DateTime now)

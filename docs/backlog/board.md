@@ -59,3 +59,4 @@
 | BUG-0035 | JwksCache replaces good keys with a valid but empty key set (US-0019 AC5, low) | E01 | open |
 | BUG-0036 | Requests during the first JWKS download get 401 (US-0019 AC5, low) | E01 | open |
 | BUG-0037 | ReadDbContext writes via COMMIT inside a SELECT command or a new transaction after a set_config bypass (US-0016 AC4, medium) | E01 | open |
+| BUG-0039 | JwksCache can download twice when concurrent callers race (US-0019 AC5, low) | E01 | fixed |
