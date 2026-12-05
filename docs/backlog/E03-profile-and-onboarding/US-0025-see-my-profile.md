@@ -3,7 +3,7 @@ id: US-0025
 title: See my profile
 epic: E03
 feature: F03.3
-status: draft
+status: ready
 ---
 
 ## Story

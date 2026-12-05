@@ -3,7 +3,7 @@ id: US-0024
 title: Worker picks the neighborhoods they cover
 epic: E03
 feature: F03.2
-status: draft
+status: ready
 ---
 
 ## Story

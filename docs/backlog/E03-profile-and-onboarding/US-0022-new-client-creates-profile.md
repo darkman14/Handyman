@@ -3,7 +3,7 @@ id: US-0022
 title: New client creates a profile
 epic: E03
 feature: F03.1
-status: draft
+status: ready
 ---
 
 ## Story

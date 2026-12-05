@@ -3,7 +3,7 @@ id: US-0023
 title: New worker creates a profile with their trades
 epic: E03
 feature: F03.1
-status: draft
+status: ready
 ---
 
 ## Story

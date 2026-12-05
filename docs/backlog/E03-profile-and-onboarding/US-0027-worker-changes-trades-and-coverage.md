@@ -3,7 +3,7 @@ id: US-0027
 title: Worker changes trades and coverage
 epic: E03
 feature: F03.2
-status: draft
+status: ready
 ---
 
 ## Story

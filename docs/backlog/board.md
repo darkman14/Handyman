@@ -23,12 +23,12 @@
 | US-0019 | Anyone can list the trades | E01 | done |
 | US-0020 | Anyone can browse areas level by level | E01 | done |
 | US-0021 | New user is taken to onboarding instead of an error | E03 | done |
-| US-0022 | New client creates a profile | E03 | draft |
-| US-0023 | New worker creates a profile with their trades | E03 | draft |
-| US-0024 | Worker picks the neighborhoods they cover | E03 | draft |
-| US-0025 | See my profile | E03 | draft |
-| US-0026 | Edit my name and bio | E03 | draft |
-| US-0027 | Worker changes trades and coverage | E03 | draft |
+| US-0022 | New client creates a profile | E03 | ready |
+| US-0023 | New worker creates a profile with their trades | E03 | ready |
+| US-0024 | Worker picks the neighborhoods they cover | E03 | ready |
+| US-0025 | See my profile | E03 | ready |
+| US-0026 | Edit my name and bio | E03 | ready |
+| US-0027 | Worker changes trades and coverage | E03 | ready |
 | BUG-0001 | Referral code uniqueness bypassed by tab/nbsp/newline padding (US-0012 AC4) | E01 | fixed |
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
 | BUG-0003 | AC2 rule misses IServiceProvider / plain DbContext in handlers (US-0016 AC2, low) | E01 | fixed |

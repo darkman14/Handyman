@@ -3,7 +3,7 @@ id: US-0026
 title: Edit my name and bio
 epic: E03
 feature: F03.3
-status: draft
+status: ready
 ---
 
 ## Story
