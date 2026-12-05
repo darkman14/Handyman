@@ -361,13 +361,6 @@
         }
       },
       "SaveMeRequest": {
-        "required": [
-          "role",
-          "name",
-          "bio",
-          "tradeIds",
-          "areaIds"
-        ],
         "type": "object",
         "properties": {
           "role": {

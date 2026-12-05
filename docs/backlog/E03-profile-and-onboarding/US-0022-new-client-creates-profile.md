@@ -86,3 +86,4 @@ MeWorkerResponse { bio: string | null, approved: boolean,   // approved = approv
 | AC5 | | |
 
 ## Dev notes
+- Backend (US-0022 to US-0027): phone comes from the token claim `phone` (digits, stored as +digits); a token without it gets 401 on create only. Name length counts Unicode characters (an emoji is one) and needs at least one letter. Saves of one user are serialized with a Postgres advisory lock, so concurrent first calls give one profile. Admin may rename itself (role omitted or equal), never gets worker fields. Bio omitted = unchanged, "" clears it (GET returns null).

@@ -14,8 +14,8 @@ public sealed class GetMeHandler : IQueryHandler<GetMeQuery, MeResponse>
 
     public GetMeHandler(ReadDbContext db) => _db = db;
 
-    // TODO(build mode): project the caller's user, worker profile, trades and areas. No profile: ProfileMissing.
-    public Task<MeResponse> Handle(GetMeQuery query, CancellationToken ct) => throw new NotImplementedException();
+    public Task<MeResponse> Handle(GetMeQuery query, CancellationToken ct) =>
+        MeProjection.Load(_db.Users, _db.WorkerProfiles, _db.WorkerTrades, _db.Trades, _db.WorkerAreas, _db.Areas, query.UserId, ct);
 }
 
 public static class GetMe

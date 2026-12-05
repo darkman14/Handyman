@@ -8,9 +8,11 @@ type Props = {
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
   loading?: boolean;
+  /** For buttons that open or close a section. */
+  expanded?: boolean;
 };
 
-export function Button({ title, onPress, accessibilityLabel, variant = 'primary', disabled, loading }: Props) {
+export function Button({ title, onPress, accessibilityLabel, variant = 'primary', disabled, loading, expanded }: Props) {
   const { colors, spacing, radius, type, layout } = useTheme();
   const primary = variant === 'primary';
   const inactive = !!disabled || !!loading;
@@ -19,7 +21,7 @@ export function Button({ title, onPress, accessibilityLabel, variant = 'primary'
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
-      accessibilityState={{ disabled: inactive, busy: !!loading }}
+      accessibilityState={{ disabled: inactive, busy: !!loading, expanded }}
       aria-busy={loading ? true : undefined}
       disabled={inactive}
       onPress={onPress}

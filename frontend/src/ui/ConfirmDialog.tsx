@@ -6,6 +6,7 @@ import { useTheme } from './useTheme';
 type Props = {
   visible: boolean;
   title: string;
+  message?: string;
   confirmLabel: string;
   cancelLabel: string;
   onConfirm: () => void;
@@ -13,7 +14,7 @@ type Props = {
 };
 
 // Works the same on iOS, Android and web (Alert.alert does nothing on web).
-export function ConfirmDialog({ visible, title, confirmLabel, cancelLabel, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLabel, onConfirm, onCancel }: Props) {
   const { colors, spacing, radius, layout } = useTheme();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
@@ -41,6 +42,7 @@ export function ConfirmDialog({ visible, title, confirmLabel, cancelLabel, onCon
           }}
         >
           <Text variant="heading" role="header">{title}</Text>
+          {message ? <Text>{message}</Text> : null}
           <Button title={confirmLabel} onPress={onConfirm} />
           <Button variant="secondary" title={cancelLabel} onPress={onCancel} />
         </View>

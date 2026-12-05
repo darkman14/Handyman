@@ -111,11 +111,11 @@ export interface components {
             code?: string;
         };
         SaveMeRequest: {
-            role: null | string;
-            name: null | string;
-            bio: null | string;
-            tradeIds: null | (number | string)[];
-            areaIds: null | (number | string)[];
+            role?: null | string;
+            name?: null | string;
+            bio?: null | string;
+            tradeIds?: null | (number | string)[];
+            areaIds?: null | (number | string)[];
         };
         TradeResponse: {
             /** Format: int32 */

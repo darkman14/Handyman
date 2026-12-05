@@ -19,5 +19,11 @@ public class NotFoundException(string thing) : Exception($"The {thing.Replace('_
     /// <summary>Snake-case name of what is missing, e.g. <c>job</c>, <c>bid</c>, <c>area</c>.</summary>
     public string Thing { get; } = thing;
 
-    public string Code => $"{Thing}_not_found";
+    public virtual string Code => $"{Thing}_not_found";
+}
+
+/// <summary>The signed-in caller has no profile yet (404 <c>profile_missing</c>); the app sends them to onboarding.</summary>
+public sealed class ProfileMissingException() : NotFoundException("profile")
+{
+    public override string Code => "profile_missing";
 }

@@ -8,7 +8,7 @@ import { HomeScreen } from './HomeScreen';
 
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
   usePathname: () => '/home',
   useGlobalSearchParams: () => ({}),
 }));
@@ -18,6 +18,8 @@ const refreshSession = supabase.auth.refreshSession as jest.Mock;
 const signOut = supabase.auth.signOut as jest.Mock;
 const session = (token: string) => ({ access_token: token, user: { id: 'u1', phone: '381600000201' } });
 const fetchMock = jest.fn();
+
+const ME = { id: 'u1', phone: '381600000201', role: 'client', name: 'Ana Marković', worker: null };
 
 const json = (status: number, body?: object) =>
   new Response(body ? JSON.stringify(body) : null, { status, headers: { 'content-type': 'application/problem+json' } });
@@ -50,27 +52,27 @@ beforeEach(() => {
 });
 
 describe('home calls GET /api/me', () => {
-  it('AC1 shows loading, then Signed in, sending the access token', async () => {
+  it('AC1 shows loading, then the greeting, sending the access token', async () => {
     // hold the response back so the loading state is observable on any machine speed
     let release!: () => void;
     const gate = new Promise<void>((resolve) => (release = resolve));
     fetchMock.mockImplementation(async () => {
       await gate;
-      return json(200, {});
+      return json(200, ME);
     });
     await renderHome();
     expect(await screen.findByLabelText('Loading')).toBeTruthy();
-    expect(screen.queryByText('Signed in')).toBeNull();
+    expect(screen.queryByText('Hi Ana Marković')).toBeNull();
     release();
-    expect(await screen.findByText('Signed in')).toBeTruthy();
+    expect(await screen.findByText('Hi Ana Marković')).toBeTruthy();
     expect((fetchMock.mock.calls[0][0] as Request).url).toBe('http://api.test/api/me');
     expect(authHeaders()).toEqual(['Bearer t1']);
   });
 
   it('AC2 retries once with a refreshed token after 401', async () => {
-    fetchMock.mockImplementationOnce(async () => json(401)).mockImplementationOnce(async () => json(200, {}));
+    fetchMock.mockImplementationOnce(async () => json(401)).mockImplementationOnce(async () => json(200, ME));
     await renderHome();
-    expect(await screen.findByText('Signed in')).toBeTruthy();
+    expect(await screen.findByText('Hi Ana Marković')).toBeTruthy();
     expect(authHeaders()).toEqual(['Bearer t1', 'Bearer t2']);
     expect(signOut).not.toHaveBeenCalled();
   });
@@ -131,11 +133,11 @@ describe('home calls GET /api/me', () => {
   });
 
   it('AC5 network error shows the error, and Try again repeats the call', async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError('Network request failed')).mockImplementationOnce(async () => json(200, {}));
+    fetchMock.mockRejectedValueOnce(new TypeError('Network request failed')).mockImplementationOnce(async () => json(200, ME));
     await renderHome();
     expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('Signed in')).toBeTruthy();
+    expect(await screen.findByText('Hi Ana Marković')).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 

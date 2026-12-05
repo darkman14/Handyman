@@ -13,7 +13,8 @@ public static class TestAuth
     public const string Secret = "test-signing-key-test-signing-key-0123456789";
     public static readonly SymmetricSecurityKey Key = new(Encoding.UTF8.GetBytes(Secret));
 
-    public static string TokenFor(Guid userId) => Build([new Claim("sub", userId.ToString()), new Claim("role", "authenticated")]);
+    public static string TokenFor(Guid userId, string? phone = null) =>
+        Build([new Claim("sub", userId.ToString()), new Claim("role", "authenticated"), .. phone is null ? Array.Empty<Claim>() : [new Claim("phone", phone)]]);
 
     /// <summary>A token with full control over claims, lifetime, issuer, audience and key, for negative tests.</summary>
     public static string Build(

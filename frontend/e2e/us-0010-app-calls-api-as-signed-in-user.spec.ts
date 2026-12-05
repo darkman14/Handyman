@@ -54,7 +54,7 @@ const patchSession = (page: Page, patch: Record<string, unknown>) =>
   }, patch);
 
 test.describe('US-0010 app calls the API as the signed-in user', () => {
-  test('AC1 home shows a loading state, then Signed in, and the call carries a bearer token', async ({ page }) => {
+  test('AC1 home shows a loading state, then the greeting (Hi ...), and the call carries a bearer token', async ({ page }) => {
     let auth: string | undefined;
     await page.route('**/api/me', async (route: Route) => {
       if (route.request().method() === 'GET') {
@@ -65,7 +65,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
     });
     await signIn(page);
     await expect(page.getByRole('progressbar', { name: 'Loading', exact: true })).toBeVisible();
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await expect(page.getByRole('progressbar', { name: 'Loading', exact: true })).toHaveCount(0);
     expect(auth).toMatch(/^Bearer ey/);
     expect(auth).toContain((await storedSession(page))!.access_token);
@@ -73,11 +73,11 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
 
   test('AC1 after sign-in and after reload the home screen is not inert and is reachable by role', async ({ page }) => {
     await signIn(page);
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await expect(page.locator('[inert]')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
     await page.reload();
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await expect(page.locator('[inert]')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   });
@@ -89,9 +89,9 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
     const urls: string[] = [];
     page.on('request', (r) => urls.push(r.url()));
     await signIn(page);
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await page.reload();
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     const s = (await storedSession(page))!;
     for (const secret of [s.access_token, s.refresh_token]) {
       expect(logs.join('\n')).not.toContain(secret);
@@ -102,16 +102,16 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
 
   test('AC1 reload keeps calling the API as the same user', async ({ page }) => {
     await signIn(page);
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     const n = countMe(page);
     await page.reload();
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     expect(n.value).toBeGreaterThanOrEqual(1);
   });
 
   test('AC2 invalid access token that is not yet expired is replaced by a refreshed one and the call succeeds', async ({ page }) => {
     await signIn(page);
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     const before = (await storedSession(page))!;
     // Looks valid (far-future expiry) but the API rejects it: forces the 401 -> refresh -> retry path.
     await patchSession(page, { access_token: 'x.y.z', expires_at: Math.floor(Date.now() / 1000) + 3600 });
@@ -124,7 +124,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
       }
     });
     await page.reload();
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     expect(statuses).toEqual([401, 200]);
     expect(auths[0]).toBe('Bearer x.y.z');
     expect(auths[1]).not.toBe(auths[0]);
@@ -135,14 +135,14 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
 
   test('AC2 expired access token is refreshed silently before the call', async ({ page }) => {
     await signIn(page);
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await patchSession(page, { expires_at: 1 });
     const statuses: number[] = [];
     page.on('response', (r) => {
       if (/\/api\/me$/.test(r.url()) && r.request().method() === 'GET') statuses.push(r.status());
     });
     await page.reload();
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     expect(statuses).toEqual([200]);
     expect((await storedSession(page))!.expires_at).toBeGreaterThan(Date.now() / 1000);
   });
@@ -170,7 +170,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
     await expect(page.getByText(ENDED, { exact: true }).first()).toBeVisible();
     await page.unroute('**/api/me');
     await signIn(page);
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Sign out' }).click();
     await expect(signInHeading(page)).toBeVisible();
@@ -227,7 +227,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
     }
     await page.goBack().catch(() => undefined);
     await page.waitForTimeout(500);
-    expect(await page.getByText('Signed in', { exact: true }).isVisible().catch(() => false)).toBe(false);
+    expect(await page.getByText(/^Hi( |$)/).isVisible().catch(() => false)).toBe(false);
     await page.goto('/home');
     await expect(page.getByText(BLOCKED, { exact: true })).toBeVisible();
   });
@@ -285,7 +285,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
     expect(await storedSession(page)).toBeNull();
     await page.unroute('**/api/me');
     await signIn(page);
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await expect(page.getByText(BLOCKED)).toHaveCount(0);
   });
 
@@ -333,11 +333,11 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
       );
       await signIn(page);
       await expect(page.getByRole('alert').filter({ hasText: ERROR })).toBeVisible();
-      await expect(page.getByText('Signed in', { exact: true })).toHaveCount(0);
+      await expect(page.getByText(/^Hi( |$)/)).toHaveCount(0);
       expect(n.value).toBe(1);
       fail = false;
       await tryAgain(page).click();
-      await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+      await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
       await expect(page.getByText(ERROR)).toHaveCount(0);
       expect(n.value).toBe(2);
     });
@@ -358,7 +358,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
     expect(n.value).toBe(2);
     fail = false;
     await tryAgain(page).click();
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     expect(n.value).toBe(3);
   });
 
@@ -371,7 +371,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
     await expect(page.getByText(ERROR)).toBeVisible();
     fail = false;
     await tryAgain(page).dblclick();
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
   });
 
   test('AC5 error screen: Sign out still works and Try again is keyboard operable at phone width', async ({ browser }) => {
@@ -389,7 +389,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
     fail = false;
     await tryAgain(page).focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await ctx.close();
   });
 
@@ -401,13 +401,13 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
     await expect(page.getByText(BLOCKED)).toHaveCount(0);
   });
 
-  test('Edge 200 with a body the app does not read still shows Signed in', async ({ page }) => {
+  test('Edge 200 with a body the app does not read still shows the greeting', async ({ page }) => {
     await page.route('**/api/me', (route) =>
       route.request().method() === 'OPTIONS'
         ? route.fallback()
         : route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify({ id: '00000000-0000-0000-0000-000000000001' }) }),
     );
     await signIn(page);
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
   });
 });

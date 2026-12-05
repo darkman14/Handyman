@@ -218,8 +218,8 @@ public class US_0003_SeededUsersSignInLocallyTests
             var response = await client.GetAsync("/api/me");
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var body = await response.Content.ReadFromJsonAsync<Dictionary<string, Guid>>();
-            Assert.Equal(anaId, body!["id"]);
+            using var body = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.Equal(anaId, body.RootElement.GetProperty("id").GetGuid());
         }
         finally { await db.DisposeAsync(); }
     }
