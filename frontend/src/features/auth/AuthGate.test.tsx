@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
+import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { AuthGate } from './AuthGate';
 import { AuthProvider } from './AuthProvider';
+import { useMe } from '@/features/me/useMe';
 
 const mockReplace = jest.fn();
 let mockPathname = '/home';
@@ -170,6 +172,14 @@ describe('AuthGate', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/home'));
   });
 
+  it.each(['/', '/code'])('BUG-0042 does not call GET /me on the public path %p', async (path) => {
+    mockPathname = path;
+    getSession.mockResolvedValue({ data: { session }, error: null });
+    await renderGate();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/home'));
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('leaves a signed-out user on the sign-in screen', async () => {
     mockPathname = '/';
     await renderGate();
@@ -185,6 +195,36 @@ describe('AuthGate', () => {
     await renderGate();
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/', params: {} }));
     expect(loading()).toBeTruthy(); // covered until the navigation lands, never a blank error screen
+  });
+
+  it('BUG-0043 a screen that also reads the profile, mounted after the gate got its answer, does not call GET /me again', async () => {
+    getSession.mockResolvedValue({ data: { session }, error: null });
+    function Late() {
+      const [show, setShow] = useState(false);
+      useEffect(() => { const t = setTimeout(() => setShow(true), 300); return () => clearTimeout(t); }, []);
+      return show ? <Reader /> : null;
+    }
+    function Reader() {
+      useMe();
+      return <Text>reader</Text>;
+    }
+    const view = await render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: 60_000 } } })}>
+        <AuthProvider><AuthGate><Late /></AuthGate></AuthProvider>
+      </QueryClientProvider>,
+    );
+    await act(async () => { await new Promise((r) => setTimeout(r, 700)); });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await view.unmount();
+  });
+
+  it('BUG-0043 a blocked answer shows only the blocked message and never navigates (no stable URL is promised)', async () => {
+    getSession.mockResolvedValue({ data: { session }, error: null });
+    answer(403, { status: 403, code: 'user_blocked' });
+    await renderGate();
+    expect(await screen.findByText('Your account has been blocked. Contact support.')).toBeTruthy();
+    expect(screen.queryByText('app')).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('signs out when another tab signs out', async () => {

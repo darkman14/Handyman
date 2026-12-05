@@ -18,9 +18,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const params = useGlobalSearchParams<{ redirect?: string }>();
   const router = useRouter();
 
-  const me = useMe();
-
   const isPublic = isPublicPath(pathname);
+  // Public screens (sign-in, code) never need the profile; asking there only adds a second call.
+  const me = useMe({ enabled: !isPublic });
   const redirectParam = typeof params.redirect === 'string' ? params.redirect : undefined;
   const signedIn = status === 'signedIn';
   // On a protected screen, wait for GET /me so neither the screen nor onboarding flashes by mistake.

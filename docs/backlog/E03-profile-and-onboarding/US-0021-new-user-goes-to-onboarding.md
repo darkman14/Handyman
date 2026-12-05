@@ -3,7 +3,7 @@ id: US-0021
 title: New user is taken to onboarding instead of an error
 epic: E03
 feature: F03.1
-status: in-progress
+status: done
 ---
 
 ## Story
@@ -63,10 +63,10 @@ As someone who just signed in to Handyman for the first time, I want to be taken
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (api): `Ac1_ac2_me_for_a_caller_without_profile_is_404_profile_missing_problem_json`, `Ac1_repeated_me_calls_stay_404_and_create_no_profile`; live 301/302/303 -> 404 profile_missing | | pass (app): `AC1 a number without a profile sees onboarding, never the generic error`, `AC1 slow GET /api/me shows Loading...`, `AC1 each card leads to its step and saves nothing...`, `AC1 onboarding fits ... at phone/desktop width`, `AC1 keyboard: Tab reaches both cards and Sign out...`; one-call-per-load not met, see BUG-0042 (medium) |
+| AC2 | pass (api): `Ac1_ac2_me_for_a_caller_without_profile_is_404_profile_missing_problem_json` (only the 404 code the app redirects on) | | pass (app): `AC2 typed URL and reload ...`, `AC2 a fresh browser with a stored no-profile session ...`, `AC2 Back button never returns to the covered home screen`, `AC2 while onboarding is covered ...`; unknown path shows framework page, see BUG-0044 (low) |
+| AC3 | pass (api): `Ac3_nothing_is_saved_for_a_caller_who_only_loaded_me_and_left`; live: 0 app.users rows for 301-303 after repeated GET /me | | pass (app): `AC3 Cancel keeps onboarding; confirming Sign out ... saves nothing`, `AC3 Sign out works from the client step too ...` |
+| AC4 | pass (api): `Ac4_caller_with_a_profile_gets_200`, `Ac4_profile_created_while_onboarding_is_open_makes_me_return_200_afterwards`; live Ana 200 | | pass (app): `AC4 Ana (has a profile) goes home ...`, `AC4 profile created elsewhere ... reload goes home`, `AC4 cached profile_missing does not trap a user ...` |
+| AC5 | pass (api): `Ac5_blocked_user_gets_403_user_blocked_not_profile_missing_and_can_be_unblocked`, `Ac5_missing_token_is_401_not_profile_missing`; live Petar 403 user_blocked, then 200 after clearing | | pass (app, blocked mocked): `AC5 404 with another code, 404 without a body and 5xx ...`, `AC5 a no-profile number with a failing API ...`, `AC5 403 user_blocked ...`; US-0010 e2e AC5 tests regress and some flake, see BUG-0042, BUG-0043 |
 
 ## Dev notes

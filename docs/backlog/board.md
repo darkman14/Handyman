@@ -22,7 +22,7 @@
 | US-0018 | Reference data is in place in every environment | E01 | done |
 | US-0019 | Anyone can list the trades | E01 | done |
 | US-0020 | Anyone can browse areas level by level | E01 | done |
-| US-0021 | New user is taken to onboarding instead of an error | E03 | in-progress |
+| US-0021 | New user is taken to onboarding instead of an error | E03 | done |
 | US-0022 | New client creates a profile | E03 | draft |
 | US-0023 | New worker creates a profile with their trades | E03 | draft |
 | US-0024 | Worker picks the neighborhoods they cover | E03 | draft |
@@ -69,3 +69,7 @@
 | BUG-0039 | JwksCache can download twice when concurrent callers race (US-0019 AC5, low) | E01 | fixed |
 | BUG-0040 | Seed-lock test counts other databases' advisory locks and flakes in parallel runs (US-0004 AC2, low) | E02 | fixed |
 | BUG-0041 | Jest prints "worker failed to exit gracefully" on every full run (US-0010, low) | E02 | open |
+| BUG-0042 | GET /api/me is called twice right after sign-in; four US-0010 e2e tests (5xx, network error) fail (US-0021 AC1, medium) | E03 | fixed |
+| BUG-0043 | US-0010 e2e tests flake after US-0021, blocked tests stay on "/" (US-0021 AC5, low) | E03 | fixed |
+| BUG-0044 | Unknown URL shows the Expo "Unmatched Route" page with a Sitemap link to every user (US-0021 AC2, low) | E03 | open |
+| BUG-0045 | US-0007 AC2 real-Supabase e2e test hits the per-number OTP rate limit on Ana's number (US-0007 AC2, low) | E01 | fixed |
