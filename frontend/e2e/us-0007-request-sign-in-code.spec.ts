@@ -68,10 +68,11 @@ test.describe('US-0007 request sign-in code', () => {
   });
 
   test('AC2 real local Supabase accepts a seeded number and reaches the code screen', async ({ page }) => {
+    // Nikola's number: Ana's is shared with most specs and the local OTP rate limit is per number (BUG-0045)
     await page.goto('/');
-    await fill(page, '060 000 0201');
+    await fill(page, '060 000 0202');
     await send(page).click();
-    await expect(page.getByText('Sent to +381 60 000 0201')).toBeVisible();
+    await expect(page.getByText('Sent to +381 60 000 0202')).toBeVisible();
     await expect(page).toHaveURL(/\/code/);
   });
 

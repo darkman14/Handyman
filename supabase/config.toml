@@ -277,6 +277,10 @@ max_frequency = "5s"
 381600000204 = "123456"
 381600000205 = "123456"
 381600000999 = "123456"
+# Test numbers with no profile (not seeded): used to test onboarding.
+381600000301 = "123456"
+381600000302 = "123456"
+381600000303 = "123456"
 
 # Configure logged in session timeouts.
 # [auth.sessions]

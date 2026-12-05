@@ -1,5 +1,6 @@
 const PUBLIC_PATHS = ['/', '/code'];
 export const DEFAULT_HOME = '/home';
+export const ONBOARDING = '/onboarding';
 
 export const isPublicPath = (pathname: string) => PUBLIC_PATHS.includes(pathname);
 

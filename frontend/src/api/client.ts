@@ -75,7 +75,12 @@ export function createApiClient(baseUrl = apiBaseUrl()) {
 
 export const apiClient = createApiClient();
 
-/** Throws ApiError unless the answer is a success. */
-export async function ensureOk(res: Response): Promise<void> {
-  if (!res.ok) throw new ApiError(res.status, await readCode(res));
+/**
+ * Throws ApiError unless the answer is a success. openapi-fetch has already read the error body
+ * of a non-2xx answer, so pass its parsed `error` too; the response is only a fallback.
+ */
+export async function ensureOk(res: Response, parsedError?: unknown): Promise<void> {
+  if (res.ok) return;
+  const fromBody = (parsedError as { code?: unknown } | undefined)?.code;
+  throw new ApiError(res.status, typeof fromBody === 'string' ? fromBody : await readCode(res));
 }

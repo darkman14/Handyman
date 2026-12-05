@@ -23,6 +23,18 @@ export const en = {
     ended: 'Your session has ended. Sign in again.',
     blocked: 'Your account has been blocked. Contact support.',
   },
+  onboarding: {
+    title: 'Welcome to Handyman',
+    question: 'How will you use Handyman?',
+    client: 'I need something fixed',
+    clientHint: 'Post a repair and get offers from local workers',
+    worker: 'I fix things',
+    workerHint: 'Get repair jobs in the neighborhoods you cover',
+    permanent: "You can't change this later.",
+    clientStep: 'Client setup is coming soon.',
+    workerStep: 'Worker setup is coming soon.',
+    back: 'Back',
+  },
   home: {
     title: 'Welcome',
     signedInAs: 'Signed in as {phone}',

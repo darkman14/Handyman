@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { apiBaseUrl, createApiClient, subscribeApiEvents } from './client';
+import { apiBaseUrl, createApiClient, ensureOk, subscribeApiEvents } from './client';
 
 const getSession = supabase.auth.getSession as jest.Mock;
 const refreshSession = supabase.auth.refreshSession as jest.Mock;
@@ -28,4 +28,12 @@ it('emits session-ended once per failing call and shares a single refresh for co
   off();
   expect(refreshSession).toHaveBeenCalledTimes(1);
   expect(ended).toHaveBeenCalledTimes(3); // the provider ignores repeats
+});
+
+describe('ensureOk', () => {
+  it('reads the code from the parsed error body when the response body is already used', async () => {
+    const res = new Response('{"code":"profile_missing"}', { status: 404 });
+    await res.text();
+    await expect(ensureOk(res, { code: 'profile_missing' })).rejects.toMatchObject({ status: 404, code: 'profile_missing' });
+  });
 });

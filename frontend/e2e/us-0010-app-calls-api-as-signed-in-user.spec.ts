@@ -200,7 +200,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
 
   test('AC4 blocked user sees the full-screen message with only a Sign out action and no contact details', async ({ page }) => {
     await answerMe(page, 403, 'user_blocked');
-    await signIn(page);
+    await signIn(page, false); // BUG-0043: a blocked user has no stable URL, wait for the message
     await expect(page.getByRole('alert').filter({ hasText: BLOCKED })).toBeVisible();
     const blocked = page.getByText(BLOCKED, { exact: true });
     await expect(blocked).toBeVisible();
@@ -219,7 +219,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
 
   test('AC4 blocked screen stays through URL navigation, reload and the back button', async ({ page }) => {
     await answerMe(page, 403, 'user_blocked');
-    await signIn(page);
+    await signIn(page, false); // BUG-0043: a blocked user has no stable URL, wait for the message
     await expect(page.getByText(BLOCKED, { exact: true })).toBeVisible();
     for (const url of ['/', `/code?phone=${encodeURIComponent(ANA)}`, '/home']) {
       await page.goto(url);
@@ -235,7 +235,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
   test('AC4 blocked user does not make the app loop: GET /api/me is called a bounded number of times (BUG-0031)', async ({ page }) => {
     await answerMe(page, 403, 'user_blocked');
     const n = countMe(page);
-    await signIn(page);
+    await signIn(page, false); // BUG-0043: a blocked user has no stable URL, wait for the message
     await expect(page.getByText(BLOCKED, { exact: true })).toBeVisible();
     await page.waitForTimeout(3000);
     const settled = n.value;
@@ -251,7 +251,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
 
   test('AC4 blocked: Tab and Shift+Tab cannot leave the blocked screen, one button, nothing else in the accessibility tree (BUG-0028)', async ({ page }) => {
     await answerMe(page, 403, 'user_blocked');
-    await signIn(page);
+    await signIn(page, false); // BUG-0043: a blocked user has no stable URL, wait for the message
     const message = page.getByText(BLOCKED, { exact: true });
     await expect(message).toBeVisible();
     // Focus lands on the blocked message.
@@ -276,7 +276,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
 
   test('AC4 Sign out from the blocked screen returns to sign-in without any banner, then a normal user can sign in', async ({ page }) => {
     await answerMe(page, 403, 'user_blocked');
-    await signIn(page);
+    await signIn(page, false); // BUG-0043: a blocked user has no stable URL, wait for the message
     await expect(page.getByText(BLOCKED, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Sign out' }).last().click();
     await expect(signInHeading(page)).toBeVisible();
@@ -307,7 +307,7 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
       const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
       const page = await ctx.newPage();
       await answerMe(page, 403, 'user_blocked');
-      await signIn(page);
+      await signIn(page, false);
       const msg = page.getByText(BLOCKED, { exact: true });
       await expect(msg).toBeVisible();
       const m = (await msg.boundingBox())!;
@@ -393,11 +393,11 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
     await ctx.close();
   });
 
-  test('Edge 404 profile_missing (out of scope, E03) currently shows the generic error with Try again', async ({ page }) => {
+  test('Edge 404 profile_missing goes to onboarding, not the generic error (US-0021)', async ({ page }) => {
     await answerMe(page, 404, 'profile_missing');
     await signIn(page);
-    await expect(page.getByText(ERROR)).toBeVisible();
-    await expect(tryAgain(page)).toBeVisible();
+    await expect(page.getByText('How will you use Handyman?')).toBeVisible();
+    await expect(page.getByText(ERROR)).toHaveCount(0);
     await expect(page.getByText(BLOCKED)).toHaveCount(0);
   });
 

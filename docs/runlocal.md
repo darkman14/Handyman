@@ -85,6 +85,9 @@ Enter any seeded phone number and code `123456`. The full list with roles is in 
 | The rating gate | Ivana Nikolić, +381 60 000 0203, or Jelena Petrović, +381 60 000 0102 |
 | Worker approval | Admin, +381 60 000 0999, at <http://localhost:5080/admin>; Stefan Ilić is pending |
 | A new client with a store referral | Mila Pavlović, +381 60 000 0205 |
+| Onboarding (a user with no profile) | +381 60 000 0301, 0302 or 0303 (not seeded; code `123456`) |
+
+The 0301 to 0303 numbers are only in `[auth.sms.test_otp]` in `supabase/config.toml`. After pulling a change to that list, restart Supabase (`npx supabase stop` then `npx supabase start`) so Auth picks up the new numbers; until then the code is rejected.
 
 To test both sides at once, use a normal browser window for one user and a private window (or the phone) for the other.
 

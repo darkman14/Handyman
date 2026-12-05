@@ -5,7 +5,8 @@ import { en } from '@/i18n/en';
 import { LoadingScreen } from '@/ui';
 import { useAuth } from './AuthProvider';
 import { BlockedScreen } from './BlockedScreen';
-import { DEFAULT_HOME, isPublicPath, safeRedirect } from './redirect';
+import { isProfileMissing, useMe } from '@/features/me/useMe';
+import { DEFAULT_HOME, ONBOARDING, isPublicPath, safeRedirect } from './redirect';
 
 /**
  * Keeps children (the navigator) mounted and covers them with a loading screen while the
@@ -18,12 +19,23 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const router = useRouter();
 
   const isPublic = isPublicPath(pathname);
+  // Public screens (sign-in, code) never need the profile; asking there only adds a second call.
+  const me = useMe({ enabled: !isPublic });
   const redirectParam = typeof params.redirect === 'string' ? params.redirect : undefined;
+  const signedIn = status === 'signedIn';
+  // On a protected screen, wait for GET /me so neither the screen nor onboarding flashes by mistake.
+  const checkingProfile = signedIn && !isPublic && me.isPending;
+  const noProfile = signedIn && isProfileMissing(me.error);
+  const onOnboarding = pathname === ONBOARDING;
   const target = blocked ? null : status === 'signedOut' && !isPublic
     ? { pathname: '/' as const, params: pathname === DEFAULT_HOME ? {} : { redirect: pathname } }
-    : status === 'signedIn' && isPublic
+    : signedIn && isPublic
       ? safeRedirect(redirectParam) ?? DEFAULT_HOME
-      : null;
+      : noProfile && !isPublic && !onOnboarding
+        ? ONBOARDING
+        : signedIn && !noProfile && !checkingProfile && onOnboarding
+          ? DEFAULT_HOME
+          : null;
   const key = target ? JSON.stringify(target) : null;
 
   useEffect(() => {
@@ -31,13 +43,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  const covered = status === 'restoring' || target !== null;
+  const covered = status === 'restoring' || target !== null || checkingProfile;
   // Blocked: nothing else is rendered, so nothing is reachable by Tab or a screen reader.
   if (blocked) return <BlockedScreen />;
   return (
     <>
       <CoveredTree hidden={covered}>{children}</CoveredTree>
-      {covered ? <LoadingScreen overlay label={en.session.restoring} /> : null}
+      {covered ? <LoadingScreen overlay label={status === 'restoring' ? en.session.restoring : en.home.loading} /> : null}
     </>
   );
 }

@@ -22,6 +22,10 @@ public static class DevUsers
         new("Admin", "+381600000999", UserRole.Admin),
     ];
 
+    /// <summary>Allow-list: test OTP numbers with no profile, never seeded. Used to test onboarding (E03).</summary>
+    public static readonly IReadOnlyList<string> NoProfileTestPhones =
+        ["+381600000301", "+381600000302", "+381600000303"];
+
     /// <summary>Digits only, with a leading '+': "+381 60 000 0101", "381600000101" and "+381600000101" all become "+381600000101".</summary>
     public static string NormalizePhone(string phone) => "+" + new string(phone.Where(char.IsAsciiDigit).ToArray());
 }

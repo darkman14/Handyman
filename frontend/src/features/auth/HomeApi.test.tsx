@@ -6,8 +6,9 @@ import { AuthGate } from './AuthGate';
 import { AuthProvider, useAuth } from './AuthProvider';
 import { HomeScreen } from './HomeScreen';
 
+const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: jest.fn() }),
+  useRouter: () => ({ replace: mockReplace }),
   usePathname: () => '/home',
   useGlobalSearchParams: () => ({}),
 }));
@@ -101,10 +102,32 @@ describe('home calls GET /api/me', () => {
     expect(screen.queryByText(/has been blocked/)).toBeNull();
   });
 
-  it('404 profile_missing shows the generic error for now', async () => {
+  it('US-0021 404 profile_missing sends the user to onboarding, not the generic error', async () => {
     fetchMock.mockImplementation(async () => json(404, { code: 'profile_missing' }));
     await renderHome();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/onboarding'));
+    expect(screen.queryByText('Something went wrong. Try again.')).toBeNull();
+  });
+
+  it('US-0021 AC5 404 with another code or no body is still the generic error', async () => {
+    fetchMock.mockImplementationOnce(async () => json(404, { code: 'job_not_found' }));
+    await renderHome();
     expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('US-0021 AC5 404 without a body is still the generic error', async () => {
+    fetchMock.mockImplementationOnce(async () => json(404));
+    await renderHome();
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('US-0021 AC5 403 user_blocked never shows onboarding', async () => {
+    fetchMock.mockImplementation(async () => json(403, { code: 'user_blocked' }));
+    await renderHome();
+    expect(await screen.findByText(/has been blocked/)).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('AC5 network error shows the error, and Try again repeats the call', async () => {

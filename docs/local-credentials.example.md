@@ -47,3 +47,13 @@ Every user signs in with SMS code **123456** (local test codes; no SMS is sent).
 | Client | Petar Stojanović | +381600000204 | — | Neimar | No jobs |
 | Client | Mila Pavlović | +381600000205 | — | Krunski venac | No jobs; store VRACAR01 |
 | Admin | Admin | +381600000999 | — | — | Admin pages |
+
+### Test numbers without a profile
+
+Same code **123456**. Not seeded: signing in creates only the auth account, so the app sends the user to onboarding. Used by the onboarding tests (US-0021 to US-0024).
+
+| Phone | State |
+| --- | --- |
+| +381600000301 | No profile |
+| +381600000302 | No profile |
+| +381600000303 | No profile |

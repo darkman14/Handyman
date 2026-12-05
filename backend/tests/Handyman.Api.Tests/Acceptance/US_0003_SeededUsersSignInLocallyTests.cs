@@ -229,9 +229,11 @@ public class US_0003_SeededUsersSignInLocallyTests
     {
         var configPhones = ReadTestOtpPhones(FindConfigToml());
         var seeded = DevUsers.All.Select(u => DevUsers.NormalizePhone(u.Phone)).Order().ToList();
+        var noProfile = DevUsers.NoProfileTestPhones.Select(DevUsers.NormalizePhone).ToList();
 
         Assert.Equal(seeded.Count, seeded.Distinct().Count());
-        Assert.Equal(seeded, configPhones.Order().ToList());
+        Assert.Empty(seeded.Intersect(noProfile)); // the allow-list is never seeded
+        Assert.Equal(seeded.Concat(noProfile).Order().ToList(), configPhones.Order().ToList());
     }
 
     [Theory]

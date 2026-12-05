@@ -350,7 +350,7 @@ public class US_0003_QaExploratoryTests
     }
 
     [Fact]
-    public void Config_toml_has_the_ten_numbers_without_plus_with_code_123456_and_signup_enabled()
+    public void Config_toml_has_the_thirteen_numbers_without_plus_with_code_123456_and_signup_enabled()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "supabase", "config.toml"))) dir = dir.Parent;
@@ -358,14 +358,15 @@ public class US_0003_QaExploratoryTests
 
         var section = Regex.Match(text, @"\[auth\.sms\.test_otp\]\r?\n((?:(?!\[).*\r?\n?)*)").Groups[1].Value;
         var entries = Regex.Matches(section, @"^\s*(?<k>[^#\s=]+)\s*=\s*""(?<v>[^""]*)""", RegexOptions.Multiline);
-        Assert.Equal(10, entries.Count);
+        Assert.Equal(13, entries.Count); // 10 seeded + 3 no-profile test numbers
         foreach (Match e in entries)
         {
             Assert.Matches("^[0-9]{12}$", e.Groups["k"].Value); // digits only, no '+', as Supabase stores them
             Assert.Equal("123456", e.Groups["v"].Value);
         }
         Assert.True(ParseTestOtp(text).Order().SequenceEqual(
-            DevUsers.All.Select(u => DevUsers.NormalizePhone(u.Phone)).Order()));
+            DevUsers.All.Select(u => u.Phone).Concat(DevUsers.NoProfileTestPhones)
+                .Select(DevUsers.NormalizePhone).Order()));
         Assert.Matches(@"(?ms)\[auth\.sms\].*?enable_signup\s*=\s*true", text);
     }
 }

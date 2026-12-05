@@ -1161,7 +1161,7 @@ public class BUGFIX_Bug0018_SeedLockAttackTests
             (await Count(cs, "SELECT count(*) FROM app.jobs")).ShouldBe(3);
             (await Count(cs, "SELECT count(*) FROM app.bids")).ShouldBe(3);
             (await Count(cs, "SELECT count(DISTINCT number) FROM app.jobs")).ShouldBe(3);
-            (await Count(cs, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory'")).ShouldBe(0, "the lock is released with the transaction");
+            (await Count(cs, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database())")).ShouldBe(0, "the lock is released with the transaction");
 
             for (var i = 0; i < 3; i++) await RunSteps(cs, admin, typeof(SeedDevSampleJobsStep));
             (await Count(cs, "SELECT count(*) FROM app.jobs")).ShouldBe(3);
@@ -1214,7 +1214,7 @@ public class BUGFIX_Bug0018_SeedLockAttackTests
 
             (await Count(cs, "SELECT count(*) FROM app.jobs")).ShouldBe(0, "no partial set after a crash");
             (await Count(cs, "SELECT count(*) FROM app.bids")).ShouldBe(0);
-            (await Count(cs, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory'")).ShouldBe(0, "a dead session must not keep the lock");
+            (await Count(cs, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database())")).ShouldBe(0, "a dead session must not keep the lock");
 
             await Exec(cs, "drop trigger qa18_slow on app.bids");
             var runs = Enumerable.Range(0, 6).Select(_ => Task.Run(() => RunSteps(cs, admin, typeof(SeedDevSampleJobsStep)))).ToArray();
@@ -1239,7 +1239,7 @@ public class BUGFIX_Bug0018_SeedLockAttackTests
                 await Task.Delay(50);
             var second = Task.Run(() => RunSteps(cs, admin, typeof(SeedDevSampleJobsStep)));
             var queued = DateTime.UtcNow.AddSeconds(10);
-            while (DateTime.UtcNow < queued && await Count(cs, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted") == 0) await Task.Delay(50); // second host waits behind the lock
+            while (DateTime.UtcNow < queued && await Count(cs, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database()) AND NOT granted") == 0) await Task.Delay(50); // second host waits behind the lock
             await Exec(cs, "drop trigger qa18_slow on app.bids"); // takes effect for the second host; the first is killed next
             await Count(cs, "SELECT count(*) FROM (SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE wait_event = 'PgSleep' AND datname = current_database()) x");
             (await first).ShouldNotBeNull();
