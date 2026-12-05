@@ -54,7 +54,26 @@ As a worker whose situation changed (I started doing plumbing, or I no longer dr
 - Depends on US-0023 (trade picker), US-0024 (area picker) and US-0025 (profile screen).
 
 ## API contract
-<Filled by backend-dev in contract mode.>
+Endpoints (both under `/api`, signed in, no role policy; blocked callers get `403 user_blocked`, no/invalid token `401`):
+
+**GET /api/me** -> `200 MeResponse`; `404 profile_missing` when the caller has no profile yet. Only the caller's own profile.
+```
+MeResponse { id: uuid, phone: string, role: "client"|"worker"|"admin", name: string,
+             worker: MeWorkerResponse | null }          // null for clients (and admin)
+MeWorkerResponse { bio: string | null, approved: boolean,   // approved = approved_at set
+                   trades: [{ id: int, name: string }],     // same order as GET /api/trades
+                   areas:  [{ id: int, name: string, parentId: int, parentName: string }] }
+```
+`areas` are neighborhoods only, ordered by `parentName` then `name` (Serbian Latin); the app derives "All of <municipality>" by comparing with `GET /api/areas?parentId=`.
+
+**PUT /api/me** (create or update) body `SaveMeRequest { role?: string, name?: string, bio?: string, tradeIds?: int[], areaIds?: int[] }` -> `200 MeResponse` (the saved profile; same status for create, update and a repeated identical call). `phone`, `id`, `approved` in the body are ignored.
+- `role`: required when no profile exists ("client" or "worker"; admin/unknown/missing -> 400 `role`). With a profile it may be omitted or equal to the stored role; a different one -> 400 `role`.
+- `name`: trimmed, 2 to 60 characters, else 400 `name`.
+- `bio` (worker only): optional, max 500 characters, else 400 `bio`; a client sending `bio` -> 400 `bio`.
+- `tradeIds` (worker): at least one, all known trade ids, duplicates stored once, else 400 `tradeIds`. A client sending `tradeIds` -> 400 `tradeIds`.
+- `areaIds` (worker): at least one, all ids of neighborhoods (not municipality/city/unknown), duplicates stored once, else 400 `areaIds`. A client sending `areaIds` -> 400 `areaIds`.
+- Update of a worker: sent `tradeIds`/`areaIds` replace the stored sets completely (all or nothing); when omitted they stay unchanged (name/bio-only edit). Approval is cleared only if the stored trade set or area set actually differs after the save; name/bio changes never touch it. New workers start not approved.
+- Errors: `400 validation_failed` with `errors: { "<field>": [messages] }` (field names exactly `role`, `name`, `bio`, `tradeIds`, `areaIds`), `401`, `403 user_blocked`. Failed save changes nothing.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
