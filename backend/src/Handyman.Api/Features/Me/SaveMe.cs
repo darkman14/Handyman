@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Handyman.Api.Auth;
 using Handyman.Api.Cqrs;
@@ -55,6 +56,8 @@ public sealed class SaveMeHandler : ICommandHandler<SaveMeCommand, MeResponse>
         {
             if (bio is not null && CountCharacters(bio) > BioMax)
                 errors["bio"] = $"Bio can be at most {BioMax} characters.";
+            else if (bio is not null && HasForbiddenBioControl(bio))
+                errors["bio"] = "Bio cannot contain control characters.";
             await CheckTrades(tradeIds, creating, errors, ct);
             await CheckAreas(areaIds, creating, errors, ct);
         }
@@ -165,7 +168,9 @@ public sealed class SaveMeHandler : ICommandHandler<SaveMeCommand, MeResponse>
         var name = raw?.Trim() ?? "";
         var length = CountCharacters(name);
         // Not only letters (Ana-Marija, O'Neil), but at least one letter: a name of only emoji or digits is refused.
-        if (length < NameMin || length > NameMax || !name.EnumerateRunes().Any(Rune.IsLetter))
+        // Control characters (NUL, line breaks, tabs) and invisible format characters (zero-width space, BOM) are refused.
+        if (length < NameMin || length > NameMax || !name.EnumerateRunes().Any(Rune.IsLetter)
+            || name.EnumerateRunes().Any(r => IsControl(r) || Rune.GetUnicodeCategory(r) == UnicodeCategory.Format))
         {
             errors["name"] = $"Name must have {NameMin} to {NameMax} characters, including a letter.";
             return null;
@@ -204,6 +209,12 @@ public sealed class SaveMeHandler : ICommandHandler<SaveMeCommand, MeResponse>
         var neighborhoods = await _db.Areas.Where(a => ids.Contains(a.Id) && a.Kind == AreaKind.Neighborhood).CountAsync(ct);
         if (neighborhoods != ids.Length) errors["areaIds"] = "Only known neighborhoods can be covered, not municipalities or cities.";
     }
+
+    private static bool IsControl(Rune r) => Rune.IsControl(r);
+
+    /// <summary>A bio may hold ordinary line breaks and tabs, but no other control character (NUL breaks Postgres text).</summary>
+    private static bool HasForbiddenBioControl(string bio) =>
+        bio.EnumerateRunes().Any(r => Rune.IsControl(r) && r.Value is not ('\n' or '\r' or '\t'));
 
     private static int CountCharacters(string value) => value.EnumerateRunes().Count();
 

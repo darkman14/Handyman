@@ -3,7 +3,7 @@ id: US-0023
 title: New worker creates a profile with their trades
 epic: E03
 feature: F03.1
-status: ready
+status: done
 ---
 
 ## Story
@@ -75,10 +75,10 @@ MeWorkerResponse { bio: string | null, approved: boolean,   // approved = approv
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass: US_0022_to_0027_ProfileTests.Worker_is_created_pending_with_trades_in_trades_endpoint_order_and_trimmed_bio, Worker_body_cannot_set_approved; US_0022_to_0027_QaAdversarialTests.Body_that_sets_approved_cannot_approve_a_pending_worker_or_keep_a_changed_one_approved | pass: us-0023 `AC1 name, bio and trades: the worker flow ends in a not approved worker profile...`, `AC1 a worker with an empty bio sends no bio key`, `AC1 double click on Create profile...` |
+| AC2 | n/a for api (picker is app-only; trade order and data come from GET /api/trades, US-0019) | pass with defects: `AC2 the trade picker lists the six trades in the fixed order...`, `AC2 while trades load...`, `AC2 a failing trades call...`; fail: ticked state not exposed as aria-checked (BUG-0050, medium), Space does not toggle (BUG-0051, medium; Enter works) |
+| AC3 | pass with defect: US_0022_to_0027_ProfileTests.Worker_create_needs_at_least_one_trade_and_one_area_and_saves_nothing, Unknown_trade_ids_are_400_tradeIds, Bio_limit_is_500_characters; US_0022_to_0027_QaAdversarialTests.Wrong_json_types_and_malformed_bodies_are_400_validation_failed_and_create_nothing, Bio_of_500_emoji_passes_and_501_fails_and_padding_does_not_count, More_than_500_distinct_ids_is_400_and_many_duplicates_collapse; FAIL: bio with NUL char gives 500 (BUG-0046) US_0022_to_0027_QaAdversarialTests.Bio_with_a_nul_character_is_a_400_not_a_500_and_creates_nothing. Wrong JSON type answers 400 validation_failed but without an errors map naming the field | pass: us-0023 `AC3 no trade picked...`, `AC3 the name step still checks the name...`, `AC3 a bio longer than 500 cannot be typed...`, `AC3 a server rejection of the trades or bio...` |
+| AC4 | n/a for api (home banner is app-only; API gives approved=false: US_0022_to_0027_ProfileTests.Get_me_shows_approval_state_from_approved_at) | pass: us-0023 `AC4 right after creation the home greets by name and shows the pending message...` |
+| AC5 | pass: US_0022_to_0027_ProfileTests.Worker_is_created_pending_with_trades_in_trades_endpoint_order_and_trimmed_bio, Duplicate_ids_are_stored_once, Worker_without_bio_gets_null_bio; US_0022_to_0027_QaAdversarialTests.Injection_looking_bio_is_stored_and_returned_verbatim_with_line_breaks, Get_me_exposes_only_the_documented_fields_for_each_role | pass: us-0023 `AC5 GET /api/me returns role worker, name, bio, trades in fixed order, not approved...` |
 
 ## Dev notes

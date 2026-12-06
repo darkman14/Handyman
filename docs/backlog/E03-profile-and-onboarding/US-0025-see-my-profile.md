@@ -3,7 +3,7 @@ id: US-0025
 title: See my profile
 epic: E03
 feature: F03.3
-status: ready
+status: done
 ---
 
 ## Story
@@ -75,10 +75,10 @@ MeWorkerResponse { bio: string | null, approved: boolean,   // approved = approv
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass: US_0022_to_0027_ProfileTests.Client_is_created_with_trimmed_name_and_phone_from_token (id, phone, role, name, worker null); live Ana GET /me | pass: us-0025 `AC1 Ana opens Profile from home...`, `AC1 sections come in order...`, `AC1 while the profile loads...`, `AC1 direct URL and reload on /profile...` |
+| AC2 | pass: live Marko GET /me: Electrical + Heating and AC in trade order, 10 neighborhoods of Novi Beograd and Zvezdara ordered by parentName, approved true; US_0022_to_0027_ProfileTests.Areas_are_returned_with_municipality_sorted_by_parent_name_then_name | pass: us-0025 `AC2 Marko (approved)...`, `AC2 Nikola: Serbian letters...`, `AC2 a worker covering only some neighborhoods...`, `AC2 a worker without a bio...` |
+| AC3 | pass (api part): US_0022_to_0027_ProfileTests.Get_me_shows_approval_state_from_approved_at (set/clear approved_at); live Stefan approved=false | pass: us-0025 `AC3 Stefan (pending)...`, `AC3 approval changed directly in the database shows after a reload...` (own test worker, no seeded row touched) |
+| AC4 | pass: US_0022_to_0027_ProfileTests.Get_me_returns_only_the_callers_own_profile, Get_me_without_profile_is_404_profile_missing, Put_and_get_without_token_are_401; US_0022_to_0027_QaAdversarialTests.One_users_save_never_touches_another_users_profile, Get_me_exposes_only_the_documented_fields_for_each_role (client has worker null, no bio/trades/areas) | pass: us-0025 `AC4 GET /api/me returns only the caller...`, `AC4 the Admin sees the generic home...` |
+| AC5 | n/a for api (error UI); API side: 401 without/invalid token and 403 user_blocked verified (US_0022_to_0027_ProfileTests.Blocked_user_gets_403_user_blocked_and_nothing_is_saved) | pass: us-0025 `AC5 a 5xx and a network error show...`, `AC5 403 user_blocked shows the blocked screen, 401 sends the user back to sign-in` |
 
 ## Dev notes

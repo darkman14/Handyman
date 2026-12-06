@@ -3,7 +3,7 @@ id: US-0026
 title: Edit my name and bio
 epic: E03
 feature: F03.3
-status: ready
+status: done
 ---
 
 ## Story
@@ -36,7 +36,7 @@ As a client or worker, I want to correct my name and, as a worker, update the sh
 - Admin editing other users (E10).
 
 ## Test notes
-- Seeded users: Ana Marković +381600000201 (client), Marko Jovanović +381600000101 (approved worker), Stefan Ilić +381600000104 (pending worker), Petar Stojanović +381600000204 blocked for the `403` check. Restore names after the test (the seeder does not overwrite them).
+- Seeded users: Ana Marković +381600000201 (client), Marko Jovanović +381600000101 (approved worker), Stefan Ilić +381600000104 (pending worker), Petar Stojanović +381600000204, not blocked in the seed: tests set and clear `blocked_at` themselves or mock a 403. Restore names after the test (the seeder does not overwrite them).
 - Edge cases: saving the same values (allowed, no change); name with surrounding spaces (trimmed); a client body that adds a bio, trades or areas (`400` naming the field, as in US-0022 AC4); a worker body that leaves out trades or areas entirely (proposal: fields left out are not changed; confirm in contract); two devices saving at once (last save wins, no error); a body that sets `approvedAt` (ignored); Marko saves a new bio and his unchanged trades and areas come along in the body (still approved: only a real change of trades or coverage resets approval, US-0027).
 
 ## Open questions
@@ -74,10 +74,10 @@ MeWorkerResponse { bio: string | null, approved: boolean,   // approved = approv
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass: US_0022_to_0027_ProfileTests.Client_name_edit_works_and_invalid_name_changes_nothing, Name_and_bio_edit_keeps_sets_and_approval_and_omitted_bio_is_unchanged | pass with defects: us-0026 `AC1 a client edits the name...`, `AC1 a real rename of a client round-trips...`; low: Enter does not save on the worker form (BUG-0052), "Changes saved" shows again after reload (BUG-0053) |
+| AC2 | pass: US_0022_to_0027_ProfileTests.Name_and_bio_edit_keeps_sets_and_approval_and_omitted_bio_is_unchanged; US_0022_to_0027_QaAdversarialTests.Whitespace_only_bio_is_stored_as_no_bio; live: Nikola bio/name edit stays approved | pass: us-0026 `AC2 a worker changes only the bio...`, `AC2 a real bio edit by an approved worker keeps approval, trades and coverage...` |
+| AC3 | pass with defects: US_0022_to_0027_ProfileTests.Client_name_edit_works_and_invalid_name_changes_nothing, Bio_limit_is_500_characters; US_0022_to_0027_QaAdversarialTests.Failed_saves_of_every_kind_leave_name_bio_sets_and_approval_untouched; NUL and zero-width names: BUG-0046, BUG-0047 | pass: us-0026 `AC3 name empty / one character / 61 characters`, `AC3 a bio over 500 characters...`, `AC3 a server 400 naming name or bio...`, `AC3 the real API rejects a name with no letters...` |
+| AC4 | pass: US_0022_to_0027_ProfileTests.Update_may_omit_role_or_repeat_it_but_not_change_it, Admin_gets_no_worker_part_and_can_rename_but_not_change_role; US_0022_to_0027_QaAdversarialTests.Two_first_calls_with_different_roles_give_one_profile_and_one_400_naming_role | n/a for app (the form never sends a role; API rule, see API column) |
+| AC5 | n/a for api (form behaviour); api side: a failed save changes nothing (US_0022_to_0027_QaAdversarialTests.Failed_saves_of_every_kind_leave_name_bio_sets_and_approval_untouched) | pass: us-0026 `AC5 Cancel and the browser Back leave without saving...`, `AC5 a failed save (5xx, then network error)...`, `AC5 double click on Save changes...` |
 
 ## Dev notes

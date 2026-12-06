@@ -3,7 +3,7 @@ id: US-0024
 title: Worker picks the neighborhoods they cover
 epic: E03
 feature: F03.2
-status: ready
+status: done
 ---
 
 ## Story
@@ -71,10 +71,10 @@ MeWorkerResponse { bio: string | null, approved: boolean,   // approved = approv
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | n/a for api (picker UI; data from GET /api/areas, US-0020) | pass: us-0024 `AC1 the coverage step lists the municipalities...`, `AC1 more than one city...` |
+| AC2 | n/a for api (picker UI behaviour) | pass with defect: `AC2 tick a municipality...`, `AC2 ticking neighborhoods one by one...`, `AC2 ticking a collapsed municipality...`; fail: tri-state not exposed as aria-checked (BUG-0050, medium), Space does not toggle (BUG-0051) |
+| AC3 | pass: US_0022_to_0027_ProfileTests.Areas_are_returned_with_municipality_sorted_by_parent_name_then_name, Duplicate_ids_are_stored_once; live: Nikola/Marko/Stefan GET /me list neighborhoods only, ordered by parentName then name, Serbian letters (Čubura, Đeram) correct | pass: us-0024 `AC3 whole Vračar plus Đeram saves exactly those seven neighborhoods...` (real create on +381600000303) |
+| AC4 | pass: US_0022_to_0027_ProfileTests.Municipality_city_and_unknown_area_ids_are_400_areaIds, Worker_create_needs_at_least_one_trade_and_one_area_and_saves_nothing; US_0022_to_0027_QaAdversarialTests.Failed_saves_of_every_kind_leave_name_bio_sets_and_approval_untouched (mixed valid + municipality rejected whole) | pass: us-0024 `AC4 no neighborhood picked...`, `AC4 a server 400 naming areaIds...` |
+| AC5 | n/a for api (loading and error states are app-only) | pass: us-0024 `AC5 areas slow`, `AC5 areas failing...`, `AC5 opening a municipality is slow...`, `AC5 the call for a municipality fails...`, `AC5 ticking a collapsed municipality while its call fails...` |
 
 ## Dev notes

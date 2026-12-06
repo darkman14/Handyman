@@ -127,7 +127,7 @@ test.describe('US-0021 new user is taken to onboarding instead of an error', () 
     await signIn(page, N_MAIN, /\/onboarding$/);
     await clientCard(page).click();
     await expect(question(page)).toHaveCount(0);
-    await expect(page.getByText('Welcome to Handyman', { exact: true })).toBeVisible();
+    await expect(page.getByText('About you', { exact: true })).toBeVisible(); // US-0022 added the name step
     await page.getByRole('button', { name: /^Back$/ }).click();
     await expect(question(page)).toBeVisible();
     await workerCard(page).click();

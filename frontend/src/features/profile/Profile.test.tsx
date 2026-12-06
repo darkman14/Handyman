@@ -65,6 +65,8 @@ fetchMock.mockImplementation(async (req: Request) => {
   if (url.pathname === '/api/me' && req.method === 'PUT') {
     const body = (await req.clone().json()) as { name?: string; bio?: string; tradeIds?: number[]; areaIds?: number[] };
     putBodies.push(body);
+    // Same rule as the real API: a name is required on every PUT.
+    if (typeof body.name !== 'string' || body.name.trim().length < 2) return json(400, { code: 'validation_failed', errors: { name: ['Name must have 2 to 60 characters, including a letter.'] } });
     if (putAnswer) return putAnswer();
     const next: Me = JSON.parse(JSON.stringify(server));
     if (body.name !== undefined) next.name = body.name;
@@ -322,7 +324,7 @@ describe('US-0027 worker changes trades and coverage', () => {
     expect(putBodies).toHaveLength(1);
     expect([...(putBodies[0].tradeIds as number[])].sort()).toEqual([1, 2]);
     expect([...(putBodies[0].areaIds as number[])].sort()).toEqual([120, 121, 131]);
-    expect(putBodies[0]).not.toHaveProperty('name');
+    expect(putBodies[0].name).toBe('Nikola Đorđević'); // the real API requires the name on every PUT
     expect(putBodies[0]).not.toHaveProperty('bio');
     const cached = queryClient.getQueryData(['me', 'u1']) as Me;
     expect(cached.worker?.trades.map((t) => t.name)).toEqual(['Appliance repair', 'Electrical']);

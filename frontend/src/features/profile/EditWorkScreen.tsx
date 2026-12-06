@@ -12,7 +12,7 @@ import { usePutMe } from './usePutMe';
 type Worker = NonNullable<Me['worker']>;
 const FIELDS = ['tradeIds', 'areaIds'] as const;
 
-function WorkForm({ worker }: { worker: Worker }) {
+function WorkForm({ worker, name }: { worker: Worker; name: string }) {
   const router = useRouter();
   const save = usePutMe();
   const storedTrades = worker.trades.map((t) => Number(t.id));
@@ -30,9 +30,9 @@ function WorkForm({ worker }: { worker: Worker }) {
   const send = () => {
     if (submitting.current) return;
     submitting.current = true;
-    // Name and bio are left out: omitted means unchanged.
+    // The API validates the name on every PUT, so send the stored one; bio and role are left out (unchanged).
     save.mutate(
-      { tradeIds, areaIds },
+      { name, tradeIds, areaIds },
       {
         onSuccess: () => router.replace(PROFILE_SAVED),
         onError: (error) => {
@@ -114,5 +114,5 @@ export function EditWorkScreen() {
       </Screen>
     );
   }
-  return <WorkForm worker={worker} />;
+  return <WorkForm worker={worker} name={me.data!.name} />;
 }

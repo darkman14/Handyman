@@ -3,7 +3,7 @@ id: US-0027
 title: Worker changes trades and coverage
 epic: E03
 feature: F03.2
-status: ready
+status: done
 ---
 
 ## Story
@@ -78,11 +78,11 @@ MeWorkerResponse { bio: string | null, approved: boolean,   // approved = approv
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
-| AC6 | | |
+| AC1 | n/a for api (preselection is app-only; GET /me returns the stored sets) | pass: us-0027 `AC1 Nikola opens the screen with Appliance repair and Plumbing ticked...`, `AC1 direct URL and reload on /profile-work keep the preselection...` |
+| AC2 | pass: US_0022_to_0027_ProfileTests.Pending_worker_stays_pending_and_sets_are_replaced_completely; live Nikola/302 replace sets exactly | pass (mock and real): BUG-0048 fixed (the save now sends the stored name). us-0027 `AC2 + AC6 Nikola: add Electrical...` (mock) and `AC4 + AC6 real: an approved worker changes trades and coverage...` (real API, 3 full runs) pass |
+| AC3 | pass: US_0022_to_0027_ProfileTests.Worker_update_with_empty_or_invalid_sets_is_400, Failed_save_changes_nothing_not_even_the_name_or_the_other_set; US_0022_to_0027_QaAdversarialTests.Failed_saves_of_every_kind_leave_name_bio_sets_and_approval_untouched (name, bio, sets, approval unchanged) | pass: us-0027 `AC3 every trade unticked...`, `AC3 a server 400 naming tradeIds or areaIds...` |
+| AC4 | pass: US_0022_to_0027_ProfileTests.Reapproval_matrix_for_an_approved_worker (12 cases); US_0022_to_0027_QaAdversarialTests.Narrowing_coverage_to_a_subset_resets_approval_and_widening_from_a_subset_also_resets, Re_approval_reset_is_idempotent_and_a_second_identical_save_does_not_matter, Body_that_sets_approved_cannot_approve_a_pending_worker_or_keep_a_changed_one_approved, Two_devices_saving_different_coverage_at_once_end_with_exactly_one_of_them; live Nikola (reorder/dups/name/bio keep approval, one area removed resets) and Stefan (stays pending) | pass (app side: unchanged selection keeps Save disabled, no info line): us-0027 `AC4 + AC6 untick and re-tick the same trade...`, `AC6 a pending worker (Stefan) saves without the dialog...`; real end-to-end: `AC4 + AC6 real: ...` and `AC4 real: a pending worker who saves the unchanged selection...` pass (BUG-0048 fixed) |
+| AC5 | pass: US_0022_to_0027_ProfileTests.Client_sending_bio_trades_or_areas_is_400_naming_each_field; US_0022_to_0027_QaAdversarialTests.Client_sending_empty_bio_or_empty_arrays_is_still_400 | pass with defect: us-0027 `AC5 a client never sees Change trades and coverage...` (button hidden; low BUG-0054: /profile-work typed by a client shows a generic error), `AC5 a failed save (5xx, network)...` |
+| AC6 | n/a for api (confirm dialog is app-only; api resets approval whatever the app sends, see AC4) | pass with defect: us-0027 `AC2 + AC6 Nikola...` (dialog text, buttons, nothing sent before confirm), `AC4 + AC6 Cancel in the dialog keeps the picks...`, `AC6 double tap...`, `AC6 an approved worker who only narrows coverage...`; low: Escape does not close the dialog (BUG-0055) |
 
 ## Dev notes

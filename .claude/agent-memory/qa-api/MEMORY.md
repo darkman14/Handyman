@@ -1,1 +1,2 @@
 - [Env quirks and migration weak spots](feedback_env_quirks.md) — docker exec silent, probe local DB via Npgsql, duplicate-name/Down pitfalls
+- [Live API checks and profile weak spots](feedback_live_api_checks.md) — dev-token works, DB probe, junk ref ids, NUL/ZWSP text weak spots

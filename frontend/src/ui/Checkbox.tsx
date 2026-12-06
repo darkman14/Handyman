@@ -19,6 +19,9 @@ export function Checkbox({ label, checked, onPress, accessibilityLabel, disabled
       accessibilityRole="checkbox"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ checked, disabled: !!disabled }}
+      aria-checked={checked}
+      // react-native-web: Pressable only reacts to Enter; a checkbox must toggle on Space too.
+      {...({ onKeyDown: (e: { key?: string; preventDefault?: () => void }) => { if (e.key === ' ' && !disabled) { e.preventDefault?.(); onPress(); } } } as object)}
       disabled={disabled}
       onPress={onPress}
       style={{ minHeight: layout.minTouchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexShrink: 1 }}

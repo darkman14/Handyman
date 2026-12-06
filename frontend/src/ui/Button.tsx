@@ -22,6 +22,7 @@ export function Button({ title, onPress, accessibilityLabel, variant = 'primary'
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: inactive, busy: !!loading, expanded }}
+      aria-expanded={expanded}
       aria-busy={loading ? true : undefined}
       disabled={inactive}
       onPress={onPress}
