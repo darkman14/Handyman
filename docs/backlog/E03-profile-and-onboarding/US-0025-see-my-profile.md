@@ -3,7 +3,7 @@ id: US-0025
 title: See my profile
 epic: E03
 feature: F03.3
-status: draft
+status: done
 ---
 
 ## Story
@@ -51,15 +51,34 @@ As a client or worker, I want to see what Handyman knows about me, and as a work
 - Depends on US-0022 (client profile in `GET /api/me`), US-0023 (worker fields) and US-0024 (coverage). Uses seeded worker data from US-0005.
 
 ## API contract
-<Filled by backend-dev in contract mode.>
+Endpoints (both under `/api`, signed in, no role policy; blocked callers get `403 user_blocked`, no/invalid token `401`):
+
+**GET /api/me** -> `200 MeResponse`; `404 profile_missing` when the caller has no profile yet. Only the caller's own profile.
+```
+MeResponse { id: uuid, phone: string, role: "client"|"worker"|"admin", name: string,
+             worker: MeWorkerResponse | null }          // null for clients (and admin)
+MeWorkerResponse { bio: string | null, approved: boolean,   // approved = approved_at set
+                   trades: [{ id: int, name: string }],     // same order as GET /api/trades
+                   areas:  [{ id: int, name: string, parentId: int, parentName: string }] }
+```
+`areas` are neighborhoods only, ordered by `parentName` then `name` (Serbian Latin); the app derives "All of <municipality>" by comparing with `GET /api/areas?parentId=`.
+
+**PUT /api/me** (create or update) body `SaveMeRequest { role?: string, name?: string, bio?: string, tradeIds?: int[], areaIds?: int[] }` -> `200 MeResponse` (the saved profile; same status for create, update and a repeated identical call). `phone`, `id`, `approved` in the body are ignored.
+- `role`: required when no profile exists ("client" or "worker"; admin/unknown/missing -> 400 `role`). With a profile it may be omitted or equal to the stored role; a different one -> 400 `role`.
+- `name`: trimmed, 2 to 60 characters, else 400 `name`.
+- `bio` (worker only): optional, max 500 characters, else 400 `bio`; a client sending `bio` -> 400 `bio`.
+- `tradeIds` (worker): at least one, all known trade ids, duplicates stored once, else 400 `tradeIds`. A client sending `tradeIds` -> 400 `tradeIds`.
+- `areaIds` (worker): at least one, all ids of neighborhoods (not municipality/city/unknown), duplicates stored once, else 400 `areaIds`. A client sending `areaIds` -> 400 `areaIds`.
+- Update of a worker: sent `tradeIds`/`areaIds` replace the stored sets completely (all or nothing); when omitted they stay unchanged (name/bio-only edit). Approval is cleared only if the stored trade set or area set actually differs after the save; name/bio changes never touch it. New workers start not approved.
+- Errors: `400 validation_failed` with `errors: { "<field>": [messages] }` (field names exactly `role`, `name`, `bio`, `tradeIds`, `areaIds`), `401`, `403 user_blocked`. Failed save changes nothing.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass: US_0022_to_0027_ProfileTests.Client_is_created_with_trimmed_name_and_phone_from_token (id, phone, role, name, worker null); live Ana GET /me | pass: us-0025 `AC1 Ana opens Profile from home...`, `AC1 sections come in order...`, `AC1 while the profile loads...`, `AC1 direct URL and reload on /profile...` |
+| AC2 | pass: live Marko GET /me: Electrical + Heating and AC in trade order, 10 neighborhoods of Novi Beograd and Zvezdara ordered by parentName, approved true; US_0022_to_0027_ProfileTests.Areas_are_returned_with_municipality_sorted_by_parent_name_then_name | pass: us-0025 `AC2 Marko (approved)...`, `AC2 Nikola: Serbian letters...`, `AC2 a worker covering only some neighborhoods...`, `AC2 a worker without a bio...` |
+| AC3 | pass (api part): US_0022_to_0027_ProfileTests.Get_me_shows_approval_state_from_approved_at (set/clear approved_at); live Stefan approved=false | pass: us-0025 `AC3 Stefan (pending)...`, `AC3 approval changed directly in the database shows after a reload...` (own test worker, no seeded row touched) |
+| AC4 | pass: US_0022_to_0027_ProfileTests.Get_me_returns_only_the_callers_own_profile, Get_me_without_profile_is_404_profile_missing, Put_and_get_without_token_are_401; US_0022_to_0027_QaAdversarialTests.One_users_save_never_touches_another_users_profile, Get_me_exposes_only_the_documented_fields_for_each_role (client has worker null, no bio/trades/areas) | pass: us-0025 `AC4 GET /api/me returns only the caller...`, `AC4 the Admin sees the generic home...` |
+| AC5 | n/a for api (error UI); API side: 401 without/invalid token and 403 user_blocked verified (US_0022_to_0027_ProfileTests.Blocked_user_gets_403_user_blocked_and_nothing_is_saved) | pass: us-0025 `AC5 a 5xx and a network error show...`, `AC5 403 user_blocked shows the blocked screen, 401 sends the user back to sign-in` |
 
 ## Dev notes

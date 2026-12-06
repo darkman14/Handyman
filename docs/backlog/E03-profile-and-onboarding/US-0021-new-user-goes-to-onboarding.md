@@ -38,7 +38,7 @@ As someone who just signed in to Handyman for the first time, I want to be taken
 - Remembering the chosen role across a reload before the profile is saved (a reload starts onboarding again from step 1).
 
 ## Test notes
-- Seeded users: Ana Marković +381600000201 (has a profile, AC4); Petar Stojanović +381600000204 blocked for AC5 (set and clear `blocked_at`).
+- Seeded users: Ana Marković +381600000201 (has a profile, AC4); Petar Stojanović +381600000204, not blocked in the seed: tests set and clear `blocked_at` themselves or mock a 403.
 - Users with no profile: the local test numbers +381600000301, +381600000302 and +381600000303 (see Prerequisites). They are not seeded; once a test creates a profile for one, delete its `app.users` row (and related rows) to reuse it. Do not delete seeded users' rows.
 - Update the existing tests that pin today's behavior: `HomeApi.test.tsx` "404 profile_missing shows the generic error for now" and the e2e edge test "404 profile_missing (out of scope, E03) currently shows the generic error" in `e2e/us-0010-app-calls-api-as-signed-in-user.spec.ts`.
 - Edge cases: `404` with no body or a different `code` (generic error, AC5); profile created on another device while onboarding is open, then reload (goes home); `GET /api/me` called once per load, no loop (BUG-0031); phone width and desktop width; keyboard-only on web (Tab reaches both cards and Sign out).

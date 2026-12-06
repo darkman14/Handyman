@@ -25,7 +25,7 @@ public class US_0010_AppCallsApiAsSignedInUserTests(ApiFactory factory) : IClass
 
     // AC1
     [Fact]
-    public async Task Ac1_me_with_valid_token_returns_200_with_exactly_the_id()
+    public async Task Ac1_me_with_valid_token_returns_200_with_the_profile_and_the_callers_id()
     {
         var (id, client) = await factory.SignedInUserAsync();
         var response = await client.GetAsync("/api/me");
@@ -33,7 +33,7 @@ public class US_0010_AppCallsApiAsSignedInUserTests(ApiFactory factory) : IClass
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Content.Headers.ContentType!.MediaType.ShouldBe("application/json");
         using var doc = await Json(response);
-        doc.RootElement.EnumerateObject().Select(p => p.Name).ShouldBe(["id"]);
+        doc.RootElement.EnumerateObject().Select(p => p.Name).ShouldBe(["id", "phone", "role", "name", "worker"]);
         doc.RootElement.GetProperty("id").GetGuid().ShouldBe(id);
     }
 
@@ -181,7 +181,7 @@ public class US_0010_AppCallsApiAsSignedInUserTests(ApiFactory factory) : IClass
         using var doc = await OpenApi();
         var schema = doc.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("MeResponse");
         var documented = schema.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToArray();
-        schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).ShouldBe(["id"]);
+        schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()).ShouldBe(["id", "phone", "role", "name", "worker"]);
 
         var (_, client) = await factory.SignedInUserAsync();
         using var body = await Json(await client.GetAsync("/api/me"));

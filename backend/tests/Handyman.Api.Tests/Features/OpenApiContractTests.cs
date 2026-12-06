@@ -28,6 +28,18 @@ public class OpenApiContractTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
+    public async Task Save_me_request_has_no_required_properties_and_keeps_all_five()
+    {
+        using var doc = await LoadAsync();
+        var schema = doc.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("SaveMeRequest");
+
+        if (schema.TryGetProperty("required", out var required))
+            required.GetArrayLength().ShouldBe(0);
+        var names = schema.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToArray();
+        names.ShouldBe(new[] { "role", "name", "bio", "tradeIds", "areaIds" }, ignoreOrder: true);
+    }
+
+    [Fact]
     public async Task Problem_details_documents_a_string_code_property()
     {
         using var doc = await LoadAsync();

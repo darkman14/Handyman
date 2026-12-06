@@ -54,11 +54,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         });
     }
 
-    public HttpClient ClientFor(Guid userId)
+    public HttpClient ClientFor(Guid userId, string? phone = null)
     {
         var client = CreateClient();
         client.DefaultRequestHeaders.Authorization =
-            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", TestAuth.TokenFor(userId));
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", TestAuth.TokenFor(userId, phone));
         return client;
     }
 

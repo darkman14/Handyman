@@ -56,7 +56,7 @@ function writes(page: Page) {
 }
 
 /**
- * Watches every animation frame for the signed-in home content ("Signed in") being exposed:
+ * Watches every animation frame for the signed-in home content ("Hi ...") being exposed:
  * present in the DOM with no inert / aria-hidden ancestor. Covered content is allowed in the DOM.
  */
 const watchLeak = (page: Page) =>
@@ -66,7 +66,7 @@ const watchLeak = (page: Page) =>
       const walker = document.createTreeWalker(document.body ?? document, NodeFilter.SHOW_TEXT);
       let n: Node | null;
       while ((n = walker.nextNode())) {
-        if (n.textContent?.trim() === 'Signed in' && !n.parentElement?.closest('[inert],[aria-hidden="true"]')) {
+        if (/^Hi( |$)/.test(n.textContent?.trim() ?? '') && !n.parentElement?.closest('[inert],[aria-hidden="true"]')) {
           (window as unknown as { __leak: boolean }).__leak = true;
         }
       }
@@ -127,7 +127,7 @@ test.describe('US-0021 new user is taken to onboarding instead of an error', () 
     await signIn(page, N_MAIN, /\/onboarding$/);
     await clientCard(page).click();
     await expect(question(page)).toHaveCount(0);
-    await expect(page.getByText('Welcome to Handyman', { exact: true })).toBeVisible();
+    await expect(page.getByText('About you', { exact: true })).toBeVisible(); // US-0022 added the name step
     await page.getByRole('button', { name: /^Back$/ }).click();
     await expect(question(page)).toBeVisible();
     await workerCard(page).click();
@@ -237,7 +237,7 @@ test.describe('US-0021 new user is taken to onboarding instead of an error', () 
     await page.goto('/home');
     await expect(question(page)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(1);
-    await expect(page.getByText('Signed in', { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/^Hi( |$)/)).toHaveCount(0);
   });
 
   test('AC3 Cancel keeps onboarding; confirming Sign out returns to sign-in and saves nothing', async ({ page }) => {
@@ -281,14 +281,14 @@ test.describe('US-0021 new user is taken to onboarding instead of an error', () 
     const seen: string[] = [];
     page.on('framenavigated', (f) => seen.push(f.url()));
     await signIn(page, ANA, /\/home$/);
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await expect(question(page)).toHaveCount(0);
     await page.goto('/onboarding');
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await expect(page).toHaveURL(/\/home$/);
     await expect(question(page)).toHaveCount(0);
     await page.reload();
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await expect(question(page)).toHaveCount(0);
   });
 
@@ -305,7 +305,7 @@ test.describe('US-0021 new user is taken to onboarding instead of an error', () 
     await expect(question(page)).toBeVisible();
     missing = false;
     await page.reload();
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await expect(page).toHaveURL(/\/home$/);
   });
 
@@ -332,7 +332,7 @@ test.describe('US-0021 new user is taken to onboarding instead of an error', () 
     }, ANA);
     await page.getByRole('textbox', { name: 'Code' }).fill('123456');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByText('Signed in', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hi( |$)/)).toBeVisible();
     await expect(question(page)).toHaveCount(0);
   });
 

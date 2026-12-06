@@ -12,6 +12,16 @@ public sealed class InvalidParameterException(string parameter, string message)
     : BadHttpRequestException(message, StatusCodes.Status400BadRequest)
 {
     public string Parameter { get; } = parameter;
+
+    /// <summary>Every invalid field with its message. One entry unless created with <see cref="ForFields"/>.</summary>
+    public IReadOnlyDictionary<string, string> Fields { get; private init; } = new Dictionary<string, string> { [parameter] = message };
+
+    /// <summary>Reports several invalid fields in one 400 (the first one is also <see cref="Parameter"/>).</summary>
+    public static InvalidParameterException ForFields(IReadOnlyDictionary<string, string> fields)
+    {
+        var first = fields.First();
+        return new InvalidParameterException(first.Key, first.Value) { Fields = fields };
+    }
 }
 
 /// <summary>
@@ -59,7 +69,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger, IOp
 
         var problem = ProblemFor(status, code, title, detail);
         if (exception is InvalidParameterException invalid)
-            problem.Extensions["errors"] = new Dictionary<string, string[]> { [invalid.Parameter] = [detail] };
+            problem.Extensions["errors"] = invalid.Fields.ToDictionary(f => f.Key, f => new[] { f.Value });
         await WriteAsync(httpContext, problem, jsonOptions.Value.SerializerOptions, cancellationToken);
         return true;
     }

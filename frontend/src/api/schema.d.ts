@@ -28,7 +28,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["GetMe"];
-        put?: never;
+        put: operations["SaveMe"];
         post?: never;
         delete?: never;
         options?: never;
@@ -78,9 +78,27 @@ export interface components {
             name: string;
             kind: string;
         };
+        MeAreaResponse: {
+            /** Format: int32 */
+            id: number | string;
+            name: string;
+            /** Format: int32 */
+            parentId: number | string;
+            parentName: string;
+        };
         MeResponse: {
             /** Format: uuid */
             id: string;
+            phone: string;
+            role: string;
+            name: string;
+            worker: null | components["schemas"]["MeWorkerResponse"];
+        };
+        MeWorkerResponse: {
+            bio: null | string;
+            approved: boolean;
+            trades: components["schemas"]["TradeResponse"][];
+            areas: components["schemas"]["MeAreaResponse"][];
         };
         ProblemDetails: {
             type?: null | string;
@@ -91,6 +109,13 @@ export interface components {
             instance?: null | string;
             /** @description Stable machine-readable error code, e.g. user_blocked, profile_missing, unauthorized, validation_failed. */
             code?: string;
+        };
+        SaveMeRequest: {
+            role?: null | string;
+            name?: null | string;
+            bio?: null | string;
+            tradeIds?: null | (number | string)[];
+            areaIds?: null | (number | string)[];
         };
         TradeResponse: {
             /** Format: int32 */
@@ -162,6 +187,57 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SaveMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

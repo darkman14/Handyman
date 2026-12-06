@@ -1,0 +1,1 @@
+- [Web e2e gotchas](project_web_e2e_gotchas.md) — shared test numbers, DB access via supabase CLI, hidden mounted screens, web a11y gaps, mocking traps

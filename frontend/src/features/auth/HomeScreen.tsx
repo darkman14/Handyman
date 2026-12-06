@@ -1,21 +1,18 @@
-import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { en } from '@/i18n/en';
 import { useMe } from '@/features/me/useMe';
-import { Button, Card, ConfirmDialog, LoadingScreen, Screen, Text } from '@/ui';
+import { Banner, Button, Card, LoadingScreen, Screen, Text } from '@/ui';
 import { useAuth } from './AuthProvider';
+import { SignOutControl } from './SignOutControl';
+import { PROFILE } from '@/features/profile/routes';
 import { formatPhone } from './phone';
 
 // Placeholder: the real home comes with E03. The route guard sends signed-out users to sign-in.
 export function HomeScreen() {
-  const { session, signOut } = useAuth();
+  const { session } = useAuth();
+  const router = useRouter();
   const me = useMe();
-  const [confirming, setConfirming] = useState(false);
   const phone = session?.user?.phone;
-
-  const confirm = async () => {
-    setConfirming(false);
-    await signOut();
-  };
 
   if (me.isPending) return <LoadingScreen label={en.home.loading} />;
 
@@ -30,21 +27,19 @@ export function HomeScreen() {
           </>
         ) : (
           <>
-            <Text>{en.home.signedIn}</Text>
+            <Text variant="heading">
+              {me.data?.name ? en.home.greeting.replace('{name}', me.data.name) : en.home.greetingNoName}
+            </Text>
+            {me.data?.role === 'worker' && me.data.worker && !me.data.worker.approved ? (
+              <Banner message={en.home.pendingApproval} />
+            ) : null}
             {phone ? <Text>{en.home.signedInAs.replace('{phone}', formatPhone(phone))}</Text> : null}
             <Text muted>{en.home.placeholder}</Text>
+            <Button title={en.profile.open} onPress={() => router.push(PROFILE)} />
           </>
         )}
-        <Button variant="secondary" title={en.home.signOut} onPress={() => setConfirming(true)} />
+        <SignOutControl />
       </Card>
-      <ConfirmDialog
-        visible={confirming}
-        title={en.home.signOutTitle}
-        confirmLabel={en.home.signOut}
-        cancelLabel={en.home.cancel}
-        onConfirm={confirm}
-        onCancel={() => setConfirming(false)}
-      />
     </Screen>
   );
 }

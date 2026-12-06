@@ -6,7 +6,7 @@ export type ApiEvents = { onSessionEnded: () => void; onBlocked: () => void };
 
 /** Error thrown for non-success answers; `code` is the problem+json `code` extension when present. */
 export class ApiError extends Error {
-  constructor(public status: number, public code?: string) {
+  constructor(public status: number, public code?: string, public fields?: Record<string, string[]>) {
     super(`API ${status}${code ? ` ${code}` : ''}`);
   }
 }
@@ -54,6 +54,14 @@ async function readCode(res: Response): Promise<string | undefined> {
   }
 }
 
+/** problem+json `errors` of a 400 validation_failed: { field: [messages] }. */
+function readFields(errors: unknown): Record<string, string[]> | undefined {
+  if (!errors || typeof errors !== 'object') return undefined;
+  const out: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(errors)) out[k] = Array.isArray(v) ? v.map(String) : [];
+  return out;
+}
+
 export function createApiClient(baseUrl = apiBaseUrl()) {
   const authedFetch = async (request: Request): Promise<Response> => {
     const send = (token: string | null) => {
@@ -81,6 +89,7 @@ export const apiClient = createApiClient();
  */
 export async function ensureOk(res: Response, parsedError?: unknown): Promise<void> {
   if (res.ok) return;
-  const fromBody = (parsedError as { code?: unknown } | undefined)?.code;
-  throw new ApiError(res.status, typeof fromBody === 'string' ? fromBody : await readCode(res));
+  const parsed = parsedError as { code?: unknown; errors?: unknown } | undefined;
+  const fromBody = parsed?.code;
+  throw new ApiError(res.status, typeof fromBody === 'string' ? fromBody : await readCode(res), readFields(parsed?.errors));
 }

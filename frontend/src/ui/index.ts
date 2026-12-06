@@ -11,3 +11,4 @@ export { Stars } from './Stars';
 export { ConfirmDialog } from './ConfirmDialog';
 export { LoadingScreen } from './LoadingScreen';
 export { Banner } from './Banner';
+export { Checkbox } from './Checkbox';

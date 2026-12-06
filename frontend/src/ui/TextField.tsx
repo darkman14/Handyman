@@ -19,7 +19,8 @@ export function TextField({ label, error, ...rest }: Props) {
         style={[
           type.body,
           {
-            minHeight: layout.minTouchTarget,
+            minHeight: rest.multiline ? layout.minTouchTarget * 2 : layout.minTouchTarget,
+            ...(rest.multiline ? { paddingVertical: spacing.sm, textAlignVertical: 'top' as const } : {}),
             paddingHorizontal: spacing.md,
             color: colors.text,
             backgroundColor: colors.surface,

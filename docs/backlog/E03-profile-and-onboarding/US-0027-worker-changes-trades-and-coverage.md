@@ -3,7 +3,7 @@ id: US-0027
 title: Worker changes trades and coverage
 epic: E03
 feature: F03.2
-status: draft
+status: done
 ---
 
 ## Story
@@ -54,16 +54,35 @@ As a worker whose situation changed (I started doing plumbing, or I no longer dr
 - Depends on US-0023 (trade picker), US-0024 (area picker) and US-0025 (profile screen).
 
 ## API contract
-<Filled by backend-dev in contract mode.>
+Endpoints (both under `/api`, signed in, no role policy; blocked callers get `403 user_blocked`, no/invalid token `401`):
+
+**GET /api/me** -> `200 MeResponse`; `404 profile_missing` when the caller has no profile yet. Only the caller's own profile.
+```
+MeResponse { id: uuid, phone: string, role: "client"|"worker"|"admin", name: string,
+             worker: MeWorkerResponse | null }          // null for clients (and admin)
+MeWorkerResponse { bio: string | null, approved: boolean,   // approved = approved_at set
+                   trades: [{ id: int, name: string }],     // same order as GET /api/trades
+                   areas:  [{ id: int, name: string, parentId: int, parentName: string }] }
+```
+`areas` are neighborhoods only, ordered by `parentName` then `name` (Serbian Latin); the app derives "All of <municipality>" by comparing with `GET /api/areas?parentId=`.
+
+**PUT /api/me** (create or update) body `SaveMeRequest { role?: string, name?: string, bio?: string, tradeIds?: int[], areaIds?: int[] }` -> `200 MeResponse` (the saved profile; same status for create, update and a repeated identical call). `phone`, `id`, `approved` in the body are ignored.
+- `role`: required when no profile exists ("client" or "worker"; admin/unknown/missing -> 400 `role`). With a profile it may be omitted or equal to the stored role; a different one -> 400 `role`.
+- `name`: trimmed, 2 to 60 characters, else 400 `name`.
+- `bio` (worker only): optional, max 500 characters, else 400 `bio`; a client sending `bio` -> 400 `bio`.
+- `tradeIds` (worker): at least one, all known trade ids, duplicates stored once, else 400 `tradeIds`. A client sending `tradeIds` -> 400 `tradeIds`.
+- `areaIds` (worker): at least one, all ids of neighborhoods (not municipality/city/unknown), duplicates stored once, else 400 `areaIds`. A client sending `areaIds` -> 400 `areaIds`.
+- Update of a worker: sent `tradeIds`/`areaIds` replace the stored sets completely (all or nothing); when omitted they stay unchanged (name/bio-only edit). Approval is cleared only if the stored trade set or area set actually differs after the save; name/bio changes never touch it. New workers start not approved.
+- Errors: `400 validation_failed` with `errors: { "<field>": [messages] }` (field names exactly `role`, `name`, `bio`, `tradeIds`, `areaIds`), `401`, `403 user_blocked`. Failed save changes nothing.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
-| AC6 | | |
+| AC1 | n/a for api (preselection is app-only; GET /me returns the stored sets) | pass: us-0027 `AC1 Nikola opens the screen with Appliance repair and Plumbing ticked...`, `AC1 direct URL and reload on /profile-work keep the preselection...` |
+| AC2 | pass: US_0022_to_0027_ProfileTests.Pending_worker_stays_pending_and_sets_are_replaced_completely; live Nikola/302 replace sets exactly | pass (mock and real): BUG-0048 fixed (the save now sends the stored name). us-0027 `AC2 + AC6 Nikola: add Electrical...` (mock) and `AC4 + AC6 real: an approved worker changes trades and coverage...` (real API, 3 full runs) pass |
+| AC3 | pass: US_0022_to_0027_ProfileTests.Worker_update_with_empty_or_invalid_sets_is_400, Failed_save_changes_nothing_not_even_the_name_or_the_other_set; US_0022_to_0027_QaAdversarialTests.Failed_saves_of_every_kind_leave_name_bio_sets_and_approval_untouched (name, bio, sets, approval unchanged) | pass: us-0027 `AC3 every trade unticked...`, `AC3 a server 400 naming tradeIds or areaIds...` |
+| AC4 | pass: US_0022_to_0027_ProfileTests.Reapproval_matrix_for_an_approved_worker (12 cases); US_0022_to_0027_QaAdversarialTests.Narrowing_coverage_to_a_subset_resets_approval_and_widening_from_a_subset_also_resets, Re_approval_reset_is_idempotent_and_a_second_identical_save_does_not_matter, Body_that_sets_approved_cannot_approve_a_pending_worker_or_keep_a_changed_one_approved, Two_devices_saving_different_coverage_at_once_end_with_exactly_one_of_them; live Nikola (reorder/dups/name/bio keep approval, one area removed resets) and Stefan (stays pending) | pass (app side: unchanged selection keeps Save disabled, no info line): us-0027 `AC4 + AC6 untick and re-tick the same trade...`, `AC6 a pending worker (Stefan) saves without the dialog...`; real end-to-end: `AC4 + AC6 real: ...` and `AC4 real: a pending worker who saves the unchanged selection...` pass (BUG-0048 fixed) |
+| AC5 | pass: US_0022_to_0027_ProfileTests.Client_sending_bio_trades_or_areas_is_400_naming_each_field; US_0022_to_0027_QaAdversarialTests.Client_sending_empty_bio_or_empty_arrays_is_still_400 | pass with defect: us-0027 `AC5 a client never sees Change trades and coverage...` (button hidden; low BUG-0054: /profile-work typed by a client shows a generic error), `AC5 a failed save (5xx, network)...` |
+| AC6 | n/a for api (confirm dialog is app-only; api resets approval whatever the app sends, see AC4) | pass with defect: us-0027 `AC2 + AC6 Nikola...` (dialog text, buttons, nothing sent before confirm), `AC4 + AC6 Cancel in the dialog keeps the picks...`, `AC6 double tap...`, `AC6 an approved worker who only narrows coverage...`; low: Escape does not close the dialog (BUG-0055) |
 
 ## Dev notes

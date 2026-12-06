@@ -23,12 +23,12 @@
 | US-0019 | Anyone can list the trades | E01 | done |
 | US-0020 | Anyone can browse areas level by level | E01 | done |
 | US-0021 | New user is taken to onboarding instead of an error | E03 | done |
-| US-0022 | New client creates a profile | E03 | draft |
-| US-0023 | New worker creates a profile with their trades | E03 | draft |
-| US-0024 | Worker picks the neighborhoods they cover | E03 | draft |
-| US-0025 | See my profile | E03 | draft |
-| US-0026 | Edit my name and bio | E03 | draft |
-| US-0027 | Worker changes trades and coverage | E03 | draft |
+| US-0022 | New client creates a profile | E03 | done |
+| US-0023 | New worker creates a profile with their trades | E03 | done |
+| US-0024 | Worker picks the neighborhoods they cover | E03 | done |
+| US-0025 | See my profile | E03 | done |
+| US-0026 | Edit my name and bio | E03 | done |
+| US-0027 | Worker changes trades and coverage | E03 | done |
 | BUG-0001 | Referral code uniqueness bypassed by tab/nbsp/newline padding (US-0012 AC4) | E01 | fixed |
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
 | BUG-0003 | AC2 rule misses IServiceProvider / plain DbContext in handlers (US-0016 AC2, low) | E01 | fixed |
@@ -73,3 +73,14 @@
 | BUG-0043 | US-0010 e2e tests flake after US-0021, blocked tests stay on "/" (US-0021 AC5, low) | E03 | fixed |
 | BUG-0044 | Unknown URL shows the Expo "Unmatched Route" page with a Sitemap link to every user (US-0021 AC2, low) | E03 | open |
 | BUG-0045 | US-0007 AC2 real-Supabase e2e test hits the per-number OTP rate limit on Ana's number (US-0007 AC2, low) | E01 | fixed |
+| BUG-0046 | A NUL character in name or bio makes PUT /api/me answer 500 instead of 400 (US-0022 AC3, medium) | E03 | fixed |
+| BUG-0047 | Name accepts zero-width characters and line breaks, so "a" + zero-width space passes the 2-character minimum (US-0022 AC3, low) | E03 | fixed |
+| BUG-0048 | The trades and coverage save sends no name and the API answers 400 name, so it always fails (US-0027 AC2, high) | E03 | fixed |
+| BUG-0049 | A server 400 naming name shows the generic error instead of an error on the name field in onboarding (US-0022 AC3, low) | E03 | open |
+| BUG-0050 | Checkbox state (checked, partly, expanded) is not exposed to assistive technology on web (US-0024 AC2, medium) | E03 | fixed |
+| BUG-0051 | Space does not toggle a focused checkbox on web, only Enter does (US-0023 AC2, medium) | E03 | fixed |
+| BUG-0052 | Enter in the name field does nothing on the worker edit profile form (US-0026 AC1, low) | E03 | open |
+| BUG-0053 | "Changes saved" is kept in the URL and shows again after a reload (US-0026 AC1, low) | E03 | open |
+| BUG-0054 | A client opening /profile-work sees "Something went wrong. Try again." with no way to retry (US-0027 AC5, low) | E03 | open |
+| BUG-0055 | Escape does not close the confirm dialog on web (US-0027 AC6, low) | E03 | open |
+| BUG-0056 | Profile.test "AC1 shows a loading state" races the profile fetch and fails on a fast CI run (US-0025 AC1, medium) | E03 | fixed |

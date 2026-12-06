@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Badge, Banner, Button, Card, ChoiceCard, ConfirmDialog, LoadingScreen, Screen, Stars, Text, TextField } from '.';
+import { Badge, Banner, Button, Card, Checkbox, ChoiceCard, ConfirmDialog, LoadingScreen, Screen, Stars, Text, TextField } from '.';
 
 describe('ChoiceCard', () => {
   it('is a labelled button showing its sub-text and handles press', async () => {
@@ -120,6 +120,12 @@ describe('ConfirmDialog', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
+  it('shows an optional message under the title', async () => {
+    await render(
+      <ConfirmDialog visible title="Send again?" message="An admin must approve." confirmLabel="Send" cancelLabel="Cancel" onConfirm={jest.fn()} onCancel={jest.fn()} />,
+    );
+    expect(screen.getByText('An admin must approve.')).toBeTruthy();
+  });
   it('renders nothing when not visible', async () => {
     await render(
       <ConfirmDialog visible={false} title="Sign out?" confirmLabel="Sign out" cancelLabel="Cancel" onConfirm={jest.fn()} onCancel={jest.fn()} />,
@@ -140,5 +146,16 @@ describe('Banner', () => {
     await render(<Banner message="Heads up" />);
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(screen.getByText('Heads up')).toBeTruthy();
+  });
+});
+
+describe('Checkbox', () => {
+  it.each([[true], [false], ['mixed' as const]])('exposes checked=%s to assistive tech and handles press', async (checked) => {
+    const onPress = jest.fn();
+    await render(<Checkbox label="Vračar" accessibilityLabel="All of Vračar" checked={checked} onPress={onPress} />);
+    const box = screen.getByRole('checkbox', { name: 'All of Vračar' });
+    expect(box.props.accessibilityState.checked).toBe(checked);
+    await fireEvent.press(box);
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

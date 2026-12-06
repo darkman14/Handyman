@@ -89,18 +89,8 @@ app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
 }).WithName("Health");
 
 var api = app.MapGroup("/api").RequireAuthorization().AddEndpointFilter<ValidationFilter>();
-api.MapGet("/me", (System.Security.Claims.ClaimsPrincipal user, HttpContext http) =>
-    {
-        var status = http.Items[CallerStatus.ItemKey] as CallerStatus;
-        if (status is not { ProfileExists: true })
-            return Results.Problem(ApiExceptionHandler.ProblemFor(StatusCodes.Status404NotFound, "profile_missing", "Not found",
-                "Your profile has not been created yet."));
-        return Results.Ok(new MeResponse(user.Id()));
-    }).WithName("GetMe")
-    .Produces<MeResponse>(StatusCodes.Status200OK)
-    .ProducesProblem(StatusCodes.Status401Unauthorized) // unauthorized
-    .ProducesProblem(StatusCodes.Status403Forbidden)  // user_blocked
-    .ProducesProblem(StatusCodes.Status404NotFound);  // profile_missing
+Handyman.Api.Features.Me.GetMe.Map(api);
+Handyman.Api.Features.Me.SaveMe.Map(api);
 Handyman.Api.Features.Trades.ListTrades.Map(api);
 Handyman.Api.Features.Areas.ListAreas.Map(api);
 
