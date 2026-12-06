@@ -83,3 +83,4 @@
 | BUG-0053 | "Changes saved" is kept in the URL and shows again after a reload (US-0026 AC1, low) | E03 | open |
 | BUG-0054 | A client opening /profile-work sees "Something went wrong. Try again." with no way to retry (US-0027 AC5, low) | E03 | open |
 | BUG-0055 | Escape does not close the confirm dialog on web (US-0027 AC6, low) | E03 | open |
+| BUG-0056 | Profile.test "AC1 shows a loading state" races the profile fetch and fails on a fast CI run (US-0025 AC1, medium) | E03 | fixed |

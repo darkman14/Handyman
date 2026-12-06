@@ -58,9 +58,11 @@ let server: Me;
 let putBodies: Record<string, unknown>[] = [];
 let meStatus = 200;
 let putAnswer: (() => Response) | null = null;
+let meGate: Promise<void> | null = null;
 
 fetchMock.mockImplementation(async (req: Request) => {
   const url = new URL(req.url);
+  if (url.pathname === '/api/me' && req.method === 'GET') await meGate;
   if (url.pathname === '/api/me' && req.method === 'GET') return meStatus === 200 ? json(200, server) : json(meStatus, {});
   if (url.pathname === '/api/me' && req.method === 'PUT') {
     const body = (await req.clone().json()) as { name?: string; bio?: string; tradeIds?: number[]; areaIds?: number[] };
@@ -108,6 +110,7 @@ beforeEach(() => {
   putBodies = [];
   meStatus = 200;
   putAnswer = null;
+  meGate = null;
   mockParams = {};
   server = client();
   global.fetch = fetchMock as never;
@@ -116,8 +119,11 @@ beforeEach(() => {
 
 describe('US-0025 see my profile', () => {
   it('AC1 shows a loading state, then a client name, formatted phone and Client', async () => {
+    let release!: () => void;
+    meGate = new Promise<void>((r) => { release = r; });
     await renderScreen(<ProfileScreen />);
     expect(screen.getByText('Loading your profile')).toBeTruthy();
+    release();
     expect(await screen.findByText('Ana Marković')).toBeTruthy();
     expect(screen.getByText('+381 60 000 0201')).toBeTruthy();
     expect(screen.getByText('Client')).toBeTruthy();
@@ -281,8 +287,11 @@ describe('US-0026 edit name and bio', () => {
 
   it('shows a loading state and an error with Try again while the profile loads', async () => {
     meStatus = 500;
+    let release!: () => void;
+    meGate = new Promise<void>((r) => { release = r; });
     await renderScreen(<EditProfileScreen />);
     expect(screen.getByText('Loading your profile')).toBeTruthy();
+    release();
     expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
