@@ -14,7 +14,7 @@ function Probe() {
 }
 const renderProbe = () =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}>
       <AuthProvider><Probe /></AuthProvider>
     </QueryClientProvider>,
   );

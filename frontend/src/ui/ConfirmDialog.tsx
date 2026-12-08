@@ -1,4 +1,5 @@
 import { Modal, View } from 'react-native';
+import { useEscapeKey } from '@/lib/useEscapeKey';
 import { Button } from './Button';
 import { Text } from './Text';
 import { useTheme } from './useTheme';
@@ -16,6 +17,7 @@ type Props = {
 // Works the same on iOS, Android and web (Alert.alert does nothing on web).
 export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLabel, onConfirm, onCancel }: Props) {
   const { colors, spacing, radius, layout } = useTheme();
+  useEscapeKey(visible, onCancel);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View

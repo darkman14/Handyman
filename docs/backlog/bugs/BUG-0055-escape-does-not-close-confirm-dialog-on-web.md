@@ -4,7 +4,7 @@ title: Escape does not close the confirm dialog on web
 story: US-0027
 criterion: AC6
 severity: low
-status: open
+status: fixed
 found-by: qa-app
 ---
 
@@ -20,6 +20,7 @@ The dialog stays open; only the Cancel button closes it. `ConfirmDialog` passes 
 
 ## Evidence
 - Failing test (expected failure): `us-0027-worker-changes-trades-and-coverage.spec.ts` > `AC6 the dialog closes with Escape`
+- Verified 2026-12-08: Escape closes the confirm dialog and the Sign out dialog (`us-0027` AC6 tests pass).
 
 ## Suggested fix (optional)
 In `src/ui/ConfirmDialog.tsx` add a web key handler for Escape (a `ConfirmDialog.web.tsx`, or a `keydown` listener while visible).

@@ -60,8 +60,8 @@ function EditForm({ me }: { me: Me }) {
               onBlur={field.onBlur}
               autoComplete="name"
               textContentType="name"
-              returnKeyType={worker ? 'next' : 'go'}
-              onSubmitEditing={worker ? undefined : () => void onSave()}
+              returnKeyType="go"
+              onSubmitEditing={() => void onSave()}
               editable={!save.isPending}
               error={fieldState.error?.message}
             />

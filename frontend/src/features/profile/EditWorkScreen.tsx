@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AreaPicker } from '@/features/areas/AreaPicker';
 import { useMe, type Me } from '@/features/me/useMe';
 import { TradePicker } from '@/features/trades/TradePicker';
@@ -101,7 +101,11 @@ function WorkForm({ worker, name }: { worker: Worker; name: string }) {
 export function EditWorkScreen() {
   const router = useRouter();
   const me = useMe();
-  if (me.isPending) return <LoadingScreen label={en.profile.loading} />;
+  const notWorker = !!me.data && !(me.data.role === 'worker' && me.data.worker);
+  useEffect(() => {
+    if (notWorker) router.replace(PROFILE);
+  }, [notWorker, router]);
+  if (me.isPending || notWorker) return <LoadingScreen label={en.profile.loading} />;
   const worker = me.data?.role === 'worker' ? me.data.worker : null;
   if (me.isError || !worker) {
     return (

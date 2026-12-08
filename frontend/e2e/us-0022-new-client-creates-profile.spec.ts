@@ -169,7 +169,6 @@ test.describe('US-0022 new client creates a profile', () => {
 
   test('AC3 a server 400 on name (name the app accepts but the API rejects, e.g. no letters) is shown on the name field', async ({ page }) => {
     dirty = true;
-    test.fail(true, 'BUG-0049: a server 400 validation_failed on name shows the generic error instead of "Enter your name" on the field');
     await onClientStep(page);
     await nameField(page).fill('12345'); // two or more characters, passes the app check; the API wants a letter
     await createButton(page).click();

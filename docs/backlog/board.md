@@ -68,19 +68,19 @@
 | BUG-0037 | ReadDbContext writes via COMMIT inside a SELECT command or a new transaction after a set_config bypass (US-0016 AC4, medium) | E01 | accepted-risk |
 | BUG-0039 | JwksCache can download twice when concurrent callers race (US-0019 AC5, low) | E01 | fixed |
 | BUG-0040 | Seed-lock test counts other databases' advisory locks and flakes in parallel runs (US-0004 AC2, low) | E02 | fixed |
-| BUG-0041 | Jest prints "worker failed to exit gracefully" on every full run (US-0010, low) | E02 | open |
+| BUG-0041 | Jest prints "worker failed to exit gracefully" on every full run (US-0010, low) | E02 | fixed |
 | BUG-0042 | GET /api/me is called twice right after sign-in; four US-0010 e2e tests (5xx, network error) fail (US-0021 AC1, medium) | E03 | fixed |
 | BUG-0043 | US-0010 e2e tests flake after US-0021, blocked tests stay on "/" (US-0021 AC5, low) | E03 | fixed |
-| BUG-0044 | Unknown URL shows the Expo "Unmatched Route" page with a Sitemap link to every user (US-0021 AC2, low) | E03 | open |
+| BUG-0044 | Unknown URL shows the Expo "Unmatched Route" page with a Sitemap link to every user (US-0021 AC2, low) | E03 | fixed |
 | BUG-0045 | US-0007 AC2 real-Supabase e2e test hits the per-number OTP rate limit on Ana's number (US-0007 AC2, low) | E01 | fixed |
 | BUG-0046 | A NUL character in name or bio makes PUT /api/me answer 500 instead of 400 (US-0022 AC3, medium) | E03 | fixed |
 | BUG-0047 | Name accepts zero-width characters and line breaks, so "a" + zero-width space passes the 2-character minimum (US-0022 AC3, low) | E03 | fixed |
 | BUG-0048 | The trades and coverage save sends no name and the API answers 400 name, so it always fails (US-0027 AC2, high) | E03 | fixed |
-| BUG-0049 | A server 400 naming name shows the generic error instead of an error on the name field in onboarding (US-0022 AC3, low) | E03 | open |
+| BUG-0049 | A server 400 naming name shows the generic error instead of an error on the name field in onboarding (US-0022 AC3, low) | E03 | fixed |
 | BUG-0050 | Checkbox state (checked, partly, expanded) is not exposed to assistive technology on web (US-0024 AC2, medium) | E03 | fixed |
 | BUG-0051 | Space does not toggle a focused checkbox on web, only Enter does (US-0023 AC2, medium) | E03 | fixed |
-| BUG-0052 | Enter in the name field does nothing on the worker edit profile form (US-0026 AC1, low) | E03 | open |
-| BUG-0053 | "Changes saved" is kept in the URL and shows again after a reload (US-0026 AC1, low) | E03 | open |
-| BUG-0054 | A client opening /profile-work sees "Something went wrong. Try again." with no way to retry (US-0027 AC5, low) | E03 | open |
-| BUG-0055 | Escape does not close the confirm dialog on web (US-0027 AC6, low) | E03 | open |
+| BUG-0052 | Enter in the name field does nothing on the worker edit profile form (US-0026 AC1, low) | E03 | fixed |
+| BUG-0053 | "Changes saved" is kept in the URL and shows again after a reload (US-0026 AC1, low) | E03 | fixed |
+| BUG-0054 | A client opening /profile-work sees "Something went wrong. Try again." with no way to retry (US-0027 AC5, low) | E03 | fixed |
+| BUG-0055 | Escape does not close the confirm dialog on web (US-0027 AC6, low) | E03 | fixed |
 | BUG-0056 | Profile.test "AC1 shows a loading state" races the profile fetch and fails on a fast CI run (US-0025 AC1, medium) | E03 | fixed |

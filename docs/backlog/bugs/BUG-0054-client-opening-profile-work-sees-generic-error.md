@@ -4,7 +4,7 @@ title: A client opening /profile-work sees "Something went wrong. Try again." wi
 story: US-0027
 criterion: AC5
 severity: low
-status: open
+status: fixed
 found-by: qa-app
 ---
 
@@ -19,6 +19,7 @@ The screen says "Something went wrong. Try again." with only a Cancel button; th
 
 ## Evidence
 - Failing test (expected failure): `us-0027-worker-changes-trades-and-coverage.spec.ts` > `AC5 a client never sees "Change trades and coverage"; opening /profile-work directly ...`
+- Verified 2026-12-08: the test now expects a redirect to `/profile` and passes.
 
 ## Suggested fix (optional)
 In `EditWorkScreen`, when the profile has loaded but the role is not worker, `router.replace(PROFILE)`.

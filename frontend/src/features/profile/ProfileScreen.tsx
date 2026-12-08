@@ -1,4 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SignOutControl } from '@/features/auth/SignOutControl';
 import { formatPhone } from '@/features/auth/phone';
@@ -71,6 +72,13 @@ export function ProfileScreen() {
   const router = useRouter();
   const { saved } = useLocalSearchParams<{ saved?: string }>();
   const me = useMe();
+  // One-shot: remember the confirmation, then drop the param so a reload or a shared link does not repeat it.
+  const [showSaved, setShowSaved] = useState(false);
+  useEffect(() => {
+    if (saved !== '1') return;
+    setShowSaved(true);
+    router.setParams({ saved: undefined } as never);
+  }, [saved, router]);
 
   if (me.isPending) return <LoadingScreen label={en.profile.loading} />;
 
@@ -78,7 +86,7 @@ export function ProfileScreen() {
     <Screen>
       <Card>
         <Text variant="title" role="header">{en.profile.title}</Text>
-        {saved === '1' && me.data ? <Banner message={en.profile.saved} /> : null}
+        {showSaved && me.data ? <Banner message={en.profile.saved} /> : null}
         {me.isError || !me.data ? (
           <>
             <Text role="alert">{en.profile.error}</Text>

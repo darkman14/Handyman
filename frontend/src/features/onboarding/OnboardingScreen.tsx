@@ -4,6 +4,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { SignOutControl } from '@/features/auth/SignOutControl';
 import { AreaPicker } from '@/features/areas/AreaPicker';
+import { serverFieldErrors } from '@/features/profile/profileUtils';
 import { usePutMe } from '@/features/profile/usePutMe';
 import { TradePicker } from '@/features/trades/TradePicker';
 import { en } from '@/i18n/en';
@@ -17,6 +18,7 @@ const schema = z.object({
   bio: z.string().max(en.onboarding.bioMax),
 });
 type Values = z.infer<typeof schema>;
+const FIELDS = ['name', 'bio'] as const;
 
 /** Onboarding: role choice, then name (client) or name, trades and coverage (worker). Nothing is saved until the last step. */
 export function OnboardingScreen() {
@@ -28,7 +30,7 @@ export function OnboardingScreen() {
   const [tradesError, setTradesError] = useState(false);
   const [areasError, setAreasError] = useState(false);
   const submitting = useRef(false);
-  const { control, handleSubmit, watch } = useForm<Values>({
+  const { control, handleSubmit, watch, setError } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { name: '', bio: '' },
   });
@@ -41,7 +43,15 @@ export function OnboardingScreen() {
     const body = worker
       ? { role, name, ...(values.bio.trim() ? { bio: values.bio.trim() } : {}), tradeIds, areaIds }
       : { role, name };
-    save.mutate(body, { onSettled: () => (submitting.current = false) });
+    save.mutate(body, {
+      onError: (error) => {
+        const bad = serverFieldErrors(error, FIELDS);
+        if (bad.includes('name')) setError('name', { message: en.onboarding.nameError });
+        if (bad.includes('bio')) setError('bio', { message: en.profile.bioError });
+        if (bad.length) setStep('about');
+      },
+      onSettled: () => (submitting.current = false),
+    });
   };
 
   const choose = (r: Role) => {
@@ -66,7 +76,7 @@ export function OnboardingScreen() {
     submit(values, true);
   });
 
-  const saveError = save.isError ? <Text tone="danger" role="alert">{en.onboarding.saveError}</Text> : null;
+  const saveError = save.isError && serverFieldErrors(save.error, FIELDS).length === 0 ? <Text tone="danger" role="alert">{en.onboarding.saveError}</Text> : null;
 
   return (
     <Screen>
@@ -106,7 +116,7 @@ export function OnboardingScreen() {
             <Controller
               control={control}
               name="bio"
-              render={({ field }) => (
+              render={({ field, fieldState }) => (
                 <>
                   <TextField
                     label={en.onboarding.bioLabel}
@@ -115,6 +125,7 @@ export function OnboardingScreen() {
                     onBlur={field.onBlur}
                     multiline
                     maxLength={en.onboarding.bioMax}
+                    error={fieldState.error?.message}
                   />
                   <Text muted>{en.onboarding.bioCounter.replace('{count}', String(bio.length)).replace('{max}', String(en.onboarding.bioMax))}</Text>
                 </>

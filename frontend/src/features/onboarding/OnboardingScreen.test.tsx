@@ -55,7 +55,7 @@ const route = ({ put, trades, areas }: Handlers = {}) =>
 
 const renderScreen = () =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity }, mutations: { gcTime: Infinity } } })}>
       <AuthProvider><OnboardingScreen /></AuthProvider>
     </QueryClientProvider>,
   );
@@ -167,9 +167,40 @@ describe('US-0022 client step', () => {
   });
 });
 
+describe('BUG-0049 server 400 on name', () => {
+  it('a client sees "Enter your name" on the name field, not the generic error, and stays on the step', async () => {
+    route({ put: () => json(400, { code: 'validation_failed', errors: { name: ['Name must include a letter.'] } }) });
+    await renderScreen();
+    await press('I need something fixed');
+    await type('Your name', '12345');
+    await press('Create profile');
+    expect(await screen.findByText('Enter your name')).toBeTruthy();
+    expect(screen.getByLabelText('Your name').props['aria-invalid']).toBe(true);
+    expect(screen.queryByText('Something went wrong. Try again.')).toBeNull();
+    expect(screen.getByText('About you')).toBeTruthy();
+  });
+
+  it('a worker is sent back to the About you step with the error on the name field', async () => {
+    route({ put: () => json(400, { code: 'validation_failed', errors: { name: ['Name must include a letter.'] } }) });
+    await renderScreen();
+    await press('I fix things');
+    await type('Your name', '😀😀');
+    await press('Next');
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Electrical' }));
+    await press('Next');
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'All of Vračar' }));
+    await waitFor(() => expect(screen.getByText('6 neighborhoods selected')).toBeTruthy());
+    await press('Create profile');
+    expect(await screen.findByText('About you')).toBeTruthy();
+    expect(screen.getByText('Enter your name')).toBeTruthy();
+    expect(screen.queryByText('Something went wrong. Try again.')).toBeNull();
+    expect(screen.getByLabelText('Your name').props.value).toBe('😀😀');
+  });
+});
+
 describe('after saving, the gate stops sending the user to onboarding', () => {
   it('a cached profile_missing does not trap the user: the answer replaces it and the user goes home', async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+    const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity }, mutations: { gcTime: Infinity } } });
     await render(
       <QueryClientProvider client={client}>
         <AuthProvider><AuthGate><OnboardingScreen /></AuthGate></AuthProvider>

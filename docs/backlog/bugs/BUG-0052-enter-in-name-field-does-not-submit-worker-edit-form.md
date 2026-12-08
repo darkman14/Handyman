@@ -4,7 +4,7 @@ title: Enter in the name field does nothing on the worker edit profile form
 story: US-0026
 criterion: AC1
 severity: low
-status: open
+status: fixed
 found-by: qa-app
 ---
 
@@ -20,6 +20,7 @@ Nothing happens for a worker (the name field has `returnKeyType=next` and no sub
 
 ## Evidence
 - Failing test (expected failure): `us-0026-edit-name-and-bio.spec.ts` > `UI a worker pressing Enter in the name field saves`
+- Verified 2026-12-08: the test is now a normal passing test (test.fail removed).
 
 ## Suggested fix (optional)
 In `EditProfileScreen` set `onSubmitEditing={() => void onSave()}` for workers too (Enter in the multi-line bio stays a line break).
