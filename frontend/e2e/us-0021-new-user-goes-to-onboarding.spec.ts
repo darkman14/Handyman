@@ -1,4 +1,5 @@
 import { expect as baseExpect, test, type Page } from '@playwright/test';
+import { deleteProfile } from './e03-helpers';
 
 const expect = baseExpect.configure({ timeout: 20_000 });
 test.setTimeout(90_000);
@@ -390,5 +391,40 @@ test.describe('US-0021 new user is taken to onboarding instead of an error', () 
     await expect(page.getByText(BLOCKED, { exact: true })).toBeVisible();
     await expect(question(page)).toHaveCount(0);
     await expect(page.getByRole('button')).toHaveCount(1);
+  });
+
+  // BUG-0044: unknown URLs go through the auth gate instead of the Expo "Unmatched Route" page.
+  const unmatched = (page: Page) => page.getByText(/Unmatched Route|Page could not be found|Sitemap/);
+
+  test('AC2 unknown URL /jobs/123 signed out goes to sign-in, no framework page', async ({ page }) => {
+    await page.goto('/jobs/123');
+    await expect(signInHeading(page)).toBeVisible();
+    await expect(unmatched(page)).toHaveCount(0);
+  });
+
+  test('AC2 unknown URL /jobs/123 signed in as a client goes to /home', async ({ page }) => {
+    await signIn(page, ANA, /\/home$/);
+    await page.goto('/jobs/123');
+    await expect(page).toHaveURL(/\/home$/);
+    await expect(unmatched(page)).toHaveCount(0);
+  });
+
+  test('AC2 unknown URL /jobs/123 for a number without a profile goes to onboarding', async ({ page }) => {
+    try {
+      await signIn(page, N_MAIN, /\/onboarding$/);
+      await page.goto('/jobs/123');
+      await expect(question(page)).toBeVisible();
+      await expect(page).toHaveURL(/\/onboarding$/);
+      await expect(unmatched(page)).toHaveCount(0);
+    } finally {
+      deleteProfile(N_MAIN);
+    }
+  });
+
+  test('the Expo sitemap page /_sitemap is not served by the export', async ({ page }) => {
+    await page.goto('/_sitemap');
+    await expect(unmatched(page)).toHaveCount(0);
+    await expect(page.getByText('Sitemap', { exact: true })).toHaveCount(0);
+    await expect(signInHeading(page)).toBeVisible();
   });
 });

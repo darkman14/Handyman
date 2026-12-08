@@ -276,7 +276,6 @@ test.describe('US-0026 edit name and bio', () => {
   });
 
   test('UI a worker pressing Enter in the name field saves (as the story says Enter submits on web)', async ({ page }) => {
-    test.fail(true, 'BUG-0052: Enter in the name field does nothing on the worker edit form');
     const { bodies } = await mockedSave(page, MARKO);
     await openEdit(page);
     await nameField(page).fill('Marko Novi');
@@ -298,12 +297,12 @@ test.describe('US-0026 edit name and bio', () => {
   });
 
   test('UI "Changes saved" does not come back when the profile page is reloaded', async ({ page }) => {
-    test.fail(true, 'BUG-0053: "Changes saved" is kept in the URL (?saved=1), so it shows again after a reload or a shared link');
     await mockedSave(page, ANA);
     await openEdit(page);
     await nameField(page).fill('Ana Nova');
     await save(page).click();
     await expect(saved(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/profile$/); // the one-shot flag leaves the address
     await page.reload();
     await expect(page.getByRole('button', { name: 'Edit profile' })).toBeVisible();
     await expect(saved(page)).toHaveCount(0);

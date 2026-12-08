@@ -210,7 +210,6 @@ test.describe('US-0027 worker changes trades and coverage', () => {
   });
 
   test('AC6 the dialog closes with Escape', async ({ page }) => {
-    test.fail(true, 'BUG-0055: Escape does not close the confirm dialog on web');
     await mocked(page, NIKOLA);
     await openWork(page);
     await trade(page, 'Painting').click();
@@ -218,6 +217,18 @@ test.describe('US-0027 worker changes trades and coverage', () => {
     await expect(dialog(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog(page)).toHaveCount(0, { timeout: 3000 });
+  });
+
+  test('AC6 the Sign out dialog closes with Escape and keeps the session', async ({ page }) => {
+    await mocked(page, NIKOLA);
+    await openWork(page);
+    await page.goto('/profile');
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    const so = page.getByRole('alertdialog', { name: 'Sign out?' });
+    await expect(so).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(so).toHaveCount(0, { timeout: 3000 });
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   });
 
   test('AC6 double tap on Save changes opens one dialog; double tap on "Save and send" sends once', async ({ page }) => {
@@ -278,11 +289,10 @@ test.describe('US-0027 worker changes trades and coverage', () => {
     await page.getByRole('button', { name: 'Profile', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Edit profile' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Change trades and coverage' })).toHaveCount(0);
-    test.fail(true, 'BUG-0054: a client opening /profile-work sees "Something went wrong. Try again." with no way to retry');
     await page.goto('/profile-work');
-    await expect(page.getByRole('button', { name: 'Cancel', exact: true }).or(page.getByRole('button', { name: 'Edit profile' }))).toBeVisible();
+    await expect(page).toHaveURL(/\/profile$/);
+    await expect(page.getByRole('button', { name: 'Edit profile' })).toBeVisible();
     await expect(page.getByRole('checkbox')).toHaveCount(0);
-    // Expected: the client is sent back to the profile (or sees a clear "not available" message), not a generic error.
     await expect(text(page, ERROR)).toHaveCount(0);
   });
 

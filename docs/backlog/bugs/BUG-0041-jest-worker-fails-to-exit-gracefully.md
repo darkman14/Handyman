@@ -4,7 +4,7 @@ title: Jest prints "A worker process has failed to exit gracefully" on every ful
 story: US-0010
 criterion: -
 severity: low
-status: open
+status: fixed
 found-by: tech lead (frontend run during US-0021)
 ---
 

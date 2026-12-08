@@ -4,7 +4,7 @@ title: A server 400 naming name shows the generic error instead of an error on t
 story: US-0022
 criterion: AC3
 severity: low
-status: open
+status: fixed
 found-by: qa-app
 ---
 
@@ -21,6 +21,7 @@ The screen shows "Something went wrong. Try again." near the button and nothing 
 ## Evidence
 - Failing test (expected failure): `us-0022-new-client-creates-profile.spec.ts` > `AC3 a server 400 on name ... is shown on the name field`
 - Also seen for a worker with name `😀😀` through the coverage step: generic error on the areas step.
+- Verified 2026-12-08: the test is now a normal passing test (test.fail removed).
 
 ## Suggested fix (optional)
 In `OnboardingScreen`, on a save error read the `errors` keys (`serverFieldErrors` exists in `profile/profileUtils.ts`): `name` -> `setError('name', ...)` and, for workers, `setStep('about')`; `bio` the same.

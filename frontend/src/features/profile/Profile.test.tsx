@@ -8,9 +8,10 @@ import { ProfileScreen } from './ProfileScreen';
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
+const mockSetParams = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace, push: mockPush }),
+  useRouter: () => ({ replace: mockReplace, push: mockPush, setParams: mockSetParams }),
   useLocalSearchParams: () => mockParams,
 }));
 
@@ -106,7 +107,7 @@ const saved = { pathname: '/profile', params: { saved: '1' } };
 
 beforeEach(() => {
   jest.clearAllMocks();
-  queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
+  queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity }, mutations: { gcTime: Infinity } } });
   putBodies = [];
   meStatus = 200;
   putAnswer = null;
@@ -206,6 +207,21 @@ describe('US-0025 see my profile', () => {
     await renderScreen(<ProfileScreen />);
     expect(await screen.findByText('Changes saved')).toBeTruthy();
   });
+
+  it('BUG-0053 clears the saved param after showing the confirmation so a reload does not repeat it', async () => {
+    mockParams = { saved: '1' };
+    const view = await renderScreen(<ProfileScreen />);
+    expect(await screen.findByText('Changes saved')).toBeTruthy();
+    expect(mockSetParams).toHaveBeenCalledWith({ saved: undefined });
+    // The URL no longer carries the param: a fresh mount (reload) shows no banner.
+    mockParams = {};
+    await view.unmount();
+    mockSetParams.mockClear();
+    await renderScreen(<ProfileScreen />);
+    expect(await screen.findByText('Ana Marković')).toBeTruthy();
+    expect(screen.queryByText('Changes saved')).toBeNull();
+    expect(mockSetParams).not.toHaveBeenCalled();
+  });
 });
 
 describe('US-0026 edit name and bio', () => {
@@ -275,6 +291,14 @@ describe('US-0026 edit name and bio', () => {
     expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
     expect(screen.getByDisplayValue('Ana Nova')).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('BUG-0052 Enter in the name field saves a worker edit', async () => {
+    server = worker();
+    await renderScreen(<EditProfileScreen />);
+    await type('Your name', 'Marko J.');
+    await fireEvent(screen.getByLabelText('Your name'), 'submitEditing');
+    await waitFor(() => expect(putBodies).toEqual([{ name: 'Marko J.', bio: 'Electrician for 15 years' }]));
   });
 
   it('AC5 Cancel leaves without saving', async () => {
@@ -434,8 +458,8 @@ describe('US-0027 worker changes trades and coverage', () => {
 
   it('AC5 a client who opens the screen directly gets no pickers, only a way back', async () => {
     await renderScreen(<EditWorkScreen />);
-    expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/profile'));
     expect(screen.queryByText('Plumbing')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+    expect(screen.queryByText('Something went wrong. Try again.')).toBeNull();
   });
 });

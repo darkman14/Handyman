@@ -209,7 +209,7 @@ describe('AuthGate', () => {
       return <Text>reader</Text>;
     }
     const view = await render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: 60_000 } } })}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })}>
         <AuthProvider><AuthGate><Late /></AuthGate></AuthProvider>
       </QueryClientProvider>,
     );

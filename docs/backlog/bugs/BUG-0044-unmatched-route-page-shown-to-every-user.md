@@ -4,7 +4,7 @@ title: Unknown URL such as /jobs/123 shows the Expo "Unmatched Route" page with 
 story: US-0021
 criterion: AC2
 severity: low
-status: open
+status: fixed
 found-by: qa-app
 ---
 
@@ -19,6 +19,7 @@ The auth gate treats it like any protected path: signed out goes to sign-in, no-
 
 ## Evidence
 - Failing test: none (removed from the spec after exploration).
+- Verified 2026-12-08 (clean export): `us-0021` tests 'AC2 unknown URL /jobs/123' signed out / client / no-profile and '/_sitemap is not served' pass.
 
 ## Suggested fix (optional)
 Add `app/+not-found.tsx` that redirects to `/home` (the gate then routes by session and profile), and check that `/_sitemap` is not exposed in the production export.
