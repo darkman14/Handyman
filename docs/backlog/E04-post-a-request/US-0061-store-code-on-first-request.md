@@ -22,12 +22,12 @@ As a partner store, I want the client's first request to remember which store's 
 - Seeded store: Home Center Vračar, code `VRACAR01` (workflow.md section 7, Seeded development data).
 
 ## UI notes
-- None in E04: the app has no store code field. The app starts sending the code it kept from `/r/{code}` or `?ref=` in E09 (proposed, Q3). The new-request form (US-0058) is unchanged.
+- None in E04: the app has no store code field. The app starts sending the code it kept from `/r/{code}` or `?ref=` in E09 (decision Q3). The new-request form (US-0058) is unchanged.
 
 ## Out of scope
 - `GET /r/{code}`, deep links, `?ref=` on web, keeping the code in the app until the first job (E09).
 - Showing the store to the client or the worker; store reports (E10 or later).
-- A manual "Store code" field on the form (see Q3).
+- A manual "Store code" field on the form (decision Q3).
 
 ## Test notes
 - Seeded users: Mila Pavlović +381600000205 (no jobs, "referred by VRACAR01" only as a manual E09 reminder, nothing is stored on her profile); Ana Marković +381600000201 (already has a job: never linked). Tests that use Mila's first-job state must run on a fresh database or a fresh no-profile number (+381600000301 to 303, after creating a client profile), because once Mila posts she is no longer a first-time client.
@@ -35,7 +35,10 @@ As a partner store, I want the client's first request to remember which store's 
 - Edge cases: "VRACAR01", "vracar01", " VRACAR01 " link; "VRACAR0", "VRACAR011", a code with a tab or non-breaking space inside (as BUG-0001) don't link; very long code (ignored or `400`, never `500`); two first posts in parallel by the same client: at most one of them gets the store.
 
 ## Open questions
-- Q3: How far does store code go in E04? Recommendation: E04 builds only the API rule. `POST /api/jobs` accepts an optional store code and links it on the client's first job only; unknown codes are silently ignored. There is no manual field in the form, and E09 makes the app send the code it kept from the flyer link.
+- none
+
+## Decisions
+- 2026-12-12 (Q3): E04 builds only the API rule. `POST /api/jobs` takes an optional store code and links it on the client's first job only; unknown codes are silently ignored; no manual field; E09 makes the app send the code it kept from the flyer link.
 
 ## Dependencies
 - Depends on US-0058 (`POST /api/jobs`). Uses the seeded store (US-0018).

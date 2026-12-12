@@ -7,44 +7,52 @@ status: draft
 ---
 
 ## Story
-As a client waiting for someone to fix my dishwasher, I want to see all the requests I posted and where each one stands, so that I know whether workers have answered without having to remember what I sent.
+As a client waiting for someone to fix my dishwasher, I want to see all the requests I posted, where each one stands and how many workers have answered, so that I don't have to remember what I sent or chase anyone.
 
 ## Acceptance criteria
-- **AC1** Given I am Ana (client, one Open dishwasher job with 2 bids), when I open the app, then my home shows a "Post request" button and My requests. My requests lists "#n Dishwasher does not drain", trade Appliance repair, neighborhood Čubura, status "Open", "2 bids" and the date posted, all from `GET /api/jobs/mine`.
-- **AC2** Given a client with several requests in different statuses, when `GET /api/jobs/mine` is called, then it returns only the caller's own jobs (never another client's), newest first, each with number, title, trade, neighborhood, status, bid count, created time (UTC) and every address field (street, house number, entrance, floor, apartment, note).
-- **AC3** Given I am Petar (client, no jobs), when I open the app, then My requests shows the empty state "You haven't posted any requests yet." with "Post request", and `GET /api/jobs/mine` answers `200` with an empty list.
-- **AC4** Given `GET /api/jobs/mine` is slow or fails, when My requests loads, then I see a loading state, and on failure "Something went wrong. Try again." with "Try again". Pulling down (native) or "Refresh" (web) loads the list again.
-- **AC5** Given I am Ivana (client, one Done job), when I open My requests, then it shows the job with status "Finished". Each status has its own label: Open "Open", Assigned "Worker hired", Done "Finished", Closed "Closed", Cancelled "Cancelled", and the status is not shown by colour alone.
+- **AC1** Given I am Ana (client, one Open dishwasher job with 2 active bids), when I open the app, then my home shows a "Post request" button and My requests. The list has "#n Dishwasher does not drain", Appliance repair, Čubura, status "Open", "2 bids" and the date posted, all from `GET /api/jobs/mine`. Status labels: Open "Open", Assigned "Worker hired", Done "Finished" (Ivana's job), Closed "Closed", Cancelled "Cancelled", never by colour alone.
+- **AC2** Given a client with requests, when `GET /api/jobs/mine` is called without a cursor, then it answers `200` with the first page: at most 20 of the caller's own jobs (never another client's), newest first (created time descending, then id), and a `nextCursor`. Each job has number, title, description, trade, neighborhood, status, created time (UTC), every address field and its bids (bid content: US-0062).
+- **AC3** Given a client with 25 requests, when I scroll to the end of My requests and tap "Load more", then the remaining 5 appear below the first 20, in order, with no duplicates or gaps. That holds even if a new request was posted in between. On the last page `nextCursor` is null and "Load more" is gone.
+- **AC4** Given I am a client with no requests (Petar on a fresh seed), when I open the app, then My requests shows "You haven't posted any requests yet." with "Post request", and `GET /api/jobs/mine` answers `200` with an empty `items` list and `nextCursor` null.
+- **AC5** Given a cursor that is not one the API issued (random text, a cut-off value, a value from a different format), when `GET /api/jobs/mine?cursor=…` is called, then the answer is `400 validation_failed` naming `cursor`. Unknown query parameters are ignored.
+- **AC6** Given the list call is slow or fails, when My requests loads, then I see a loading state, and on failure "Something went wrong. Try again." with "Try again". When "Load more" fails, the rows already loaded stay and "Try again" appears at the end. Pulling down (native) or "Refresh" (web) reloads from the first page.
 
 ## Business rules
-- `GET /jobs/mine` returns the client's own jobs (workflow.md section 4).
+- `GET /jobs/mine` returns the client's own jobs with their bids (workflow.md section 4; decision Q6).
+- Paging (decision Q8; workflow.md section 4 has no paging convention yet). The cursor is opaque, page size is fixed at 20, and the order is newest first, stable by created time descending then id. The response is `{ items: [...], nextCursor: string | null }`. The only query parameter is `cursor`.
 - The client always sees all address fields of their own job (workflow.md section 2, Address visibility).
+- Bid count on the list = active + accepted bids (the bids the client can still act on or has hired). Withdrawn bids: see Open questions (Q9).
 - Job lifecycle statuses (workflow.md section 2); job number shown "#n" (E01 decision 2026-11-10).
-- Only clients with a profile: who else gets what answer is covered in US-0059.
+- Who may call the endpoint (profile, role, block, token) is US-0059.
 
 ## UI notes
-- Client home = greeting ("Hi {name}", E03) + primary button "Post request" + section "My requests" + "Profile" + "Sign out". The "Post request" button opens the form from US-0058; until US-0058 is delivered it may be hidden.
-- Worker and admin homes don't change in this story (no "Post request", no My requests).
-- List row (a `src/ui` card): "#12 Dishwasher does not drain", second line "Appliance repair · Čubura", status badge, "2 bids" / "1 bid" / "No bids yet", posted date in the device locale ("8 Dec 2026"). Tapping a row opens the request page (US-0062); until then rows are not tappable.
-- States: loading, empty ("You haven't posted any requests yet."), error ("Something went wrong. Try again." + "Try again"), success. Pull to refresh on native, a "Refresh" button on web.
-- Strings in `src/i18n/en.ts` (`requests` group); `src/ui` components and `theme.ts` tokens only; data through a TanStack Query hook in `src/features/requests` (query is refreshed after posting, US-0058).
+- Client home = greeting ("Hi {name}", E03) + primary button "Post request" + section "My requests" + "Profile" + "Sign out". "Post request" opens the form from US-0058 (may be hidden until US-0058 is delivered).
+- Worker and admin homes don't change (no "Post request", no My requests).
+- List row (a `src/ui` card): "#12 Dishwasher does not drain", second line "Appliance repair · Čubura", status badge, "No bids yet" / "1 bid" / "2 bids", posted date in the device locale ("8 Dec 2026"). Rows open the request page (US-0062); until then they are not tappable.
+- Paging: a "Load more" button at the end of the list while `nextCursor` is set (loading state on the button; no automatic infinite scroll, so it works the same with keyboard and screen reader on web). After posting a request (US-0058) the list reloads from the first page.
+- States: loading, empty ("You haven't posted any requests yet."), error ("Something went wrong. Try again." + "Try again"), success. Pull to refresh on native, "Refresh" on web.
+- Strings in `src/i18n/en.ts` (`requests` group); `src/ui` components and `theme.ts` tokens only; data through a TanStack Query (infinite query) hook in `src/features/requests`.
 
 ## Out of scope
-- Bid details (worker, price, arrival window) and bid comparison (E06). Only the count is shown here (see Open questions).
+- Showing bid details (US-0062) and hiring (E06).
 - Cancel, finish, rate buttons (E07).
-- Filtering, search, pagination.
+- Filtering, search, a page-size parameter.
 - Photos on the list (US-0063 shows them on the request page).
 
 ## Test notes
-- Seeded users: Ana Marković +381600000201 (Open job, 2 bids), Milan Kostić +381600000202 (Open job, "No bids yet"), Ivana Nikolić +381600000203 (Done job), Petar Stojanović +381600000204 (empty state). A worker (Nikola +381600000103) must never see a My requests section.
-- Edge cases: Ana and Milan never see each other's jobs (call with each token); withdrawn bids: decide with the answer to Q6 whether they count (recommended: count only active and accepted bids); a long title wraps without breaking the row; Serbian letters in neighborhood names (Čubura, Đeram); a client with 30+ jobs (no pagination, list scrolls); dates shown in local time from UTC values; dark mode and large font.
+- Seeded users: Ana Marković +381600000201 (Open job, 2 active bids from Jelena and Nikola), Milan Kostić +381600000202 (Open job, "No bids yet"), Ivana Nikolić +381600000203 (Done job, 1 accepted bid from Jelena: "1 bid", status "Finished"), Petar Stojanović +381600000204 (no jobs on a fresh seed; empty state). A worker (Nikola +381600000103) must never see a My requests section.
+- Paging data: no seeded client has more than one job. API tests create 21+ and 41+ jobs for a test client themselves (or a no-profile number +381600000301 to 303 after creating a client profile). App tests mock the pages; the e2e paging check posts its own jobs or is mocked.
+- Edge cases: exactly 20 jobs (one page, `nextCursor` null, no "Load more"); 21 jobs (second page has 1); two jobs with the same created time (order by id, nothing lost or repeated across the page boundary); a job posted between page 1 and page 2 (not duplicated on page 2; appears after refresh); Ana's cursor used by Milan (returns only Milan's jobs or `400`, never Ana's); empty `cursor=` (treated as first page or `400`, never `500`); a 10 KB cursor; long titles wrap; dark mode and large font.
 
 ## Open questions
-- Q6: Does `GET /jobs/mine` return full bids in E04, or only a count? Recommendation: E04 returns only the bid count (active + accepted bids); full bids for comparison are added in E06 together with the hire screen, so the bid payload is designed once.
-- Q8: Pagination of My requests? Recommendation: none in the MVP. Return all of the client's jobs, newest first (pilot clients have a handful each).
+- Q9 (new): Are withdrawn bids returned to the client? Recommendation: no. `GET /api/jobs/mine` returns active, accepted and rejected bids; withdrawn bids are left out and not counted, because the client can't act on them and the worker took them back. The worker still can't bid again (E01 decision).
+
+## Decisions
+- 2026-12-12 (Q6): `GET /api/jobs/mine` returns full bid details per job, newest bid first; the list shows the count, the request page shows the bids (US-0062).
+- 2026-12-12 (Q8): My requests is paged. Cursor, 20 per page, newest first, stable order created time desc then id, `{ items, nextCursor }`, invalid cursor `400 validation_failed` naming `cursor`, "Load more" in the app.
 
 ## Dependencies
-- Uses the seeded sample jobs (US-0006) and the client home from E03 (US-0022).
+- Uses the seeded sample jobs and bids (US-0006) and the client home from E03 (US-0022).
 
 ## API contract
 <Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
@@ -57,5 +65,6 @@ As a client waiting for someone to fix my dishwasher, I want to see all the requ
 | AC3 | | |
 | AC4 | | |
 | AC5 | | |
+| AC6 | | |
 
 ## Dev notes

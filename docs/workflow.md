@@ -84,7 +84,7 @@ Open ──(client hires a bid)──> Assigned ──(either side finishes)─�
 - Hiring is atomic: `Job` carries a concurrency token, so if two hires race, only the first save succeeds and the second gets `409 Conflict` with code `job_not_open`.
 - **Rating gate:** `POST /jobs` and `POST /jobs/{id}/bids` return `409` with code `rating_pending` if the caller has any `Done` job without their rating.
 - The other side's rating is returned only when both ratings exist.
-- Address visibility: the client always sees everything; bidders and matched workers get `neighborhood` and `street` only; the hired worker also gets `houseNumber`, `entrance`, `floor`, `apartment`, `addressNote` and the client's phone. The response DTO is chosen per role, so hidden fields are never serialized.
+- Address visibility: the client always sees everything; bidders and matched workers get `neighborhood` and `street` only; the hired worker also gets `houseNumber`, `entrance`, `floor`, `apartment`, `addressNote` and the client's phone. Bids shown to the client carry the worker's name and rating, never the worker's phone. The response DTO is chosen per role, so hidden fields are never serialized.
 - SMS code limits are set in Supabase Auth's rate-limit settings.
 - Blocked users get `403` with code `user_blocked` on every API call and are also banned in Supabase Auth; their open jobs and active bids are hidden.
 - The app never touches business tables through Supabase directly. It uses Supabase only for sign-in (and, from slice 12, for receiving Realtime messages).
@@ -121,9 +121,9 @@ All tables live in schema `app`. Supabase's own `auth` and `storage` schemas are
 | PUT /me | Signed in | Create or update profile; workers also set trades and areas |
 | GET /trades, GET /areas?parentId= | Anyone | Reference data; areas load level by level |
 | POST /jobs | Client | Create job (rating gate) |
-| GET /jobs/mine | Client | Own jobs with bids |
+| GET /jobs/mine | Client | Own jobs with their bids (no worker phone), newest first, paged: `?cursor=`, 20 per page, `{ items, nextCursor }` |
 | GET /jobs/{id} | Client, matched worker or bidder | Job detail; address fields filtered by role |
-| POST /jobs/{id}/photos/upload-url | Client | Signed Supabase Storage upload URL |
+| POST /jobs/{id}/photos/upload-url | Client | Signed Supabase Storage upload URL; job must be Open, max 5 photos, JPEG, PNG, WebP or HEIC up to 10 MB |
 | POST /jobs/{id}/hire | Client | Body `{ bidId }` |
 | POST /jobs/{id}/finish | Client or hired worker | Move to Done |
 | POST /jobs/{id}/cancel | Client | From Open or Assigned |
@@ -140,7 +140,7 @@ All endpoints except `/r/{code}` and `/health` are served under `/api` (map them
 
 Sign-in, SMS codes and token refresh are handled by Supabase Auth, so the API has no auth endpoints.
 
-Errors use RFC 7807 problem details with a stable `code` field (`profile_missing`, `rating_pending`, `job_not_open`, `already_bid`, `not_allowed`, `user_blocked`, `validation_failed` with per-field errors, and `<thing>_not_found` such as `job_not_found`). On the public endpoints (`/trades`, `/areas`, `/r/{code}`, `/health`) an expired or invalid token is treated as anonymous, but a blocked user's valid token still gets `403`. On every other endpoint a missing or invalid token, or one with no valid `sub`, returns `401`; a blocked user returns `403` with code `user_blocked`.
+Errors use RFC 7807 problem details with a stable `code` field (`profile_missing`, `rating_pending`, `job_not_open`, `photo_limit_reached`, `already_bid`, `not_allowed`, `user_blocked`, `validation_failed` with per-field errors, and `<thing>_not_found` such as `job_not_found`). On the public endpoints (`/trades`, `/areas`, `/r/{code}`, `/health`) an expired or invalid token is treated as anonymous, but a blocked user's valid token still gets `403`. On every other endpoint a missing or invalid token, or one with no valid `sub`, returns `401`; a blocked user returns `403` with code `user_blocked`.
 
 ---
 
@@ -619,7 +619,7 @@ Each slice is done only when its backend tests, frontend tests and CI pass. Ever
 | 1 | Domain + data + CQRS | Entities, `JobStatus`, `AppDbContext` and `ReadDbContext` in schema `app`, first migration with RLS enabled, seed (trades, area tree for the pilot city, 1 store) and the public `GET /trades` and `GET /areas?parentId=`, the `Cqrs/` contracts, decorators, `PendingPushes` and `AddCqrs` | — | `JobTests`: every allowed and forbidden transition; rating closes only when both exist. `DecoratorTests` and `ArchitectureTests` as described in the CQRS section |
 | 2 | Auth + dev users | Supabase JWT validation, `CurrentUser` from `sub`, blocked-user check. `DevSeeder` (Development or Test environment with `Seed:Enabled`, never Production): applies migrations, then creates every user in `DevUsers.cs` through the Supabase Auth admin API (`phone_confirm: true`), reusing an existing auth user with the same phone, and upserts the matching `app.users` row; `DevSampleJobs` adds sample jobs only when no jobs exist | Sign-in and code screens with `supabase-js`, platform session storage, auth guard in `_layout`, token attached to API calls | API: `401` for missing, expired, wrong-issuer and wrong-audience tokens; `403` for blocked users; `DevUsers` and the `[auth.sms.test_otp]` numbers in `supabase/config.toml` match exactly (a test parses the file); the seeder refuses to run in Production. App: screen tests for both forms with a mocked Supabase client; manual check with local test OTPs on phone and web |
 | 3 | Profile + reference data | `GET /me` (`profile_missing` on first sign-in), `PUT /me`, worker trades and covered neighborhoods | Onboarding after first sign-in, profile screen, trade picker, area picker (city → municipality → neighborhoods; picking a municipality selects all its neighborhoods). No mode switch: one role per user, chosen once in onboarding. `profile_missing` on other endpoints is an acceptance criterion of `POST /jobs` (E04) and every later user-scoped endpoint | Coverage stored at neighborhood level; an approved worker who changes trades or coverage goes back to pending approval. "Worker without approval can't list jobs" is tested in slice 5 |
-| 4 | Post a job | `POST /jobs` with structured address, `GET /jobs/mine`, Supabase Storage signed upload/download URLs, store code | New request form with neighborhood picker and address fields, My requests list | Validation errors (neighborhood, street, house number required), rating gate returns `rating_pending` |
+| 4 | Post a job | `POST /jobs` with structured address (the first post sets the client's home neighborhood), `GET /jobs/mine` (paged, with bids), Supabase Storage signed upload/download URLs, store code | New request form with neighborhood picker (pre-filled from the home neighborhood) and address fields, My requests list | Validation errors (neighborhood, street, house number required), rating gate returns `rating_pending` |
 | 5 | Open jobs + bids | `GET /jobs/open`, `POST /jobs/{id}/bids`, withdraw, `GET /bids/mine` | Open jobs list showing neighborhood + street, bid form, My bids | Matching by trade and neighborhood, one bid per job, rating gate, open-job and bid responses contain no house number, entrance, floor, apartment or note |
 | 6 | Hire | `HireBid` command with the `xmin` concurrency token | Bid comparison on job detail, hire button, full address + call button for the hired worker | Two concurrent hires → one `200`, one `409`; hired worker gets the full address, other bidders still get street only |
 | 7 | Finish + rate | Finish, cancel, rating with hidden reveal, average update | Finish button, rating form, gate banner | Gate blocks posting and bidding until rated; ratings hidden until both exist |

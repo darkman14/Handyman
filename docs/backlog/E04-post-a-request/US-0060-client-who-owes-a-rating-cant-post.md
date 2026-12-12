@@ -18,7 +18,8 @@ As a worker who finished a job, I want the client to rate me before they can pos
 ## Business rules
 - Rating gate: `POST /jobs` returns `409` with code `rating_pending` if the caller has any `Done` job without their rating (workflow.md section 2, Business rules; section 7, slice 4 tests).
 - Done: both sides must rate. Until they do, the client can't post (workflow.md section 2, Job lifecycle).
-- Gate before field validation, so the client hears about it at once (proposed, Q7).
+- Gate before field validation, so the client hears about it at once (decision Q7).
+- A post refused by the gate doesn't set the client's home neighborhood (US-0058 AC3).
 
 ## UI notes
 - On the new-request form: the `rating_pending` message "Rate your finished job before posting a new request." as an alert near "Post request" (announced, not colour only). The form keeps its values; no automatic retry.
@@ -34,7 +35,10 @@ As a worker who finished a job, I want the client to rate me before they can pos
 - Edge cases: Ivana with an invalid body (AC2); a client with two Done jobs, one rated by them and one not (gated); a Cancelled job never gates; the gate is checked per caller (Jelena's missing rating on the same job doesn't matter for clients, and Jelena is a worker anyway: `403 not_allowed`, US-0059); job count unchanged after a `409`.
 
 ## Open questions
-- Q7: Where and in which order is the gate checked? Recommendation: in E04 the API checks the gate before the body (AC2) and the app reacts only on submit. A check before the client starts typing comes with the gate banner in E07 (no extra endpoint in E04).
+- none
+
+## Decisions
+- 2026-12-12 (Q7): the API checks the gate before the body (AC2); in E04 the app reacts only on submit; the up-front gate banner comes in E07.
 
 ## Dependencies
 - Depends on US-0058 (`POST /api/jobs` and the form). Uses the seeded Done job (US-0006).

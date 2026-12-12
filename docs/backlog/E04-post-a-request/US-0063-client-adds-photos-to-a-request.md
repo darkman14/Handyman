@@ -41,7 +41,10 @@ As a client with a leaking pipe under the sink, I want to add a few photos to my
 - Edge cases: pick 7 photos at once (5 kept, message); remove one and add another; a large phone photo (12 MP); HEIC from an iPhone; a PNG screenshot; posting with photos while offline after the job call succeeds (AC3); reload the request page after an hour (photos still show, URLs renewed); dark mode; web drag-and-drop not required.
 
 ## Open questions
-- Q5: Which files and how big? Recommendation: JPEG, PNG, WebP and HEIC, at most 10 MB each, checked by the API and the bucket. The app shrinks photos to at most 2000 px on the long side before upload, so normal phone photos never hit the limit.
+- none
+
+## Decisions
+- 2026-12-12 (Q5): JPEG, PNG, WebP and HEIC, at most 10 MB each, checked by the API and the bucket. The app shrinks photos to at most 2000 px on the long side before upload.
 
 ## Dependencies
 - Depends on US-0058 (form and `POST /api/jobs`) and US-0062 (request page). Goes with US-0064 (rules for the same endpoint); deliver together or US-0064 right after.

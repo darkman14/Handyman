@@ -18,9 +18,9 @@ As a client, I want my photos to be visible only to me (and later to the workers
 
 ## Business rules
 - Max 5 photos per job; private bucket `job-photos`; signed upload and download URLs come from the API (workflow.md section 1, Photos).
-- `POST /jobs/{id}/photos/upload-url` is for the job's client (workflow.md section 4). Photos are added only while the job is Open (proposed, Q4; `job_not_open` is an existing code, workflow.md section 4).
-- Error codes (proposed, Q4): limit `409 photo_limit_reached`; someone else's or a missing job `404 job_not_found` (don't reveal that it exists); wrong role `403 not_allowed`.
-- File types and size (proposed, Q5): JPEG, PNG, WebP, HEIC; at most 10 MB.
+- `POST /jobs/{id}/photos/upload-url` is for the job's client (workflow.md section 4). Photos are added only while the job is Open (decision Q4; `job_not_open` is an existing code, workflow.md section 4).
+- Error codes (decision Q4): limit `409 photo_limit_reached`; someone else's or a missing job `404 job_not_found` (don't reveal that it exists); wrong role `403 not_allowed`.
+- File types and size (decision Q5): JPEG, PNG, WebP, HEIC; at most 10 MB.
 - Profile, block and token checks as in US-0059.
 
 ## UI notes
@@ -38,8 +38,11 @@ As a client, I want my photos to be visible only to me (and later to the workers
 - Edge cases: 6 parallel URL requests on a job with 0 photos (at most 5 photos end up attached); upload a 10 MB file and a 10 MB + 1 byte file; a `.jpg` name with PDF content; an SVG (refused); a download URL after its lifetime (refused by Storage); a job id in a wrong format (`404` or `400`, never `500`).
 
 ## Open questions
-- Q4: Error codes and states for photos. Recommendation: limit = `409 photo_limit_reached` (a new code, added to the list in workflow.md section 4); another client's or a missing job = `404 job_not_found`; photos only while the job is Open, else `409 job_not_open`.
-- Q5: File types and size. Recommendation as in US-0063: JPEG, PNG, WebP, HEIC, at most 10 MB each.
+- none
+
+## Decisions
+- 2026-12-12 (Q4): limit = `409 photo_limit_reached` (new code; proposed for the workflow.md section 4 error list, see epic README); another client's or a missing job = `404 job_not_found`; photos only while the job is Open, else `409 job_not_open`.
+- 2026-12-12 (Q5): JPEG, PNG, WebP, HEIC, at most 10 MB each.
 
 ## Dependencies
 - Depends on US-0063 (upload flow and bucket). Uses caller checks from US-0059.
