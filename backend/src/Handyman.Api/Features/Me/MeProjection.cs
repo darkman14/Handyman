@@ -23,12 +23,16 @@ public static class MeProjection
         Guid userId, CancellationToken ct)
     {
         var user = await users.AsNoTracking().Where(u => u.Id == userId)
-            .Select(u => new { u.Id, u.Phone, u.Role, u.Name })
+            .Select(u => new { u.Id, u.Phone, u.Role, u.Name, u.HomeAreaId })
             .FirstOrDefaultAsync(ct) ?? throw new ProfileMissingException();
 
         var role = user.Role.ToString().ToLowerInvariant();
+        var homeArea = user.HomeAreaId is null ? null : await areas.AsNoTracking()
+            .Where(a => a.Id == user.HomeAreaId && a.Kind == AreaKind.Neighborhood && a.ParentId != null)
+            .Join(areas.AsNoTracking(), a => a.ParentId, p => p.Id, (a, p) => new MeAreaResponse(a.Id, a.Name, p.Id, p.Name))
+            .FirstOrDefaultAsync(ct);
         if (user.Role != UserRole.Worker)
-            return new MeResponse(user.Id, user.Phone, role, user.Name, null);
+            return new MeResponse(user.Id, user.Phone, role, user.Name, null, homeArea);
 
         var profile = await profiles.AsNoTracking().Where(p => p.UserId == userId)
             .Select(p => new { p.Bio, p.ApprovedAt })
@@ -57,6 +61,6 @@ public static class MeProjection
 
         var bio = string.IsNullOrEmpty(profile?.Bio) ? null : profile.Bio;
         return new MeResponse(user.Id, user.Phone, role, user.Name,
-            new MeWorkerResponse(bio, profile?.ApprovedAt != null, orderedTrades, orderedAreas));
+            new MeWorkerResponse(bio, profile?.ApprovedAt != null, orderedTrades, orderedAreas), homeArea);
     }
 }
