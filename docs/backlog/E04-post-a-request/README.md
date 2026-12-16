@@ -39,7 +39,7 @@ Existing pieces this epic builds on:
 ## Rules for this epic
 - **Client only.** `POST /api/jobs` and `GET /api/jobs/mine` are for clients. A caller with no profile gets `404 profile_missing` (E03 decision Q7), a worker or admin gets `403 not_allowed`, a blocked user `403 user_blocked` (US-0059).
 - **Structured address.** Neighborhood, street and house number are required; entrance, floor, apartment and address note are optional. The area must be a neighborhood (workflow.md section 1, Location; section 2 step 2). Field limits are in US-0058 (Q1).
-- **Home neighborhood (Q2, PO interpretation, please confirm).** The user answered "use neighborhood". I wrote it down as follows:
+- **Home neighborhood (Q2, PO interpretation, confirmed 2026-12-16).** The user answered "use neighborhood". It works as follows:
   - The new-request form pre-fills the neighborhood from `users.home_area_id` when it is set.
   - The first successful `POST /jobs` sets `users.home_area_id` to the request's neighborhood when it is still empty. Later posts never overwrite it.
   - The client can choose a different neighborhood for each request.
@@ -54,7 +54,7 @@ Existing pieces this epic builds on:
   - diagnostic fee and hourly rate;
   - note, status and created time.
 
-  It never returns a worker's phone, and it leaves out a blocked worker's bids. The list shows the count (US-0057); the request page shows the bids (US-0062). Hiring stays in E06.
+  It never returns a worker's phone, and it leaves out withdrawn bids (Q9) and a blocked worker's bids. The bid count is active + accepted + rejected. The list shows the count (US-0057); the request page shows the bids (US-0062). Hiring stays in E06.
 - **Paging (Q8).** `GET /api/jobs/mine` is paged:
   - opaque `cursor`, 20 per page;
   - newest first, stable order by created time descending then id;
@@ -73,6 +73,12 @@ Existing pieces this epic builds on:
 
 ## Out of scope
 - Notifying matched workers (E08) and workers seeing open jobs (E05). **Carry to E05:** open-job and bid responses never contain house number, entrance, floor, apartment or note; an unapproved worker can't list jobs. E05 also brings `POST /jobs/{id}/bids`; until then bids exist only from the seed or from test inserts.
+- **Carry to E05 and E08 (paging, Q10):** `GET /jobs/open` and `GET /bids/mine` (E05) and `GET /notifications` (E08) reuse the cursor convention from US-0057:
+  - opaque `cursor`, 20 per page, a stable order;
+  - response `{ items, nextCursor }`;
+  - an invalid cursor gets `400 validation_failed` naming `cursor`;
+  - "Load more" in the app.
+- **Carry to E05 (Q9):** withdrawing a bid hides it from the client and from the client's bid count, but still blocks the worker from bidding again.
 - The hire action and hire button, job detail for workers, `GET /jobs/{id}` (E06). **Carry to E06:** decide whether the client gets the hired worker's phone (no rule today; E04 never returns it).
 - Cancel, finish, rating form and the gate banner (E07). E04 only shows the `rating_pending` message when the client submits.
 - Capturing the store code from `/r/{code}`, deep links and `?ref=` (E09). E04 only makes the API attach a code it receives.
@@ -81,8 +87,7 @@ Existing pieces this epic builds on:
 - Admin view of jobs (E10).
 
 ## Open questions (epic level)
-9. Withdrawn bids for the client (US-0057, US-0062). Recommended: don't return them and don't count them. The client gets active, accepted and rejected bids.
-10. Is the cursor paging a convention for every growing list (`GET /jobs/open`, `GET /bids/mine`, `GET /notifications` later), or only for `GET /jobs/mine`? Recommended: make it the general convention in workflow.md section 4, so E05 and E08 reuse it without asking again.
+- none
 
 ## Decisions
 - 2026-12-12 (Q1): field limits accepted as recommended (US-0058).
@@ -93,11 +98,14 @@ Existing pieces this epic builds on:
 - 2026-12-12 (Q6): `GET /jobs/mine` returns full bid details, newest first, no worker phone (US-0057, US-0062).
 - 2026-12-12 (Q7): gate checked before the body; the app reacts on submit only (US-0060).
 - 2026-12-12 (Q8): My requests is paged with a cursor, 20 per page (US-0057).
+- 2026-12-16 (Q2 confirmed): the user confirmed the home-neighborhood interpretation above.
+- 2026-12-16 (Q9): withdrawn bids are not returned to the client and not counted; the client gets active, accepted and rejected bids; bid count = active + accepted + rejected. A withdrawn bid still blocks the worker from bidding again (US-0057, US-0062).
+- 2026-12-16 (Q10): cursor paging is the general rule for every list that can grow. The human adds the paging paragraph to workflow.md section 4.
 
 ## Proposed workflow.md changes (for the human; the PO doesn't edit workflow.md)
+The general cursor-paging paragraph in section 4 (Q10) is being added by the human and is not repeated here.
 - Section 4, line 124: `| GET /jobs/mine | Client | Own jobs with bids |` → `| GET /jobs/mine | Client | Own jobs with their bids (no worker phone), newest first, paged: ?cursor=, 20 per page, { items, nextCursor } |`.
 - Section 4, line 126: `| POST /jobs/{id}/photos/upload-url | Client | Signed Supabase Storage upload URL |` → `| POST /jobs/{id}/photos/upload-url | Client | Signed Supabase Storage upload URL; job must be Open, max 5 photos, JPEG/PNG/WebP/HEIC up to 10 MB |`.
 - Section 4, line 143 error code list: add `photo_limit_reached` after `already_bid`.
-- Section 4, after line 139 (new paragraph): "Lists that can grow are paged with an opaque `cursor` query parameter, 20 items per page, in a stable order; the response is `{ items, nextCursor }` (`nextCursor` null on the last page); an invalid cursor returns `400 validation_failed` naming `cursor`." Whether this is general or only for `GET /jobs/mine` is open question 10.
 - Section 2, line 87 (Address visibility): append "Bids shown to the client carry the worker's name and rating, never the worker's phone."
 - Section 7, line 622 (slice 4 row): Backend `GET /jobs/mine` → "`GET /jobs/mine` (paged, with bids)" and add "first post sets the client's home neighborhood"; Frontend "New request form with neighborhood picker" → "New request form with neighborhood picker (pre-filled from the home neighborhood)".

@@ -21,7 +21,7 @@ As a client waiting for someone to fix my dishwasher, I want to see all the requ
 - `GET /jobs/mine` returns the client's own jobs with their bids (workflow.md section 4; decision Q6).
 - Paging (decision Q8; workflow.md section 4 has no paging convention yet). The cursor is opaque, page size is fixed at 20, and the order is newest first, stable by created time descending then id. The response is `{ items: [...], nextCursor: string | null }`. The only query parameter is `cursor`.
 - The client always sees all address fields of their own job (workflow.md section 2, Address visibility).
-- Bid count on the list = active + accepted bids (the bids the client can still act on or has hired). Withdrawn bids: see Open questions (Q9).
+- Bid count on the list = the bids the client can see: active + accepted + rejected. Withdrawn bids are never returned and never counted (decision Q9). Bids of a blocked worker are hidden and not counted (workflow.md section 2).
 - Job lifecycle statuses (workflow.md section 2); job number shown "#n" (E01 decision 2026-11-10).
 - Who may call the endpoint (profile, role, block, token) is US-0059.
 
@@ -42,14 +42,16 @@ As a client waiting for someone to fix my dishwasher, I want to see all the requ
 ## Test notes
 - Seeded users: Ana Marković +381600000201 (Open job, 2 active bids from Jelena and Nikola), Milan Kostić +381600000202 (Open job, "No bids yet"), Ivana Nikolić +381600000203 (Done job, 1 accepted bid from Jelena: "1 bid", status "Finished"), Petar Stojanović +381600000204 (no jobs on a fresh seed; empty state). A worker (Nikola +381600000103) must never see a My requests section.
 - Paging data: no seeded client has more than one job. API tests create 21+ and 41+ jobs for a test client themselves (or a no-profile number +381600000301 to 303 after creating a client profile). App tests mock the pages; the e2e paging check posts its own jobs or is mocked.
-- Edge cases: exactly 20 jobs (one page, `nextCursor` null, no "Load more"); 21 jobs (second page has 1); two jobs with the same created time (order by id, nothing lost or repeated across the page boundary); a job posted between page 1 and page 2 (not duplicated on page 2; appears after refresh); Ana's cursor used by Milan (returns only Milan's jobs or `400`, never Ana's); empty `cursor=` (treated as first page or `400`, never `500`); a 10 KB cursor; long titles wrap; dark mode and large font.
+- Edge cases: exactly 20 jobs (one page, `nextCursor` null, no "Load more"); 21 jobs (second page has 1); two jobs with the same created time (order by id, nothing lost or repeated across the page boundary); a job posted between page 1 and page 2 (not duplicated on page 2; appears after refresh); a job with 1 active and 1 withdrawn bid shows "1 bid" (the API test inserts the withdrawn bid); a job with 1 accepted and 2 rejected bids shows "3 bids"; Ana's cursor used by Milan (returns only Milan's jobs or `400`, never Ana's); empty `cursor=` (treated as first page or `400`, never `500`); a 10 KB cursor; long titles wrap; dark mode and large font.
 
 ## Open questions
-- Q9 (new): Are withdrawn bids returned to the client? Recommendation: no. `GET /api/jobs/mine` returns active, accepted and rejected bids; withdrawn bids are left out and not counted, because the client can't act on them and the worker took them back. The worker still can't bid again (E01 decision).
+- none
 
 ## Decisions
 - 2026-12-12 (Q6): `GET /api/jobs/mine` returns full bid details per job, newest bid first; the list shows the count, the request page shows the bids (US-0062).
 - 2026-12-12 (Q8): My requests is paged. Cursor, 20 per page, newest first, stable order created time desc then id, `{ items, nextCursor }`, invalid cursor `400 validation_failed` naming `cursor`, "Load more" in the app.
+- 2026-12-16 (Q9): withdrawn bids are not returned and not counted; the count is active + accepted + rejected. A withdrawn bid still blocks the worker from bidding again (E01 decision).
+- 2026-12-16 (Q10): cursor paging is the general rule for every list that can grow (workflow.md section 4, paragraph added by the human); this endpoint is the first to use it.
 
 ## Dependencies
 - Uses the seeded sample jobs and bids (US-0006) and the client home from E03 (US-0022).

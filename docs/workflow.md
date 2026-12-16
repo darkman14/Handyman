@@ -138,6 +138,8 @@ All tables live in schema `app`. Supabase's own `auth` and `storage` schemas are
 
 All endpoints except `/r/{code}` and `/health` are served under `/api` (map them with `app.MapGroup("/api")`), so the web app and API share one domain.
 
+Lists that can grow are paged with an opaque cursor: `?cursor=` (omit it for the first page), 20 items per page, a stable order (newest first by created time, then id), and the response `{ items, nextCursor }` where `nextCursor` is null on the last page. An invalid cursor returns `400 validation_failed` with an error on `cursor`; unknown query parameters are ignored. `GET /jobs/mine` is the first list to use it; later lists (open jobs, my bids, notifications) reuse the same convention.
+
 Sign-in, SMS codes and token refresh are handled by Supabase Auth, so the API has no auth endpoints.
 
 Errors use RFC 7807 problem details with a stable `code` field (`profile_missing`, `rating_pending`, `job_not_open`, `photo_limit_reached`, `already_bid`, `not_allowed`, `user_blocked`, `validation_failed` with per-field errors, and `<thing>_not_found` such as `job_not_found`). On the public endpoints (`/trades`, `/areas`, `/r/{code}`, `/health`) an expired or invalid token is treated as anonymous, but a blocked user's valid token still gets `403`. On every other endpoint a missing or invalid token, or one with no valid `sub`, returns `401`; a blocked user returns `403` with code `user_blocked`.
