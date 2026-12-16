@@ -3,7 +3,7 @@ id: US-0064
 title: Photo rules are enforced by the API
 epic: E04
 feature: F04.3
-status: draft
+status: ready
 ---
 
 ## Story

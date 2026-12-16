@@ -3,7 +3,7 @@ id: US-0059
 title: Only clients with a profile can post and list requests
 epic: E04
 feature: F04.1
-status: draft
+status: ready
 ---
 
 ## Story

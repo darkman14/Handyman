@@ -3,7 +3,7 @@ id: US-0060
 title: Client who owes a rating can't post
 epic: E04
 feature: F04.1
-status: draft
+status: ready
 ---
 
 ## Story

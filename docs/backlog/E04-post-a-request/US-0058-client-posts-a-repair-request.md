@@ -3,7 +3,7 @@ id: US-0058
 title: Client posts a repair request
 epic: E04
 feature: F04.1
-status: draft
+status: ready
 ---
 
 ## Story

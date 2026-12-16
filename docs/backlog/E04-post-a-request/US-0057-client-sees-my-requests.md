@@ -3,7 +3,7 @@ id: US-0057
 title: Client sees My requests
 epic: E04
 feature: F04.2
-status: draft
+status: ready
 ---
 
 ## Story

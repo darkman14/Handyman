@@ -29,14 +29,14 @@
 | US-0025 | See my profile | E03 | done |
 | US-0026 | Edit my name and bio | E03 | done |
 | US-0027 | Worker changes trades and coverage | E03 | done |
-| US-0057 | Client sees My requests | E04 | draft |
-| US-0058 | Client posts a repair request | E04 | draft |
-| US-0059 | Only clients with a profile can post and list requests | E04 | draft |
-| US-0060 | Client who owes a rating can't post | E04 | draft |
-| US-0061 | Store code is attached to the client's first request | E04 | draft |
-| US-0062 | Client opens one of their requests | E04 | draft |
-| US-0063 | Client adds photos to a request | E04 | draft |
-| US-0064 | Photo rules are enforced by the API | E04 | draft |
+| US-0057 | Client sees My requests | E04 | ready |
+| US-0058 | Client posts a repair request | E04 | ready |
+| US-0059 | Only clients with a profile can post and list requests | E04 | ready |
+| US-0060 | Client who owes a rating can't post | E04 | ready |
+| US-0061 | Store code is attached to the client's first request | E04 | ready |
+| US-0062 | Client opens one of their requests | E04 | ready |
+| US-0063 | Client adds photos to a request | E04 | ready |
+| US-0064 | Photo rules are enforced by the API | E04 | ready |
 | BUG-0001 | Referral code uniqueness bypassed by tab/nbsp/newline padding (US-0012 AC4) | E01 | fixed |
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
 | BUG-0003 | AC2 rule misses IServiceProvider / plain DbContext in handlers (US-0016 AC2, low) | E01 | fixed |

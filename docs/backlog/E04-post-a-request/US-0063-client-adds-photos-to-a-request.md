@@ -3,7 +3,7 @@ id: US-0063
 title: Client adds photos to a request
 epic: E04
 feature: F04.3
-status: draft
+status: ready
 ---
 
 ## Story

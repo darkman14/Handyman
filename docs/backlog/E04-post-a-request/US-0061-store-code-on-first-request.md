@@ -3,7 +3,7 @@ id: US-0061
 title: Store code is attached to the client's first request
 epic: E04
 feature: F04.1
-status: draft
+status: ready
 ---
 
 ## Story
