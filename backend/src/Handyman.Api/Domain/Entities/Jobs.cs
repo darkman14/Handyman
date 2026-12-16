@@ -32,6 +32,45 @@ public class Job
     /// <summary>Postgres xmin system column, the optimistic concurrency token. Not a real column; set by the database.</summary>
     public uint Version { get; private set; }
 
+    public const int MaxPhotos = 5;
+
+    /// <summary>A new Open job. Text must already be trimmed and validated; optional fields are null when empty.</summary>
+    public static Job Post(Guid clientId, int tradeId, string title, string description, int areaId, string street, string houseNumber,
+        string? entrance, string? floor, string? apartment, string? addressNote, int? storeId, DateTimeOffset now) => new()
+    {
+        Id = Guid.CreateVersion7(now),
+        ClientId = clientId,
+        TradeId = tradeId,
+        Title = title,
+        Description = description,
+        AreaId = areaId,
+        Street = street,
+        HouseNumber = houseNumber,
+        Entrance = entrance,
+        Floor = floor,
+        Apartment = apartment,
+        AddressNote = addressNote,
+        StoreId = storeId,
+        CreatedAt = now.ToUniversalTime(),
+    };
+
+    /// <summary>Photos can be added only while the job is Open and has fewer than <see cref="MaxPhotos"/> photos.</summary>
+    public void EnsureAcceptsPhoto(int currentPhotoCount)
+    {
+        if (Status != JobStatus.Open)
+            throw new DomainException("job_not_open", $"Job is {Status}; photos can only be added while it is Open.");
+        if (currentPhotoCount >= MaxPhotos)
+            throw new DomainException("photo_limit_reached", $"A job can have at most {MaxPhotos} photos.");
+    }
+
+    /// <summary>Returns the new photo; the caller adds it to the context.</summary>
+    public JobPhoto AddPhoto(string storagePath, int currentPhotoCount)
+    {
+        EnsureAcceptsPhoto(currentPhotoCount);
+        // Time-ordered id: sorting by id gives upload order.
+        return new JobPhoto { Id = Guid.CreateVersion7(), JobId = Id, StoragePath = storagePath };
+    }
+
     /// <summary>
     /// Open -> Assigned. <paramref name="jobBids"/> must be all bids of this job, including the hired one.
     /// The hired bid becomes accepted, active bids become rejected, withdrawn bids stay withdrawn.

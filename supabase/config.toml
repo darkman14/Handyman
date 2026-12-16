@@ -122,7 +122,7 @@ file_size_limit = "50MiB"
 [storage.buckets.job-photos]
 public = false
 file_size_limit = "10MiB"
-allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "image/heic"]
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]
 
 # Example of another bucket:
 # [storage.buckets.images]

@@ -1,1 +1,2 @@
 - [ApiFactory vs appsettings.Local.json](feedback_apifactory_local_json.md) — test host config must be overridden via ConfigureAppConfiguration, else tests hit the dev DB
+- [Docker in WSL for tests](project_docker_wsl_tests.md) — start dockerd in WSL (kept alive) before dotnet test, else ~970 instant failures

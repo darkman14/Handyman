@@ -452,11 +452,11 @@ public class US_0022_to_0027_QaAdversarialTests(ApiFactory factory) : IClassFixt
         var (_, _, clientCaller) = NewCaller();
         await Put(clientCaller, new { role = "client", name = "Ana" });
         var client = await Json(await clientCaller.GetAsync("/api/me"));
-        client.EnumerateObject().Select(p => p.Name).OrderBy(x => x).ShouldBe(["id", "name", "phone", "role", "worker"]);
+        client.EnumerateObject().Select(p => p.Name).OrderBy(x => x).ShouldBe(["homeArea", "id", "name", "phone", "role", "worker"]);
 
         var (_, workerCaller) = await Worker();
         var worker = await Json(await workerCaller.GetAsync("/api/me"));
-        worker.EnumerateObject().Select(p => p.Name).OrderBy(x => x).ShouldBe(["id", "name", "phone", "role", "worker"]);
+        worker.EnumerateObject().Select(p => p.Name).OrderBy(x => x).ShouldBe(["homeArea", "id", "name", "phone", "role", "worker"]);
         worker.GetProperty("worker").EnumerateObject().Select(p => p.Name).OrderBy(x => x).ShouldBe(["approved", "areas", "bio", "trades"]);
         worker.GetProperty("worker").GetProperty("areas")[0].EnumerateObject().Select(p => p.Name).OrderBy(x => x)
             .ShouldBe(["id", "name", "parentId", "parentName"]);

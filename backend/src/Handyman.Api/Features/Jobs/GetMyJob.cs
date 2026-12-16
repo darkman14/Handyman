@@ -1,5 +1,8 @@
 using Handyman.Api.Auth;
 using Handyman.Api.Cqrs;
+using Handyman.Api.Data;
+using Handyman.Api.Domain;
+using Handyman.Api.Infrastructure;
 
 namespace Handyman.Api.Features.Jobs;
 
@@ -11,8 +14,22 @@ public sealed record GetMyJobQuery(Guid ClientId, Guid JobId) : IQuery<ClientJob
 
 public sealed class GetMyJobHandler : IQueryHandler<GetMyJobQuery, ClientJobResponse>
 {
-    public Task<ClientJobResponse> Handle(GetMyJobQuery query, CancellationToken ct) =>
-        throw new NotImplementedException();
+    private readonly ReadDbContext _db;
+    private readonly IBlobStorage _storage;
+
+    public GetMyJobHandler(ReadDbContext db, IBlobStorage storage)
+    {
+        _db = db;
+        _storage = storage;
+    }
+
+    public async Task<ClientJobResponse> Handle(GetMyJobQuery query, CancellationToken ct)
+    {
+        await ClientCaller.Require(_db.Users, query.ClientId, ct);
+        var jobs = _db.Jobs.Where(j => j.Id == query.JobId && j.ClientId == query.ClientId);
+        var found = await ClientJobProjection.Load(_db, jobs, _storage, ct);
+        return found.FirstOrDefault() ?? throw new NotFoundException("job");
+    }
 }
 
 public static class GetMyJob

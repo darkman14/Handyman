@@ -1,16 +1,17 @@
-import { useId } from 'react';
+import { useId, type ComponentRef, type Ref } from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 import { useTheme } from './useTheme';
 
-type Props = Omit<TextInputProps, 'style'> & { label: string; error?: string };
+type Props = Omit<TextInputProps, 'style'> & { label: string; error?: string; inputRef?: Ref<ComponentRef<typeof TextInput>> };
 
-export function TextField({ label, error, ...rest }: Props) {
+export function TextField({ label, error, inputRef, ...rest }: Props) {
   const errorId = `${useId()}-error`;
   const { colors, spacing, radius, type, layout } = useTheme();
   return (
     <View style={{ gap: spacing.xs }}>
       <Text style={[type.label, { color: colors.text }]}>{label}</Text>
       <TextInput
+        ref={inputRef}
         accessibilityLabel={label}
         placeholderTextColor={colors.textMuted}
         {...rest}

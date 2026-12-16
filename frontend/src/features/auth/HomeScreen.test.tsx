@@ -5,7 +5,10 @@ import { AuthProvider } from './AuthProvider';
 import { HomeScreen } from './HomeScreen';
 
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, replace: jest.fn(), setParams: jest.fn() }),
+  useLocalSearchParams: () => ({}),
+}));
 
 const getSession = supabase.auth.getSession as jest.Mock;
 const signOut = supabase.auth.signOut as jest.Mock;

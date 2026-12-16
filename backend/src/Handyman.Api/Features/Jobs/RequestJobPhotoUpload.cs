@@ -1,6 +1,9 @@
-using System.ComponentModel.DataAnnotations;
 using Handyman.Api.Auth;
 using Handyman.Api.Cqrs;
+using Handyman.Api.Data;
+using Handyman.Api.Domain;
+using Handyman.Api.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 namespace Handyman.Api.Features.Jobs;
 
@@ -24,8 +27,34 @@ public sealed record RequestJobPhotoUploadCommand(Guid ClientId, Guid JobId, Job
 
 public sealed class RequestJobPhotoUploadHandler : ICommandHandler<RequestJobPhotoUploadCommand, JobPhotoUploadResponse>
 {
-    public Task<JobPhotoUploadResponse> Handle(RequestJobPhotoUploadCommand command, CancellationToken ct) =>
-        throw new NotImplementedException();
+    private readonly AppDbContext _db;
+    private readonly IBlobStorage _storage;
+
+    public RequestJobPhotoUploadHandler(AppDbContext db, IBlobStorage storage)
+    {
+        _db = db;
+        _storage = storage;
+    }
+
+    public async Task<JobPhotoUploadResponse> Handle(RequestJobPhotoUploadCommand command, CancellationToken ct)
+    {
+        await ClientCaller.Require(_db.Users, command.ClientId, ct);
+        var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == command.JobId && j.ClientId == command.ClientId, ct)
+            ?? throw new NotFoundException("job");
+        var photoCount = await _db.JobPhotos.CountAsync(p => p.JobId == job.Id, ct);
+        job.EnsureAcceptsPhoto(photoCount);
+
+        var errors = new Dictionary<string, string>();
+        var contentType = JobPhotoRules.Normalize(command.Request.ContentType);
+        if (contentType is null) errors["contentType"] = "Use a JPEG, PNG, WebP or HEIC photo.";
+        if (command.Request.SizeBytes is < 1 or > JobPhotoRules.MaxBytes) errors["sizeBytes"] = "A photo can be at most 10 MB.";
+        if (errors.Count > 0) throw InvalidParameterException.ForFields(errors);
+
+        // The photo count is enforced again when the upload is confirmed: that is where a photo becomes part of the job.
+        var path = JobPhotoRules.NewPath(job.Id, contentType!);
+        var upload = await _storage.CreateSignedUploadUrlAsync(JobPhotoRules.Bucket, path, ct);
+        return new JobPhotoUploadResponse(path, upload.Url, upload.ExpiresAt);
+    }
 }
 
 public static class RequestJobPhotoUpload

@@ -44,4 +44,4 @@ export const type = {
   label: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
   caption: { fontSize: 12, lineHeight: 16, fontWeight: '400' },
 } as const;
-export const layout = { maxContentWidth: 720, minTouchTarget: 44 } as const;
+export const layout = { maxContentWidth: 720, minTouchTarget: 44, thumbnail: 96 } as const;

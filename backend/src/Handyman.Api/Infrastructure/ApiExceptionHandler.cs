@@ -36,7 +36,9 @@ public sealed class InvalidParameterException(string parameter, string message)
 ///   job_not_assigned      Finish on a job that is not Assigned
 ///   job_not_done          Rate on a job that is not Done
 ///   bid_not_accepted      The bid is not the accepted bid of the job
-///   not_allowed           The user may not do this on the job
+///   not_allowed           The user may not do this on the job (rating: 409); a non-client on client-only endpoints (403, ForbiddenException)
+///   rating_pending        Client with a Done job they have not rated posts a request (409)
+///   photo_limit_reached   A job already has 5 photos (409)
 ///   invalid_stars         Stars outside 1..5
 ///   rating_job_mismatch   A rating belongs to another job
 ///   already_rated         The user already rated the job
@@ -79,6 +81,7 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger, IOp
         DomainException e => (StatusCodes.Status409Conflict, e.Code, "Conflict", e.Message),
         DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, JobNotOpen, "Conflict",
             "The job changed while you were working on it. It is no longer open."),
+        ForbiddenException e => (StatusCodes.Status403Forbidden, e.Code, "Forbidden", e.Message),
         NotFoundException e => (StatusCodes.Status404NotFound, e.Code, "Not found", e.Message),
         // Malformed JSON, wrong content type, unparsable route/query values: the framework's own 4xx.
         InvalidParameterException e => (StatusCodes.Status400BadRequest, ValidationFailed, "Validation failed", e.Message),

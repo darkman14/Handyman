@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Badge, Banner, Button, Card, Checkbox, ChoiceCard, ConfirmDialog, LoadingScreen, Screen, Stars, Text, TextField } from '.';
+import { Badge, Banner, Button, Card, Checkbox, ChoiceCard, ConfirmDialog, LoadingScreen, Photo, PhotoViewer, Radio, Screen, Stars, Text, TextField } from '.';
 
 describe('ChoiceCard', () => {
   it('is a labelled button showing its sub-text and handles press', async () => {
@@ -157,5 +157,51 @@ describe('Checkbox', () => {
     expect(box.props.accessibilityState.checked).toBe(checked);
     await fireEvent.press(box);
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Radio', () => {
+  it('is a radio with its state, labelled, and handles press', async () => {
+    const onPress = jest.fn();
+    await render(<Radio label="Plumbing" selected onPress={onPress} />);
+    const radio = screen.getByRole('radio', { name: 'Plumbing' });
+    expect(radio).toBeSelected();
+    await fireEvent.press(radio);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Card with onPress', () => {
+  it('is one labelled button', async () => {
+    const onPress = jest.fn();
+    await render(<Card accessibilityLabel="Open it" onPress={onPress}><Text>Inside</Text></Card>);
+    await fireEvent.press(screen.getByRole('button', { name: 'Open it' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Photo and PhotoViewer', () => {
+  it('a thumbnail with onPress is a labelled button', async () => {
+    const onPress = jest.fn();
+    await render(<Photo uri="https://x/p.jpg" accessibilityLabel="Photo 1 of 2" onPress={onPress} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Photo 1 of 2' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('the viewer shows the photo with a Close button, and is gone when there is no photo', async () => {
+    const onClose = jest.fn();
+    const { rerender } = await render(<PhotoViewer uri="https://x/p.jpg" accessibilityLabel="Photo 1 of 1" closeLabel="Close" onClose={onClose} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await rerender(<PhotoViewer uri={null} accessibilityLabel="Photo" closeLabel="Close" onClose={onClose} />);
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+});
+
+describe('TextField inputRef', () => {
+  it('hands the input to the ref so a form can focus it', async () => {
+    const ref = { current: null as unknown };
+    await render(<TextField label="Street" value="" onChangeText={() => {}} inputRef={(r) => { ref.current = r; }} />);
+    expect(ref.current).toBeTruthy();
   });
 });
