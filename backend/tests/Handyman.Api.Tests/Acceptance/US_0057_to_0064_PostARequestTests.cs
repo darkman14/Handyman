@@ -1181,4 +1181,61 @@ public class US_0057_to_0064_PostARequestTests(ApiFactory factory) : IClassFixtu
 
         (await PhotoCount(jobId)).ShouldBe(0);
     }
+
+    [Theory]
+    [InlineData("image/jpeg", "%PDF-1.4 fake pdf content here")]
+    [InlineData("image/png", "ÿØÿà jpeg bytes declared as png")]
+    [InlineData("image/webp", "RIFF1234WAVE")]
+    [InlineData("image/heic", "plain text declared as heic")]
+    public async Task Confirming_a_file_whose_real_content_is_not_the_declared_image_type_is_400_and_the_file_is_deleted(string type, string content)
+    {
+        var (clientId, http) = await NewClient();
+        var jobId = await AddJob(clientId);
+        var (path, _) = await RequestUpload(http, jobId, type);
+        factory.Blobs.SimulateUpload(JobPhotoRules.Bucket, path, type, 100, System.Text.Encoding.Latin1.GetBytes(content));
+
+        (await ErrorFields(await Confirm(http, jobId, path))).ShouldBe(["path"]);
+
+        (await PhotoCount(jobId)).ShouldBe(0);
+        factory.Blobs.Deleted.ShouldContain($"{JobPhotoRules.Bucket}/{path}");
+    }
+
+    [Theory]
+    [InlineData("image/jpeg")]
+    [InlineData("image/png")]
+    [InlineData("image/webp")]
+    [InlineData("image/heic")]
+    [InlineData("image/heif")]
+    public async Task Confirming_a_file_whose_content_matches_its_declared_type_works(string type)
+    {
+        var (clientId, http) = await NewClient();
+        var jobId = await AddJob(clientId);
+
+        await AddPhoto(http, jobId, type);
+
+        (await PhotoCount(jobId)).ShouldBe(1);
+    }
+
+    [Theory]
+    [InlineData("title", 0x3164)]
+    [InlineData("street", 0x2800)]
+    [InlineData("title", 0x115F)]
+    [InlineData("street", 0xFFA0)]
+    public async Task Invisible_letters_are_400_even_next_to_visible_text(string field, int invisible)
+    {
+        var (_, http) = await NewClient();
+
+        (await ErrorFields(await Post(http, (field, "Ab" + (char)invisible + "c")))).ShouldBe([field]);
+        (await ErrorFields(await Post(http, (field, new string((char)invisible, 5))))).ShouldBe([field]);
+    }
+
+    [Fact]
+    public async Task Created_time_in_the_post_answer_has_microsecond_precision_like_every_later_read()
+    {
+        var (_, http) = await NewClient();
+
+        var posted = (await Json(await Post(http))).GetProperty("createdAt").GetDateTimeOffset();
+
+        (posted.Ticks % 10).ShouldBe(0);
+    }
 }

@@ -3,7 +3,7 @@ id: US-0060
 title: Client who owes a rating can't post
 epic: E04
 feature: F04.1
-status: ready
+status: done
 ---
 
 ## Story
@@ -49,9 +49,9 @@ As a worker who finished a job, I want the client to rate me before they can pos
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
+| AC1 | pass (Client_with_an_unrated_done_job..., Only_the_other_sides_rating..., Jobs_that_are_not_done_never_gate_posting; live not run: no seeded Done job in dev DB) | pass: "AC1 a client with a Done job and no rating of their own sees the message near the button..." (a fixture Done job; Ivana has no job on this DB so she is not gated here) |
+| AC2 | pass (Client_with_an_unrated_done_job..., Only_the_other_sides_rating..., Jobs_that_are_not_done_never_gate_posting; live not run: no seeded Done job in dev DB) | pass: "AC2 the gate is checked before the body" |
+| AC3 | pass (Client_with_an_unrated_done_job..., Only_the_other_sides_rating..., Jobs_that_are_not_done_never_gate_posting; live not run: no seeded Done job in dev DB) | pass: "AC3 a Done job with my own rating... does not block" |
+| AC4 | pass (Client_with_an_unrated_done_job..., Only_the_other_sides_rating..., Jobs_that_are_not_done_never_gate_posting; live not run: no seeded Done job in dev DB) | pass: "AC4 only Done jobs without my rating block", "two Done jobs, one rated by me and one not: gated" |
 
 ## Dev notes

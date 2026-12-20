@@ -58,6 +58,14 @@ public sealed class ConfirmJobPhotoHandler : ICommandHandler<ConfirmJobPhotoComm
             throw Invalid("This file can't be added. Use a JPEG, PNG, WebP or HEIC photo up to 10 MB.");
         }
 
+        // Storage only knows the type the uploader declared: the first bytes tell what the file really is.
+        var head = await _storage.ReadHeadAsync(JobPhotoRules.Bucket, path!, 16, ct);
+        if (JobPhotoRules.SniffKind(head) != JobPhotoRules.KindOf(JobPhotoRules.Normalize(info.ContentType)!))
+        {
+            await _storage.DeleteAsync(JobPhotoRules.Bucket, path!, ct);
+            throw Invalid("This file can't be added. Use a JPEG, PNG, WebP or HEIC photo up to 10 MB.");
+        }
+
         var photo = job.AddPhoto(path!, photoCount);
         _db.JobPhotos.Add(photo);
         await _db.SaveChangesAsync(ct);

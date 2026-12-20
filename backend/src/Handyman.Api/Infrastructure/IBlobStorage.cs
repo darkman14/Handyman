@@ -15,6 +15,10 @@ public interface IBlobStorage
     /// <summary>A signed URL for uploading one new object at <paramref name="path"/> (the path must not exist yet).</summary>
     Task<SignedUpload> CreateSignedUploadUrlAsync(string bucket, string path, CancellationToken ct = default);
 
+    /// <summary>The first <paramref name="count"/> bytes of the stored object (fewer for a short file), or null when there is no such object.
+    /// Used to check the real file type, because the type Storage records is only what the uploader declared.</summary>
+    Task<byte[]?> ReadHeadAsync(string bucket, string path, int count, CancellationToken ct = default);
+
     /// <summary>Type and size of the stored object, or null when there is no such object.</summary>
     Task<BlobInfo?> GetInfoAsync(string bucket, string path, CancellationToken ct = default);
 }

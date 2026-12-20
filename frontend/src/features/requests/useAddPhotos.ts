@@ -4,19 +4,18 @@ import { ApiError } from '@/api/client';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { en } from '@/i18n/en';
 import type { PickedPhoto } from '@/lib/pickPhotos';
-import { fill } from './requestUtils';
 import { requestKey, useReloadMyRequests } from './useMyRequests';
 import { uploadPhotos } from './uploadPhotos';
 
 /** What the person reads for a failed upload (US-0064 reactions). */
-export function photoErrorMessage(error: unknown, failed: number): string {
+export function photoErrorMessage(error: unknown): string {
   const p = en.requests.photos;
   if (error instanceof ApiError) {
     if (error.code === 'photo_limit_reached') return p.limit;
     if (error.code === 'job_not_open') return p.notOpen;
     if (error.status === 400) return p.invalid;
   }
-  return failed === 1 ? p.failedOne : fill(p.failedMany, { count: failed });
+  return p.uploadError;
 }
 
 /** Uploads photos to an existing request (the request page) and reloads it. */
@@ -35,7 +34,7 @@ export function useAddPhotos(jobId: string) {
     const outcome = await uploadPhotos(jobId, photos, (n, total) => setProgress({ n, total }));
     setProgress(null);
     busy.current = false;
-    if (outcome.failed > 0) setMessage(photoErrorMessage(outcome.error, outcome.failed));
+    if (outcome.failed > 0) setMessage(photoErrorMessage(outcome.error));
     await queryClient.invalidateQueries({ queryKey: requestKey(session?.user?.id, jobId) });
     void reloadList();
   };

@@ -62,6 +62,14 @@ public class JobPostAndPhotoTests
     }
 
     [Fact]
+    public void Post_truncates_the_created_time_to_microseconds()
+    {
+        var job = Job.Post(Guid.NewGuid(), 1, "Title", "Description long enough", 10, "Street", "1", null, null, null, null, null, new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero).AddTicks(1234567));
+
+        job.CreatedAt.Ticks.ShouldBe(new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero).AddTicks(1234560).Ticks);
+    }
+
+    [Fact]
     public void Home_area_is_set_once_and_never_overwritten()
     {
         var user = User.Register(Guid.NewGuid(), "+381600000301", UserRole.Client, "Petar");

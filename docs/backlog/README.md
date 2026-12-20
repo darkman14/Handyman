@@ -16,7 +16,7 @@ docs/backlog/
     BUG-0003-bidder-sees-house-number.md
 ```
 
-- Epics map 1:1 to the build slices in `docs/workflow.md` section 7 (E01 = slice 1, …).
+- Epics map 1:1 to the build slices in `docs/workflow.md` section 7 (E01 = slice 1, …). Exception: `E00-platform` holds technical stories that serve every slice (developer tooling); their story front matter adds `owner: platform-dev`.
 - IDs never change and are never reused. Next free number = highest in `board.md` + 1.
 
 ## Statuses

@@ -80,6 +80,27 @@ public class SupabaseStorage(HttpClient http, IOptions<SupabaseOptions> options)
         e.ValueKind == System.Text.Json.JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.Number
             ? v.GetInt64() : null;
 
+    public async Task<byte[]?> ReadHeadAsync(string bucket, string path, int count, CancellationToken ct = default)
+    {
+        using var request = Request(HttpMethod.Get, $"{Base}/object/authenticated/{bucket}/{path}");
+        request.Headers.Range = new RangeHeaderValue(0, count - 1);
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        if (response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.BadRequest) return null;
+        response.EnsureSuccessStatusCode();
+
+        // A server that ignores Range sends the whole file: read only the first bytes and drop the rest.
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        var buffer = new byte[count];
+        var read = 0;
+        while (read < count)
+        {
+            var n = await stream.ReadAsync(buffer.AsMemory(read, count - read), ct);
+            if (n == 0) break;
+            read += n;
+        }
+        return buffer[..read];
+    }
+
     private sealed record SignedUploadBody(string Url);
 
     private sealed record SignedUrl(string SignedURL);

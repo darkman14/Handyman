@@ -16,18 +16,20 @@ public sealed class GetMyJobHandler : IQueryHandler<GetMyJobQuery, ClientJobResp
 {
     private readonly ReadDbContext _db;
     private readonly IBlobStorage _storage;
+    private readonly ILogger<GetMyJobHandler> _log;
 
-    public GetMyJobHandler(ReadDbContext db, IBlobStorage storage)
+    public GetMyJobHandler(ReadDbContext db, IBlobStorage storage, ILogger<GetMyJobHandler> log)
     {
         _db = db;
         _storage = storage;
+        _log = log;
     }
 
     public async Task<ClientJobResponse> Handle(GetMyJobQuery query, CancellationToken ct)
     {
         await ClientCaller.Require(_db.Users, query.ClientId, ct);
         var jobs = _db.Jobs.Where(j => j.Id == query.JobId && j.ClientId == query.ClientId);
-        var found = await ClientJobProjection.Load(_db, jobs, _storage, ct);
+        var found = await ClientJobProjection.Load(_db, jobs, _storage, _log, ct);
         return found.FirstOrDefault() ?? throw new NotFoundException("job");
     }
 }

@@ -1232,14 +1232,16 @@ public class BUGFIX_Bug0018_SeedLockAttackTests
         try
         {
             var cs = db.GetConnectionString();
-            await Exec(cs, "create function app.qa18_slow() returns trigger language plpgsql as $$ begin perform pg_sleep(20); return new; end $$; create trigger qa18_slow before insert on app.bids for each row execute function app.qa18_slow();");
+            await Exec(cs, "create function app.qa18_slow() returns trigger language plpgsql as $$ begin perform pg_sleep(300); return new; end $$; create trigger qa18_slow before insert on app.bids for each row execute function app.qa18_slow();");
             var first = Task.Run(async () => await Record.ExceptionAsync(() => RunSteps(cs, admin, typeof(SeedDevSampleJobsStep))));
-            var deadline = DateTime.UtcNow.AddSeconds(30);
+            var deadline = DateTime.UtcNow.AddSeconds(120);
             while (DateTime.UtcNow < deadline && await Count(cs, "SELECT count(*) FROM pg_stat_activity WHERE wait_event = 'PgSleep' AND datname = current_database()") == 0)
                 await Task.Delay(50);
+            (await Count(cs, "SELECT count(*) FROM pg_stat_activity WHERE wait_event = 'PgSleep' AND datname = current_database()")).ShouldBeGreaterThan(0, "the first host must be inside the slow insert before the second one starts (slow machine?)");
             var second = Task.Run(() => RunSteps(cs, admin, typeof(SeedDevSampleJobsStep)));
-            var queued = DateTime.UtcNow.AddSeconds(10);
+            var queued = DateTime.UtcNow.AddSeconds(120);
             while (DateTime.UtcNow < queued && await Count(cs, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND database = (SELECT oid FROM pg_database WHERE datname = current_database()) AND NOT granted") == 0) await Task.Delay(50); // second host waits behind the lock
+            (await Count(cs, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted")).ShouldBeGreaterThan(0, "the second host must be queued behind the first host lock before the first is killed");
             await Exec(cs, "drop trigger qa18_slow on app.bids"); // takes effect for the second host; the first is killed next
             await Count(cs, "SELECT count(*) FROM (SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE wait_event = 'PgSleep' AND datname = current_database()) x");
             (await first).ShouldNotBeNull();

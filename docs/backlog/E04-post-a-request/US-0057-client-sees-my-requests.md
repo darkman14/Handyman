@@ -3,7 +3,7 @@ id: US-0057
 title: Client sees My requests
 epic: E04
 feature: F04.2
-status: ready
+status: done
 ---
 
 ## Story
@@ -62,11 +62,11 @@ As a client waiting for someone to fix my dishwasher, I want to see all the requ
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
-| AC6 | | |
+| AC1 | pass (seeded jobs absent in dev DB; fields and bid count by US_0057_to_0064_PostARequestTests.List_returns_only_the_callers_jobs_with_every_field_and_the_full_address, Bid_count_and_bids_exclude_withdrawn...) | pass: us-0057 "AC1 the home shows Post request and My requests; a row has number, title, trade, neighborhood, status, bid count and date" and "workers and the admin see no Post request and no My requests" (fixtures on a new client; the seeded Ana job is absent on this DB) |
+| AC2 | pass (live 23 jobs, 20 + 3; List_pages_25_jobs..., Jobs_with_the_same_created_time...) | pass: "AC2 the list shows only my own requests" |
+| AC3 | pass (live and Cursor_of_the_page_boundary_never_repeats_or_skips_jobs_when_45_jobs_share_one_created_time) | pass (mocked pages): "AC3 mocked: 25 requests...", "exactly 20 requests", "Load more works with the keyboard" |
+| AC4 | pass (List_for_a_client_without_requests_is_an_empty_page; live Petar empty) | pass: "AC4 a client with no requests sees the empty message and Post request" |
+| AC5 | pass (live 8 bad cursors 400; Invalid_cursors_are_400..., Well_formed_base64_with_the_wrong_content_is_400_naming_cursor, Cursor_variants_of_a_real_cursor...) | pass: "AC5 an invalid cursor is a 400 validation_failed naming cursor" (4 values incl. 2000 chars; a 10 KB cursor is blocked by the browser/server request-line limit, not testable from a page) |
+| AC6 | n/a for API (app only); API side: 200/400/404 problem answers checked | pass: "AC6 loading state...", "failed list shows the error with Try again", "when Load more fails...", "Refresh reloads from the first page" |
 
 ## Dev notes

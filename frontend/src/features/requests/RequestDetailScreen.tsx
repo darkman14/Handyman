@@ -64,7 +64,8 @@ function Photos({ job }: { job: ClientJob }) {
           />
         ))}
       </View>
-      {canAdd ? <AddPhotos room={room} onPicked={(picked) => void upload.add(picked)} disabled={!!upload.progress} /> : null}
+      {/* Always mounted: it hides its own buttons at room 0 but keeps its notice ("You can add up to 5 photos."). */}
+      <AddPhotos room={canAdd ? room : 0} onPicked={(picked) => void upload.add(picked)} disabled={!!upload.progress} />
       {upload.progress ? (
         <Text>{fill(en.requests.photos.uploadingProgress, { n: upload.progress.n, total: upload.progress.total })}</Text>
       ) : null}

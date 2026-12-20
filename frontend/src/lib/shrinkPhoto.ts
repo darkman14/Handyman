@@ -5,6 +5,9 @@ export const MAX_SIDE = 2000;
 
 export type Asset = { uri: string; width?: number; height?: number; fileSize?: number; mimeType?: string | null };
 
+/** Types the API accepts (workflow: JPEG, PNG, WebP, HEIC). Anything else is left alone so the API refuses it. */
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+
 const sizeOf = async (uri: string): Promise<number> => (await (await fetch(uri)).blob()).size;
 
 /**
@@ -13,6 +16,11 @@ const sizeOf = async (uri: string): Promise<number> => (await (await fetch(uri))
  * the API still checks type and size.
  */
 export async function shrinkPhoto(asset: Asset): Promise<PickedPhoto> {
+  const declared = (asset.mimeType ?? '').toLowerCase();
+  if (declared && !IMAGE_TYPES.includes(declared)) {
+    // A browser can draw an SVG or similar and would turn it into a JPEG; a file of another type is not a photo.
+    return { uri: asset.uri, contentType: declared, sizeBytes: asset.fileSize ?? (await sizeOf(asset.uri)) };
+  }
   try {
     const { width = 0, height = 0 } = asset;
     const actions = Math.max(width, height) > MAX_SIDE ? [{ resize: width >= height ? { width: MAX_SIDE } : { height: MAX_SIDE } }] : [];

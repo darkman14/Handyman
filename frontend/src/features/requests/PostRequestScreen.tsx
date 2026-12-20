@@ -65,6 +65,8 @@ function RequestForm({ me }: { me: Me }) {
   const [areaLabel, setAreaLabel] = useState<string | null>(home ? `${home.name}, ${home.parentName}` : null);
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [phase, setPhase] = useState<Phase>('idle');
+  // Photos are shrunk after they are picked; posting meanwhile would leave them out without a word.
+  const [pickingPhotos, setPickingPhotos] = useState(false);
   const [progress, setProgress] = useState<{ n: number; total: number } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const submitting = useRef(false);
@@ -103,7 +105,7 @@ function RequestForm({ me }: { me: Me }) {
   };
 
   const onValid = async (v: Values) => {
-    if (submitting.current) return;
+    if (submitting.current || pickingPhotos) return;
     submitting.current = true;
     setFormError(null);
     setPhase('posting');
@@ -180,7 +182,7 @@ function RequestForm({ me }: { me: Me }) {
         {field('title', f.titleLabel, { placeholder: f.titlePlaceholder, ...single })}
         {field('description', f.descriptionLabel, { multiline: true })}
 
-        <PhotosField photos={photos} onChange={setPhotos} disabled={busy} />
+        <PhotosField photos={photos} onChange={setPhotos} disabled={busy} onPickingChange={setPickingPhotos} />
 
         <Text variant="heading" role="header">{f.addressHeading}</Text>
         <Controller
@@ -214,6 +216,7 @@ function RequestForm({ me }: { me: Me }) {
             title={phase === 'uploading' ? (progress ? fill(f.uploadingProgress, { n: progress.n, total: progress.total }) : f.uploading) : f.submit}
             onPress={submit}
             loading={busy}
+            disabled={pickingPhotos}
           />
           <Button variant="secondary" title={f.cancel} onPress={() => router.replace(HOME)} disabled={busy} />
         </View>

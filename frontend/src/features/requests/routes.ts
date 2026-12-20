@@ -2,6 +2,6 @@
 export const NEW_REQUEST = '/requests/new' as never;
 export const HOME = '/home' as never;
 export const requestRoute = (id: string) => ({ pathname: '/requests/[id]', params: { id } }) as never;
-/** Back on home after posting: `failed` is the number of photos that did not upload. */
+/** Back on home after posting. One param on purpose: `posted` is the number of photos that did not upload ("0" = none), so no half-applied pair of params can be read. */
 export const postedRoute = (failed: number) =>
-  ({ pathname: '/home', params: failed > 0 ? { posted: '1', failed: String(failed) } : { posted: '1' } }) as never;
+  ({ pathname: '/home', params: { posted: String(failed) } }) as never;

@@ -34,7 +34,7 @@ public sealed class ListMyJobsHandler : IQueryHandler<ListMyJobsQuery, MyJobsPag
 
         // One more than a page tells whether there is a next page.
         var ordered = jobs.OrderByDescending(j => j.CreatedAt).ThenByDescending(j => j.Id).Take(PageSize + 1);
-        var items = await ClientJobProjection.Load(_db, ordered, storage: null, ct);
+        var items = await ClientJobProjection.Load(_db, ordered, storage: null, log: null, ct);
 
         if (items.Count <= PageSize) return new MyJobsPageResponse(items, null);
         items.RemoveAt(PageSize);

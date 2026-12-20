@@ -192,8 +192,6 @@ export const en = {
       notOpen: 'Photos can only be added while the request is open.',
       uploadError: 'Something went wrong. Try again.',
       none: 'No photos yet',
-      failedOne: "1 photo couldn't be uploaded. Try again.",
-      failedMany: "{count} photos couldn't be uploaded. Try again.",
       uploadingProgress: 'Uploading photo {n} of {total}',
     },
     detail: {

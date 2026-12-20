@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { en } from '@/i18n/en';
 import { canTakePhoto, type PickedPhoto } from '@/lib/pickPhotos';
@@ -7,15 +8,17 @@ import { usePhotoPicker } from './usePhotoPicker';
 const NOTICES = {
   limit: en.requests.photos.limit,
   denied: en.requests.photos.denied,
+  invalid: en.requests.photos.invalid,
   error: en.requests.photos.uploadError,
 } as const;
 
-type Props = { room: number; onPicked: (photos: PickedPhoto[]) => void; disabled?: boolean };
+type Props = { room: number; onPicked: (photos: PickedPhoto[]) => void; disabled?: boolean; onPickingChange?: (picking: boolean) => void };
 
 /** "Add photos" (and "Take photo" on phones). Hidden when no room is left; its notices stay visible. */
-export function AddPhotos({ room, onPicked, disabled }: Props) {
+export function AddPhotos({ room, onPicked, disabled, onPickingChange }: Props) {
   const { spacing } = useTheme();
   const { pick, picking, notice } = usePhotoPicker(room);
+  useEffect(() => onPickingChange?.(picking), [picking, onPickingChange]);
   const go = async (source: 'library' | 'camera') => {
     const photos = await pick(source);
     if (photos.length) onPicked(photos);

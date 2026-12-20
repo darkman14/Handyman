@@ -32,6 +32,30 @@ public static class JobPhotoRules
         return Extensions.ContainsKey(type) ? type : null;
     }
 
+    /// <summary>The kind of image the first bytes really are ("jpeg", "png", "webp", "heic"), or null when they are none of the allowed ones.</summary>
+    public static string? SniffKind(byte[]? head)
+    {
+        if (head is null) return null;
+        if (head.Length >= 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF) return "jpeg";
+        if (head.Length >= 8 && head.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A })) return "png";
+        if (head.Length >= 12 && head.AsSpan(0, 4).SequenceEqual("RIFF"u8) && head.AsSpan(8, 4).SequenceEqual("WEBP"u8)) return "webp";
+        if (head.Length >= 12 && head.AsSpan(4, 4).SequenceEqual("ftyp"u8))
+        {
+            var brand = System.Text.Encoding.ASCII.GetString(head, 8, 4);
+            if (brand is "heic" or "heix" or "hevc" or "hevx" or "heim" or "heis" or "hevm" or "hevs" or "mif1" or "msf1" or "heif") return "heic";
+        }
+        return null;
+    }
+
+    /// <summary>The kind a declared (normalized) MIME type promises; HEIC and HEIF are one family.</summary>
+    public static string KindOf(string contentType) => contentType switch
+    {
+        "image/jpeg" => "jpeg",
+        "image/png" => "png",
+        "image/webp" => "webp",
+        _ => "heic",
+    };
+
     public static string NewPath(Guid jobId, string contentType) =>
         $"jobs/{jobId:D}/{Guid.NewGuid():N}.{Extensions[contentType]}";
 
@@ -54,7 +78,7 @@ public static class ClientJobProjection
         string HouseNumber, string? Entrance, string? Floor, string? Apartment, string? AddressNote, JobStatus Status, DateTimeOffset CreatedAt);
 
     /// <summary>Photos are signed and filled in only when <paramref name="storage"/> is given (single job); else Photos is null.</summary>
-    public static async Task<List<ClientJobResponse>> Load(ReadDbContext db, IQueryable<Job> orderedJobs, IBlobStorage? storage, CancellationToken ct)
+    public static async Task<List<ClientJobResponse>> Load(ReadDbContext db, IQueryable<Job> orderedJobs, IBlobStorage? storage, ILogger? log, CancellationToken ct)
     {
         var rows = await orderedJobs.Select(j => new JobRow(j.Id, j.Number, j.Title, j.Description, j.TradeId, j.AreaId, j.Street,
             j.HouseNumber, j.Entrance, j.Floor, j.Apartment, j.AddressNote, j.Status, j.CreatedAt)).ToListAsync(ct);
@@ -95,7 +119,15 @@ public static class ClientJobProjection
             if (storage is not null)
             {
                 signed = [];
-                foreach (var photo in photos) signed.Add(await JobPhotoRules.ToResponse(storage, photo, ct));
+                foreach (var photo in photos)
+                {
+                    try { signed.Add(await JobPhotoRules.ToResponse(storage, photo, ct)); }
+                    catch (Exception e) when (e is not OperationCanceledException)
+                    {
+                        // One missing or unsignable file must not take the page down: leave that photo out.
+                        log?.LogWarning("Photo {PhotoId} of job {JobId} could not be signed ({ErrorType}); left out.", photo.Id, r.Id, e.GetType().Name);
+                    }
+                }
             }
             var bids = bidsByJob.GetValueOrDefault(r.Id) ?? [];
             result.Add(new ClientJobResponse(r.Id, r.Number, r.Title, r.Description, trades[r.TradeId], areas[r.AreaId], r.Street,

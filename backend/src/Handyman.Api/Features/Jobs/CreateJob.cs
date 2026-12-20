@@ -117,7 +117,7 @@ internal static class RequestText
         var length = Length(value);
         if (length < min || length > max || !IsClean(value, multiline))
         {
-            errors[field] = min == 1 ? $"Enter a value of at most {max} characters." : $"Enter {min} to {max} characters, without control characters.";
+            errors[field] = $"Enter {min} to {max} characters, without control or invisible characters.";
             return null;
         }
         return value;
@@ -130,11 +130,16 @@ internal static class RequestText
         if (value.Length == 0) return null;
         if (Length(value) > max || !IsClean(value, multiline))
         {
-            errors[field] = $"Enter at most {max} characters, without control characters.";
+            errors[field] = $"Enter at most {max} characters, without control or invisible characters.";
             return null;
         }
         return value;
     }
+
+    /// <summary>Letters and marks that draw nothing: combining grapheme joiner, Hangul fillers, Khmer inherent vowels, Mongolian
+    /// variation selectors, braille blank, halfwidth Hangul filler. Refused like the other invisible characters.</summary>
+    private static readonly HashSet<int> Invisible =
+        [0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180B, 0x180C, 0x180D, 0x180E, 0x180F, 0x2800, 0x3164, 0xFFA0];
 
     private static int Length(string value) => value.EnumerateRunes().Count();
 
@@ -147,6 +152,7 @@ internal static class RequestText
                 return false;
             i += consumed;
             if (System.Text.Rune.IsControl(rune) && !(multiline && rune.Value is '\n' or '\r' or '\t')) return false;
+            if (Invisible.Contains(rune.Value)) return false;
             if (System.Text.Rune.GetUnicodeCategory(rune) is System.Globalization.UnicodeCategory.Format
                 or System.Globalization.UnicodeCategory.LineSeparator
                 or System.Globalization.UnicodeCategory.ParagraphSeparator) return false;

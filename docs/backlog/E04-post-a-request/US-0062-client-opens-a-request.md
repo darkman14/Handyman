@@ -3,7 +3,7 @@ id: US-0062
 title: Client opens one of their requests
 epic: E04
 feature: F04.2
-status: ready
+status: done
 ---
 
 ## Story
@@ -65,10 +65,10 @@ As a client, I want to open a request I posted and see exactly what I sent and e
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (Get_job_returns_the_full_address...) | pass: "AC1 a row opens the request page with number, title, status, trade, date, description and the full address" |
+| AC2 | pass (bids newest first, no phone: live JSON scan and Get_job_returns_the_full_address_and_the_bids...) | pass: "AC2 bids newest first...; no phone anywhere; withdrawn bids are absent", "AC2 accepted bid is labelled Hired..." |
+| AC3 | pass (Get_job_without_optional_fields_and_bids_has_nulls...) | pass: "AC3 a request without entrance, floor, apartment, note or bids shows only what exists" |
+| AC4 | pass (live 404 job_not_found for another client's and unknown id; non-guid 404) | pass: "AC4 deep link and reload...", "another client's request id, an unknown id and a malformed id show not found..." |
+| AC5 | pass (BUG-0057 fixed, verified live 2026-12-19: GET job 200 with the surviving photos after one object was deleted)| pass: "AC5 a slow call shows the loading state; a failing call shows the error and Try again recovers"; 390 px, long text and dark mode pass |
 
 ## Dev notes

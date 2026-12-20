@@ -6,10 +6,10 @@ import { AddPhotos } from './AddPhotos';
 import { MAX_PHOTOS } from './usePhotoPicker';
 import { fill } from './requestUtils';
 
-type Props = { photos: PickedPhoto[]; onChange: (photos: PickedPhoto[]) => void; disabled?: boolean };
+type Props = { photos: PickedPhoto[]; onChange: (photos: PickedPhoto[]) => void; disabled?: boolean; onPickingChange?: (picking: boolean) => void };
 
 /** The form's "Photos (optional)" section: add, thumbnails with Remove, and the counter. */
-export function PhotosField({ photos, onChange, disabled }: Props) {
+export function PhotosField({ photos, onChange, disabled, onPickingChange }: Props) {
   const { spacing } = useTheme();
   const t = en.requests.photos;
   return (
@@ -35,7 +35,7 @@ export function PhotosField({ photos, onChange, disabled }: Props) {
           </View>
         </>
       ) : null}
-      <AddPhotos room={MAX_PHOTOS - photos.length} onPicked={(added) => onChange([...photos, ...added])} disabled={disabled} />
+      <AddPhotos room={MAX_PHOTOS - photos.length} onPicked={(added) => onChange([...photos, ...added])} disabled={disabled} onPickingChange={onPickingChange} />
     </View>
   );
 }

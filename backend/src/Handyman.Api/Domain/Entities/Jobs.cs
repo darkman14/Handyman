@@ -34,6 +34,12 @@ public class Job
 
     public const int MaxPhotos = 5;
 
+    private static DateTimeOffset TruncateToMicroseconds(DateTimeOffset time)
+    {
+        var utc = time.ToUniversalTime();
+        return new DateTimeOffset(utc.Ticks - utc.Ticks % 10, TimeSpan.Zero);
+    }
+
     /// <summary>A new Open job. Text must already be trimmed and validated; optional fields are null when empty.</summary>
     public static Job Post(Guid clientId, int tradeId, string title, string description, int areaId, string street, string houseNumber,
         string? entrance, string? floor, string? apartment, string? addressNote, int? storeId, DateTimeOffset now) => new()
@@ -51,7 +57,7 @@ public class Job
         Apartment = apartment,
         AddressNote = addressNote,
         StoreId = storeId,
-        CreatedAt = now.ToUniversalTime(),
+        CreatedAt = TruncateToMicroseconds(now), // Postgres keeps microseconds; the entity holds what reads return
     };
 
     /// <summary>Photos can be added only while the job is Open and has fewer than <see cref="MaxPhotos"/> photos.</summary>

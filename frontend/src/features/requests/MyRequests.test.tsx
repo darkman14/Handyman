@@ -162,16 +162,29 @@ describe('US-0057 My requests', () => {
   });
 
   it('shows "Request posted" once after posting, then clears the param', async () => {
-    mockParams = { posted: '1' };
+    mockParams = { posted: '0' };
     await renderHome();
     expect(await screen.findByLabelText('Request posted')).toBeTruthy();
-    expect(mockSetParams).toHaveBeenCalledWith({ posted: undefined, failed: undefined });
+    expect(mockSetParams).toHaveBeenCalledWith({ posted: undefined });
   });
 
   it('US-0063 AC3 says how many photos did not upload when the request was posted anyway', async () => {
-    mockParams = { posted: '1', failed: '1' };
+    mockParams = { posted: '1' };
     await renderHome();
     expect(await screen.findByLabelText("Request posted, but 1 photo couldn't be uploaded. Open the request to try again.")).toBeTruthy();
+  });
+
+  it('BUG-0066 keeps the photo-failure banner after the param is cleared and the screen renders again', async () => {
+    mockParams = { posted: '2' };
+    await renderHome();
+    const message = "Request posted, but 2 photos couldn't be uploaded. Open the request to try again.";
+    expect(await screen.findByLabelText(message)).toBeTruthy();
+    // setParams cleared the param: the next render sees none, and must not replace the banner.
+    mockParams = {};
+    await press('Refresh');
+    await waitFor(() => expect(listCalls.length).toBeGreaterThan(1));
+    expect(screen.getByLabelText(message)).toBeTruthy();
+    expect(screen.queryByLabelText('Request posted')).toBeNull();
   });
 
   it('US-0059 AC2 gives a worker no Post request, no My requests, and never calls the list', async () => {

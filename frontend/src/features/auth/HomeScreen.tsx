@@ -12,7 +12,7 @@ import { SignOutControl } from './SignOutControl';
 import { PROFILE } from '@/features/profile/routes';
 import { formatPhone } from './phone';
 
-/** The "Request posted" banner after the new-request form (`posted=1`, `failed=n` photos). */
+/** The "Request posted" banner after the new-request form (`posted=n`: n photos did not upload). */
 function postedMessage(failed: number): string {
   if (failed <= 0) return en.requests.posted;
   return failed === 1 ? en.requests.postedPhotosFailedOne : fill(en.requests.postedPhotosFailedMany, { count: failed });
@@ -22,17 +22,17 @@ function postedMessage(failed: number): string {
 export function HomeScreen() {
   const { session } = useAuth();
   const router = useRouter();
-  const params = useLocalSearchParams<{ posted?: string; failed?: string }>();
+  const params = useLocalSearchParams<{ posted?: string }>();
   const me = useMe();
   const reloadRequests = useReloadMyRequests();
   const phone = session?.user?.phone;
   // One-shot: remember the confirmation, then drop the params so a reload or a shared link does not repeat it.
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
-    if (params.posted !== '1') return;
-    setNotice(postedMessage(Number(params.failed) || 0));
-    router.setParams({ posted: undefined, failed: undefined } as never);
-  }, [params.posted, params.failed, router]);
+    if (params.posted === undefined) return;
+    setNotice(postedMessage(Number(params.posted) || 0));
+    router.setParams({ posted: undefined } as never);
+  }, [params.posted, router]);
 
   if (me.isPending) return <LoadingScreen label={en.home.loading} />;
 

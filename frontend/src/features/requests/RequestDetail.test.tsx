@@ -217,7 +217,7 @@ describe('US-0063 photos on the request page', () => {
     pick.mockResolvedValueOnce({ photos: [photo(1)], denied: false });
     await renderDetail();
     await press('Add photos');
-    expect(await screen.findByText("1 photo couldn't be uploaded. Try again.")).toBeTruthy();
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add photos' })).toBeTruthy();
   });
 
@@ -239,5 +239,40 @@ describe('US-0063 photos on the request page', () => {
     await renderDetail();
     await press('Add photos');
     expect(await screen.findByText("This file can't be added. Use a JPEG, PNG, WebP or HEIC photo up to 10 MB.")).toBeTruthy();
+  });
+
+  it('BUG-0063 keeps "You can add up to 5 photos." when the pick fills the last slots and Add photos goes away', async () => {
+    current.body = job({ photoCount: 2, photos: [stored(1), stored(2)] });
+    pick.mockResolvedValueOnce({ photos: [1, 2, 3, 4].map(photo), denied: false });
+    await renderDetail();
+    await press('Add photos');
+    expect(await screen.findByRole('button', { name: 'Photo 5 of 5' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add photos' })).toBeNull();
+    expect(screen.getByText('You can add up to 5 photos.')).toBeTruthy();
+    expect(uploads).toHaveLength(3);
+  });
+
+  it('BUG-0064 a non-image file refused by the picker shows the file message, not "Something went wrong"', async () => {
+    pick.mockRejectedValueOnce(new Error('Unsupported file type: text/plain. Only images and videos are supported.'));
+    await renderDetail();
+    await press('Add photos');
+    expect(await screen.findByText("This file can't be added. Use a JPEG, PNG, WebP or HEIC photo up to 10 MB.")).toBeTruthy();
+    expect(screen.queryByText('Something went wrong. Try again.')).toBeNull();
+  });
+
+  it('BUG-0064 any other picker failure stays "Something went wrong"', async () => {
+    pick.mockRejectedValueOnce(new Error('boom'));
+    await renderDetail();
+    await press('Add photos');
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
+  });
+
+  it('BUG-0065 a 5xx on the upload URL says "Something went wrong. Try again."', async () => {
+    uploadBody = json(500, {});
+    pick.mockResolvedValueOnce({ photos: [photo(1)], denied: false });
+    await renderDetail();
+    await press('Add photos');
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
+    expect(screen.queryByText(/couldn't be uploaded/)).toBeNull();
   });
 });

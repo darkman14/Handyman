@@ -71,7 +71,7 @@ const fillRequired = async () => {
 };
 const submit = () => press('Post request');
 const postedWith = (failed: number) =>
-  expect(mockReplace).toHaveBeenCalledWith({ pathname: '/home', params: failed ? { posted: '1', failed: String(failed) } : { posted: '1' } });
+  expect(mockReplace).toHaveBeenCalledWith({ pathname: '/home', params: { posted: String(failed) } });
 
 describe('US-0058 post a request', () => {
   it('AC1 pre-fills the home neighborhood and posts the typed request, then lands on home with "Request posted"', async () => {
@@ -302,6 +302,22 @@ describe('US-0063 photos on the form', () => {
     await press('Remove photo 1 of 2');
     expect(await screen.findByText('1 of 5')).toBeTruthy();
     expect(screen.getByLabelText('Photo 1 of 1')).toBeTruthy();
+  });
+
+  it('AC1 does not post while a picked photo is still being prepared, and then posts it with the request', async () => {
+    let finish!: () => void;
+    pick.mockReturnValueOnce(new Promise((r) => { finish = () => r({ photos: [photo(1)], denied: false }); }));
+    await renderForm();
+    await fillRequired();
+    await press('Add photos');
+    fireEvent.press(await screen.findByRole('button', { name: 'Post request' }));
+    expect(posts).toHaveLength(0);
+    await act(async () => finish());
+    expect(await screen.findByText('1 of 5')).toBeTruthy();
+    await submit();
+    await waitFor(() => postedWith(0));
+    expect(posts).toHaveLength(1);
+    expect(uploadCalls.confirms).toHaveLength(1);
   });
 
   it('AC1 offers Take photo on phones', async () => {
