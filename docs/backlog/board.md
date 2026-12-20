@@ -37,7 +37,7 @@
 | US-0062 | Client opens one of their requests | E04 | done |
 | US-0063 | Client adds photos to a request | E04 | done |
 | US-0064 | Photo rules are enforced by the API | E04 | done |
-| US-0065 | Developer checks, fixes and starts the local stack with one set of scripts | E00 | draft |
+| US-0065 | Developer checks, fixes and starts the local stack with one set of scripts | E00 | ready |
 | BUG-0001 | Referral code uniqueness bypassed by tab/nbsp/newline padding (US-0012 AC4) | E01 | fixed |
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
 | BUG-0003 | AC2 rule misses IServiceProvider / plain DbContext in handlers (US-0016 AC2, low) | E01 | fixed |

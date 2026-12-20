@@ -3,7 +3,7 @@ id: US-0065
 title: Developer checks, fixes and starts the local stack with one set of scripts
 epic: E00
 feature: F00.1
-status: draft
+status: ready
 owner: platform-dev
 ---
 
