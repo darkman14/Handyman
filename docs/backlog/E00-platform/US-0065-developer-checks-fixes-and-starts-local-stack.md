@@ -3,7 +3,7 @@ id: US-0065
 title: Developer checks, fixes and starts the local stack with one set of scripts
 epic: E00
 feature: F00.1
-status: in-qa
+status: done
 owner: platform-dev
 ---
 
@@ -147,3 +147,5 @@ Implemented by platform-dev. Logic is in node (`scripts/lib/dev-common.mjs`, `de
 - `dev-up` starts `dotnet bin/<config>/<tfm>/Handyman.Api.dll` from the API folder (same content root as `dotnet run`, so `appsettings.Local.json` is found), Development; the API binds `0.0.0.0:5080` itself. Log: `backend/src/Handyman.Api/bin/dev-api.log`.
 - Test-only env overrides: `DEV_API_PORT`, `DEV_BUCKET`, `DEV_ENV_FILE` (doctor/config). Tests: `node --test scripts/tests/dev-scripts.test.mjs` (10 tests, pass; about 2 minutes because each port lookup starts PowerShell on Windows).
 - The Linux/macOS branch of the port lookup (`lsof`, `ss`, `ps`) was written but not run (Windows machine only).
+
+- 2026-12-20 (tech lead): AC1-AC6, AC8-AC15, AC18 verified by platform-dev; `dev-doctor` and `dev-up` run by the human on the real stack, both fine (AC5, AC16). Not verified live: AC7 `--fix --restart-supabase` and half-up wording, AC8 stale-build WARN, AC4 access-denied path, AC17 build-failure and health-timeout paths, Linux/macOS code. Accepted by the human.
