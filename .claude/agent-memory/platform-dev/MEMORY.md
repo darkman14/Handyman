@@ -1,3 +1,4 @@
 - [Docker in WSL](env_docker_wsl.md) — start Supabase through the WSL Linux CLI, not Windows npx
 - [Frontend toolchain quirks](env_frontend_toolchain.md) — TS6 types, RNTL14 test-renderer, npmrc, BOM in .env.local
 - [OpenAPI build quirks](env_openapi_build.md) — file name dots, Microsoft.OpenApi pin, EF version alignment
+- [Dev scripts design](env_dev_scripts.md) — node lib behind .sh/.ps1 wrappers; testing limits (5080 hard-coded)
