@@ -22,6 +22,14 @@ public class NotFoundException(string thing) : Exception($"The {thing.Replace('_
     public virtual string Code => $"{Thing}_not_found";
 }
 
+/// <summary>The caller is signed in but not allowed to do this (for example a worker posting a request). The API maps it to 403 with <see cref="Code"/>.</summary>
+public sealed class ForbiddenException(string code, string message) : Exception(message)
+{
+    public string Code { get; } = code;
+
+    public static ForbiddenException NotAllowed() => new("not_allowed", "Your account is not allowed to do this.");
+}
+
 /// <summary>The signed-in caller has no profile yet (404 <c>profile_missing</c>); the app sends them to onboarding.</summary>
 public sealed class ProfileMissingException() : NotFoundException("profile")
 {

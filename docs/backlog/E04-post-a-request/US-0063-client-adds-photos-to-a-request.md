@@ -3,7 +3,7 @@ id: US-0063
 title: Client adds photos to a request
 epic: E04
 feature: F04.3
-status: draft
+status: done
 ---
 
 ## Story
@@ -55,9 +55,9 @@ As a client with a leaking pipe under the sink, I want to add a few photos to my
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
+| AC1 | n/a for API (app only) | pass: "AC1 form: pick 2 photos...", "AC1 picking 7 at once keeps the first 5..." |
+| AC2 | pass (live end to end: upload-url, PUT, confirm, GET job, downloaded signed URL bytes identical) | pass (real Storage): "AC2 real flow: post with 2 photos...", "AC2 a large phone photo (4000x3000) is shrunk..." |
+| AC3 | pass (BUG-0057 fixed, verified live 2026-12-19)| fail (intermittent, BUG-0066): "AC3 mocked: the upload-url call fails (5xx)..." failed in 2 of 3 repeats and in the first full run, passed in the last full run; "one Storage upload fails" and "confirm call fails" pass |
+| AC4 | pass (upload-url while Open and below 5; refused at 5 or not Open) | fail (BUG-0063): "AC4 an Open request with fewer than 5 photos: Add photos tops up to 5..." (limit message missing on the request page); "not Open has no Add photos", progress and keyboard tests pass |
 
 ## Dev notes

@@ -29,7 +29,8 @@ test.describe('US-0009 stay signed in and sign out', () => {
     await expect(page.getByText(`Signed in as ${ANA.shown}`)).toBeVisible();
     await expect(page).toHaveURL(/\/home$/);
     // BUG-0023: no navigation header with the raw route name, only the screen's own title.
-    await expect(page.getByRole('heading')).toHaveCount(1);
+    // Since E04 a client's home also has the "My requests" section heading (US-0057): two headings, no route name.
+    await expect(page.getByRole('heading')).toHaveText(['Welcome', 'My requests']);
     await expect(page.getByText('home', { exact: true })).toHaveCount(0);
   });
 

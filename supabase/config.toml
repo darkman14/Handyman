@@ -118,7 +118,13 @@ enabled = true
 # The maximum file size allowed (e.g. "5MB", "500KB").
 file_size_limit = "50MiB"
 
-# Uncomment to configure local storage buckets
+# Job photos (E04): private, uploads and downloads only through signed URLs from the API.
+[storage.buckets.job-photos]
+public = false
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]
+
+# Example of another bucket:
 # [storage.buckets.images]
 # public = false
 # file_size_limit = "50MiB"

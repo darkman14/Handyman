@@ -8,7 +8,8 @@ import { HomeScreen } from './HomeScreen';
 
 const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace, push: jest.fn() }),
+  useRouter: () => ({ replace: mockReplace, push: jest.fn(), setParams: jest.fn() }),
+  useLocalSearchParams: () => ({}),
   usePathname: () => '/home',
   useGlobalSearchParams: () => ({}),
 }));
@@ -19,7 +20,8 @@ const signOut = supabase.auth.signOut as jest.Mock;
 const session = (token: string) => ({ access_token: token, user: { id: 'u1', phone: '381600000201' } });
 const fetchMock = jest.fn();
 
-const ME = { id: 'u1', phone: '381600000201', role: 'client', name: 'Ana Marković', worker: null };
+// A worker: a client home also loads My requests, which would add calls these /api/me tests don't count.
+const ME = { id: 'u1', phone: '381600000201', role: 'worker', name: 'Ana Marković', worker: { bio: null, approved: true, trades: [], areas: [] } };
 
 const json = (status: number, body?: object) =>
   new Response(body ? JSON.stringify(body) : null, { status, headers: { 'content-type': 'application/problem+json' } });

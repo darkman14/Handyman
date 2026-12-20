@@ -204,7 +204,7 @@ test.describe('US-0025 see my profile', () => {
   test('AC4 GET /api/me returns only the caller: a client has id, phone, role, name and worker null; a worker has the worker block', async ({ page, browser }) => {
     await signIn(page, ANA, /\/home$/);
     const ana = await apiMe(page);
-    expect(Object.keys(ana).filter((k) => k !== 'status').sort()).toEqual(['id', 'name', 'phone', 'role', 'worker']);
+    expect(Object.keys(ana).filter((k) => k !== 'status').sort()).toEqual(['homeArea', 'id', 'name', 'phone', 'role', 'worker']); // homeArea added by E04 (US-0058)
     expect(ana).toMatchObject({ status: 200, role: 'client', phone: '+381600000201', name: 'Ana Marković', worker: null });
     const ctx = await browser.newContext();
     const p2 = await ctx.newPage();

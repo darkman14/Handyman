@@ -3,7 +3,7 @@ id: US-0061
 title: Store code is attached to the client's first request
 epic: E04
 feature: F04.1
-status: draft
+status: done
 ---
 
 ## Story
@@ -49,9 +49,9 @@ As a partner store, I want the client's first request to remember which store's 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
+| AC1 | pass (live: VRACAR01 with spaces and lower case linked the first job to store 1) | n/a (no app UI in E04) |
+| AC2 | pass (live: second job with store code not linked) | n/a (no app UI in E04) |
+| AC3 | pass (live: unknown code gives the same 201) | n/a (no app UI in E04) |
+| AC4 | pass (live: body storeId ignored on a client with a valid code only linked by code; Body_fields_for_client_status_number_store...) | n/a (no app UI in E04) |
 
 ## Dev notes

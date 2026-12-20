@@ -12,3 +12,6 @@ export { ConfirmDialog } from './ConfirmDialog';
 export { LoadingScreen } from './LoadingScreen';
 export { Banner } from './Banner';
 export { Checkbox } from './Checkbox';
+export { Radio } from './Radio';
+export { Photo } from './Photo';
+export { PhotoViewer } from './PhotoViewer';

@@ -1,0 +1,1 @@
+- [E04 UI conventions](ui_conventions_e04.md) — RNTL async gotcha, locale-safe tests, photo split, banner params, test helpers

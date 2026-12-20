@@ -18,7 +18,7 @@ const fill = (template: string, vars: Record<string, string | number>) =>
 
 type LevelQuery = { isPending: boolean; isFetching: boolean; refetch: () => unknown };
 
-function LevelState({ query }: { query: LevelQuery }) {
+export function LevelState({ query }: { query: LevelQuery }) {
   const { spacing } = useTheme();
   if (query.isPending) return <View style={{ height: spacing.xxl * 3 }}><LoadingScreen label={en.onboarding.areasLoading} /></View>;
   return (

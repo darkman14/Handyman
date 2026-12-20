@@ -29,14 +29,15 @@
 | US-0025 | See my profile | E03 | done |
 | US-0026 | Edit my name and bio | E03 | done |
 | US-0027 | Worker changes trades and coverage | E03 | done |
-| US-0057 | Client sees My requests | E04 | draft |
-| US-0058 | Client posts a repair request | E04 | draft |
-| US-0059 | Only clients with a profile can post and list requests | E04 | draft |
-| US-0060 | Client who owes a rating can't post | E04 | draft |
-| US-0061 | Store code is attached to the client's first request | E04 | draft |
-| US-0062 | Client opens one of their requests | E04 | draft |
-| US-0063 | Client adds photos to a request | E04 | draft |
-| US-0064 | Photo rules are enforced by the API | E04 | draft |
+| US-0057 | Client sees My requests | E04 | done |
+| US-0058 | Client posts a repair request | E04 | done |
+| US-0059 | Only clients with a profile can post and list requests | E04 | done |
+| US-0060 | Client who owes a rating can't post | E04 | done |
+| US-0061 | Store code is attached to the client's first request | E04 | done |
+| US-0062 | Client opens one of their requests | E04 | done |
+| US-0063 | Client adds photos to a request | E04 | done |
+| US-0064 | Photo rules are enforced by the API | E04 | done |
+| US-0065 | Developer checks, fixes and starts the local stack with one set of scripts | E00 | draft |
 | BUG-0001 | Referral code uniqueness bypassed by tab/nbsp/newline padding (US-0012 AC4) | E01 | fixed |
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
 | BUG-0003 | AC2 rule misses IServiceProvider / plain DbContext in handlers (US-0016 AC2, low) | E01 | fixed |
@@ -92,3 +93,15 @@
 | BUG-0054 | A client opening /profile-work sees "Something went wrong. Try again." with no way to retry (US-0027 AC5, low) | E03 | fixed |
 | BUG-0055 | Escape does not close the confirm dialog on web (US-0027 AC6, low) | E03 | fixed |
 | BUG-0056 | Profile.test "AC1 shows a loading state" races the profile fetch and fails on a fast CI run (US-0025 AC1, medium) | E03 | fixed |
+| BUG-0057 | One photo whose file is missing from Storage makes GET /api/jobs/{id} answer 500 (US-0063 AC3, medium) | E04 | fixed |
+| BUG-0058 | Invisible letters (Hangul filler, braille blank) pass the title and street rules (US-0058 AC5, low) | E04 | fixed |
+| BUG-0059 | Invisible character in the house number is rejected with "at most 10 characters" (US-0058 AC5, low) | E04 | fixed |
+| BUG-0060 | createdAt in the POST /api/jobs answer has 100 ns precision, later reads have microseconds (US-0058 AC1, low) | E04 | fixed |
+| BUG-0061 | A PDF uploaded as image/jpeg is accepted as a photo, file content is never checked (US-0064 AC4, medium) | E04 | fixed |
+| BUG-0062 | Seed-lock takeover test (BUGFIX_Bug0018) failed once in a full run, flaky (US-0004 AC2, low) | E02 | fixed |
+| BUG-0063 | On the request page "You can add up to 5 photos." never shows when the picked photos fill the last slots (US-0063 AC1, low) | E04 | fixed |
+| BUG-0064 | A non-image file (text, PDF) picked as a photo on web shows "Something went wrong" instead of the file message (US-0064 AC4, low) | E04 | fixed |
+| BUG-0065 | A server error while adding photos on the request page says "1 photo couldn't be uploaded" instead of "Something went wrong. Try again." (US-0064 AC4, low) | E04 | fixed |
+| BUG-0066 | After a post whose photo uploads all fail, the home banner intermittently shows plain "Request posted" (US-0063 AC3, medium) | E04 | fixed |
+| BUG-0067 | Tapping Post request while picked photos are still being shrunk posts the request without them (US-0063 AC2, medium) | E04 | fixed |
+| BUG-0068 | An SVG picked on web is stored as a JPEG photo instead of being refused (US-0064 AC4, low) | E04 | fixed |

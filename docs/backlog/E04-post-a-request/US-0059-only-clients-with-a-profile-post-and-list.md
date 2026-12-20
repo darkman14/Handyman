@@ -3,7 +3,7 @@ id: US-0059
 title: Only clients with a profile can post and list requests
 epic: E04
 feature: F04.1
-status: draft
+status: done
 ---
 
 ## Story
@@ -47,9 +47,9 @@ As a client, I want only real, signed-up clients to be able to post requests, so
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
+| AC1 | pass (live for 303/103/no token; Caller_without_a_profile..., Worker_and_admin..., Blocked_user..., Missing_or_invalid_token...) | pass: "AC1 no profile: both endpoints answer 404 profile_missing... and the app goes to onboarding" |
+| AC2 | pass (live for 303/103/no token; Caller_without_a_profile..., Worker_and_admin..., Blocked_user..., Missing_or_invalid_token...) | pass: "AC2 worker (Nikola, approved)...", "AC2 pending worker (Stefan) and admin..." |
+| AC3 | pass (live for 303/103/no token; Caller_without_a_profile..., Worker_and_admin..., Blocked_user..., Missing_or_invalid_token...) | pass: "AC3 blocked client..." (a fixture client, not Petar) |
+| AC4 | pass (live for 303/103/no token; Caller_without_a_profile..., Worker_and_admin..., Blocked_user..., Missing_or_invalid_token...) | pass: "AC4 no token and a bad token answer 401 unauthorized" |
 
 ## Dev notes

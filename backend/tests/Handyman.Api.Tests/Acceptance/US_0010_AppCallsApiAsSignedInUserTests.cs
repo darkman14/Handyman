@@ -33,7 +33,7 @@ public class US_0010_AppCallsApiAsSignedInUserTests(ApiFactory factory) : IClass
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         response.Content.Headers.ContentType!.MediaType.ShouldBe("application/json");
         using var doc = await Json(response);
-        doc.RootElement.EnumerateObject().Select(p => p.Name).ShouldBe(["id", "phone", "role", "name", "worker"]);
+        doc.RootElement.EnumerateObject().Select(p => p.Name).ShouldBe(["id", "phone", "role", "name", "worker", "homeArea"]);
         doc.RootElement.GetProperty("id").GetGuid().ShouldBe(id);
     }
 

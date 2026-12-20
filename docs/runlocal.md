@@ -136,6 +136,12 @@ The easiest way is the shared test environment (`workflow.md` section 6, Step 5)
 - `EXPO_PUBLIC_*` values from `frontend/.env.local` are baked into the export. After changing them (or any app code), rebuild: run without `E2E_SKIP_BUILD`, and stop any server already on 8081 first, because it would be reused with the old build.
 - Stop `npm run web` (also port 8081) before running e2e.
 
+### Storage bucket `job-photos`
+
+Request photos live in the private bucket `job-photos` (10 MiB per file; JPEG, PNG, WebP, HEIC). Local Supabase creates it from `[storage.buckets.job-photos]` in `supabase/config.toml` when the stack starts. A Supabase that was already running when the config changed needs `npx supabase stop` then `npx supabase start` once (data is kept; `stop` without `--no-backup` preserves volumes). Check in Studio (<http://localhost:54323>, Storage) that the bucket exists and is not public.
+
+Shared test environment (hosted project `handyman-test`) does not read `config.toml`: create the bucket once in the dashboard (Storage, New bucket, name `job-photos`, public off, file size limit 10 MB, allowed MIME types `image/jpeg, image/png, image/webp, image/heic, image/heif`). Same for production.
+
 ## 7. Reset to a clean database
 
 ```bash

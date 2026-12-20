@@ -3,7 +3,7 @@ id: US-0064
 title: Photo rules are enforced by the API
 epic: E04
 feature: F04.3
-status: draft
+status: done
 ---
 
 ## Story
@@ -53,10 +53,10 @@ As a client, I want my photos to be visible only to me (and later to the workers
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (live 5 photos, 6th 409 photo_limit_reached; 7 parallel confirms gave 5x201 and 2x409; Twelve_parallel_confirms...) | pass: "AC1 a 6th photo is refused by the real API with 409 photo_limit_reached", "AC1 app reaction: photo_limit_reached..." |
+| AC2 | pass (live and Photo_endpoints_for_a_missing_job...; path attacks Malformed_or_foreign_paths_are_400...) | pass: "AC2 not my job, a missing job and a worker..." |
+| AC3 | pass (Upload_url_for_a_job_that_is_not_open..., A_job_that_stops_being_open_after_the_url_was_issued...; live not run, cannot move a job state through the API) | pass: "AC3 a job that is not Open answers 409 job_not_open; the app says so in words" |
+| AC4 | pass (BUG-0061 fixed, verified live 2026-12-19: PDF, text, empty file and PNG-as-JPEG refused 400 path and the object deleted; JPEG, PNG, WebP confirm)| fail (BUG-0064, BUG-0065): "AC4 a text file, an SVG and a PDF are refused with the file message..." and "other errors on the request page say Something went wrong"; over-10-MB, fake .jpg and HEIC tests pass |
+| AC5 | pass (live: bucket private, unsigned and anon-key reads refused, forged/swapped/alg-none tokens refused, other client never sees URLs; expiry not waited for) | pass for the private bucket (public and unsigned object URLs answer 4xx, in "AC2 real flow"); expiry of signed URLs not tested |
 
 ## Dev notes

@@ -3,7 +3,7 @@ id: US-0058
 title: Client posts a repair request
 epic: E04
 feature: F04.1
-status: draft
+status: done
 ---
 
 ## Story
@@ -95,11 +95,11 @@ As a client with a broken dishwasher, I want to describe the problem and tell wh
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
-| AC6 | | |
+| AC1 | pass (live; Post_creates_an_open_job...). Low: BUG-0060 createdAt precision differs from reads | pass: "AC1 Petar: neighborhood pre-filled with Neimar, Vračar; post lands on My requests..." |
+| AC2 | pass (Optional_address_fields_left_empty_or_blank_come_back_as_null, Multi_line_fields_keep_line_breaks...) | pass: "AC2 optional fields are saved trimmed; left empty (or spaces) they are stored as null" |
+| AC3 | pass (live 301 Deram then Fontana kept; Six_parallel_first_posts..., A_client_who_owes_a_rating_and_has_no_home_neighborhood...) | pass: "AC3 a new client has no neighborhood; the first post sets the home neighborhood...", "Petar posting in Čubura keeps his home Neimar", "a 409 rating_pending never sets the home neighborhood" |
+| AC4 | pass (Missing_or_blank_neighborhood_street_and_house_number_are_400...). Low: BUG-0059 wrong message for invisible char | pass: "AC4 empty neighborhood, street and house number..." |
+| AC5 | pass (BUG-0058 fixed, verified live 2026-12-19; invisible letters in title, street, house number, note give 400 with one message) (Wrong_json_shapes_are_400..., Single_line_fields_refuse_invisible_and_control_characters) | pass: "AC5 trade, title and description messages; every typed value stays", "AC5 per-field 400 answers from the API..." |
+| AC6 | pass for API (two parallel posts create two jobs; app prevents double tap) | pass: "AC6 two quick taps send exactly one request", "a 5xx shows the error near the button...", "a network failure..."; keyboard, Tab order, 390 px with 44 px targets, dark mode and large font also pass |
 
 ## Dev notes

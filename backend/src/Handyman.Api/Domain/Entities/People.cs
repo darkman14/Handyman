@@ -22,6 +22,14 @@ public class User
     }
 
     public void Rename(string name) => Name = name;
+
+    /// <summary>The first successful request sets the home neighborhood; it is never overwritten. Returns true when it was set.</summary>
+    public bool SetHomeAreaIfEmpty(int areaId)
+    {
+        if (HomeAreaId is not null) return false;
+        HomeAreaId = areaId;
+        return true;
+    }
 }
 
 public class WorkerProfile
