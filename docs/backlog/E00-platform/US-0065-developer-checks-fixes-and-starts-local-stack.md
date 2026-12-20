@@ -3,7 +3,7 @@ id: US-0065
 title: Developer checks, fixes and starts the local stack with one set of scripts
 epic: E00
 feature: F00.1
-status: ready
+status: in-qa
 owner: platform-dev
 ---
 
@@ -118,6 +118,32 @@ Decided by the human on 2026-12-18:
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
+| AC1 | PASS dev: Git Bash, PS 5.1, node test | |
+| AC2 | PASS dev: Git Bash, PS 5.1 (python http.server), node test; owner PID/name/command/start + prompt text | |
+| AC3 | PASS dev: `n` and Enter keep it (curl still 200), `y` stops, exit 0 (node test with --tty and piped answers; a real keyboard prompt was not driven) | |
+| AC4 | PASS dev: no tty refuses (exit 1), `--yes` stops (exit 0), both shells; the access-denied path is untested (no second user available) | |
+| AC5 | PASS dev: 9 lines in the specified order, exit 0, both shells | |
+| AC6 | PASS dev: `DOCKER_HOST` unset + `WSL_USER=root` gives `reachable through WSL as user root`; without WSL_USER: FAIL with next step and Supabase lines SKIP | |
+| AC7 | PARTIAL dev: Supabase down simulated with `DOCKER_IP=127.0.0.2` (4 FAIL, bucket SKIP, prints `npx supabase start`, restarts nothing, exit 1). Real `supabase stop` and `--fix --restart-supabase` not run (forbidden); half-up wording (`stop` then `start`) untested | |
+| AC8 | PASS dev: nothing on port gives FAIL naming dev-up; non-API listener gives FAIL naming process and PID (node test, port overridden by env DEV_API_PORT). Stale build WARN not provoked (needs a rebuild next to the running API); the comparison ran as OK against the live Release API | |
+| AC9 | PASS dev: tested with a throw-away bucket via env DEV_BUCKET=doctor-test (FAIL, `--fix` creates it private 10485760 bytes + 5 MIME types verified through the API, second `--fix` says already there); bucket deleted afterwards. `job-photos` itself untouched. Studio view not looked at | |
+| AC10 | PASS dev: PLAYWRIGHT_BROWSERS_PATH pointed at an empty folder: FAIL with exact command, nothing installed without `--fix`; with `--fix` it ran the install and the line became OK. The real browser folder was not touched | |
+| AC11 | PASS dev: 6 doctor runs (ok/fix/fail variants) captured, none contains the anon key, service key or JWT secret; scripts never reference local-credentials.md or appsettings.Local.json | |
+| AC12 | PASS dev: 5 tries with 2000 ms pauses (node test, fake endpoint); real run with unreachable Supabase prints `(failed after N tries)`; `--tries 1` reports at once | |
+| AC13 | PASS dev: node test, fake endpoint answers from try 3 gives OK `(passed after 3 tries)`, counted. Not provoked on real Storage | |
+| AC14 | PASS dev: Chromium missing, bucket not found, non-API on port: no retries, no tries note. Not-retried `.env.dev.local` setting: missing WSL_USER is retried like the rest (see Dev notes) | |
+| AC15 | PASS dev: warnings exit 0, FAIL exits 1; summary shows counts and needed retries | |
+| AC16 | NOT VERIFIED dev: 5080 is held by the tech lead's Release API, and the API port is fixed by Program.cs (Development). Build/start/wait code is untested end to end | |
+| AC17 | PARTIAL dev: port taken, non-interactive: prints the owner, builds and starts nothing, exit 1 (both shells). Build-failure and health-timeout paths untested | |
+| AC18 | PASS dev: runlocal.md section 6 (4 rows) and section 9 (6 rows), `.env.dev.local.example` (WSL_USER, SUPABASE_CMD) | |
 
 ## Dev notes
+Implemented by platform-dev. Logic is in node (`scripts/lib/dev-common.mjs`, `dev-port.mjs`, `dev-doctor.mjs`, `dev-up.mjs`); each `scripts/dev-port|dev-doctor|dev-up` `.sh` and `.ps1` is a thin wrapper, so messages, flags and exit codes are identical by construction. Node is already needed by `dev-token`. Exit codes: 0 ok, 1 failed or not stopped, 2 usage.
+- Names kept as proposed. New optional settings in `.env.dev.local`: `WSL_USER` (AC6) and `SUPABASE_CMD` (the command printed and run for start/stop when `npx supabase` cannot work from this shell; Docker in WSL needs it).
+- Wrappers pass `--tty` when a person is at the keyboard (`[ -t 0 ]` / `[Console]::IsInputRedirected`) because node cannot detect a terminal in Git Bash (mintty).
+- Build-current check (Q2): the API process start time vs `Handyman.Api.dll` mtime in the bin folder of the configuration the process runs from (taken from its command line). A 200 on `/health` counts as the API only when the body has `"status":"ok"`.
+- Playwright: the revision comes from `frontend/node_modules/playwright-core/browsers.json`; it checks `chromium-<rev>` and `chromium_headless_shell-<rev>` (`INSTALLATION_COMPLETE`) in the browsers folder (honours `PLAYWRIGHT_BROWSERS_PATH`).
+- Deviation: a missing `WSL_USER` is not a separate "report at once" case; the Docker line is retried and its next step mentions the setting.
+- `dev-up` starts `dotnet bin/<config>/<tfm>/Handyman.Api.dll` from the API folder (same content root as `dotnet run`, so `appsettings.Local.json` is found), Development; the API binds `0.0.0.0:5080` itself. Log: `backend/src/Handyman.Api/bin/dev-api.log`.
+- Test-only env overrides: `DEV_API_PORT`, `DEV_BUCKET`, `DEV_ENV_FILE` (doctor/config). Tests: `node --test scripts/tests/dev-scripts.test.mjs` (10 tests, pass; about 2 minutes because each port lookup starts PowerShell on Windows).
+- The Linux/macOS branch of the port lookup (`lsof`, `ss`, `ps`) was written but not run (Windows machine only).

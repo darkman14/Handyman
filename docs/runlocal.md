@@ -115,6 +115,10 @@ The easiest way is the shared test environment (`workflow.md` section 6, Step 5)
 | Supabase status and keys | `npx supabase status` |
 | Open Supabase Studio | <http://localhost:54323> |
 | Run the API | `dotnet run --project backend/src/Handyman.Api` |
+| Check the local stack (Docker/WSL, Supabase, bucket, API build, Playwright) | `./scripts/dev-doctor.sh` (PowerShell: `./scripts/dev-doctor.ps1`). `--fix` creates a missing `job-photos` bucket and installs Chromium; `--restart-supabase` (with `--fix`) also restarts Supabase; `--tries <n>` (default 5) and `--retry-delay <seconds>` (default 2) set the retries; exit 0 unless a required check fails |
+| Tests for these scripts (no Supabase needed) | `node --test scripts/tests/dev-scripts.test.mjs` |
+| Run the API from a fresh build and wait until it answers | `./scripts/dev-up.sh` (PowerShell: `./scripts/dev-up.ps1`); `--debug` for a Debug build, `--yes` to stop whatever holds 5080, `--timeout <seconds>` (default 60). Log: `backend/src/Handyman.Api/bin/dev-api.log` |
+| Who owns a port, stop it after confirmation | `./scripts/dev-port.sh 5080` (PowerShell: `./scripts/dev-port.ps1 5080`); `--yes` skips the question. Without a terminal it only reports and exits non-zero |
 | Run the web app | `cd frontend && npm run web` |
 | Run the mobile app | `cd frontend && npx expo start` |
 | Backend tests | `dotnet test backend` |
@@ -175,6 +179,12 @@ dotnet run --project backend/src/Handyman.Api
 | Phone can't reach the API | Use `LAN_IP` (section 5), same Wi-Fi, and open ports 5080 and 54321 in the firewall |
 | Backend tests fail to start containers | Docker must be running; tests use their own Postgres container, not local Supabase |
 | Stale data or broken seed | Reset (section 7) |
+| "Port already in use" (5080 or 8081) | `scripts/dev-port 5080` names the process (PID, name, command, start time) and asks before stopping it; `--yes` to stop without asking. `scripts/dev-up` does this check itself |
+| API runs an old build (new code has no effect) | `scripts/dev-doctor` shows `WARN API build is current` with both times; run `scripts/dev-up` (builds, restarts, waits for `/health`) |
+| Bucket `job-photos` missing (photo upload fails) | `scripts/dev-doctor --fix` creates it (private, 10 MiB, JPEG/PNG/WebP/HEIC/HEIF); running it again is harmless |
+| Playwright browser missing (`npm run e2e` says the executable does not exist) | `scripts/dev-doctor --fix`, or `cd frontend && npx playwright install chromium` |
+| `docker` prints nothing in Git Bash (Docker runs in WSL) | Set `WSL_USER` in `.env.dev.local`; `dev-doctor` then reaches Docker through `wsl -u <user> -- docker`. If `npx supabase start` fails on volume mounts, set `SUPABASE_CMD` too (see `.env.dev.local.example`) |
+| `dev-doctor` says Supabase is not healthy | Run the commands it prints (`npx supabase start`, preceded by `npx supabase stop` when the stack is half up), or `scripts/dev-doctor --fix --restart-supabase`. It never restarts Supabase otherwise |
 
 ## 10. Working with Claude Code
 
