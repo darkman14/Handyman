@@ -3,7 +3,7 @@ id: US-0070
 title: Open jobs load 20 at a time
 epic: E05
 feature: F05.1
-status: draft
+status: ready
 ---
 
 ## Story

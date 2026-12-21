@@ -3,7 +3,7 @@ id: US-0071
 title: Only approved workers can see open jobs and bid
 epic: E05
 feature: F05.1
-status: draft
+status: ready
 ---
 
 ## Story

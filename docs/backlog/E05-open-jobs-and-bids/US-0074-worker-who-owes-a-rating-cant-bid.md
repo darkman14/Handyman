@@ -3,7 +3,7 @@ id: US-0074
 title: Worker who owes a rating can't bid
 epic: E05
 feature: F05.2
-status: draft
+status: ready
 ---
 
 ## Story
