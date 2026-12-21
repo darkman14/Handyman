@@ -50,10 +50,10 @@ As a client comparing offers, I want every bid to be complete and sensible and e
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass with BUG-0070 (low: a window under 1 microsecond gives 500). Exact boundaries: US_0069_to_0076_QaAdversarialTests.Window_start_and_length_boundaries_are_exact, US_0069_to_0076_QaAdversarialTests.Money_boundaries..., US_0069_to_0076_QaAdversarialTests.Note_length_counts_characters..., US_0069_to_0076_QaAdversarialTests.Control_and_invisible_characters... | |
+| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.A_second_bid_is_409_already_bid_also_after_withdrawing...; live) | |
+| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Two_simultaneous_identical_bids..., US_0069_to_0076_QaAdversarialTests.Eight_simultaneous_bids_from_one_worker...; live 6 parallel: one 201, five 409) | |
+| AC4 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Bid_on_a_job_that_is_not_open_is_409_job_not_open, Closed test) | |
+| AC5 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Unknown_unmatched_or_blocked_clients_jobs_are_404..., US_0069_to_0076_QaAdversarialTests.A_worker_who_dropped_the_neighborhood_after_listing...) | |
 
 ## Dev notes

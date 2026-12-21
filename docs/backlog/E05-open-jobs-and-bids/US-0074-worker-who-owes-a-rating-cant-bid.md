@@ -48,10 +48,10 @@ As a client whose job was just finished, I want the worker to rate me before the
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Worker_with_an_unrated_done_job_gets_409_rating_pending...; seeded Ivana Done job absent in dev DB) | |
+| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Worker_with_an_unrated_done_job_gets_409..., US_0069_to_0076_QaAdversarialTests.Check_order_...) | |
+| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Only_the_callers_own_missing_rating_gates_a_bid, US_0069_to_0076_QaAdversarialTests.Rating_given_clears_the_gate_and_the_next_bid_succeeds) | |
+| AC4 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Only_the_callers_own_missing_rating_gates_a_bid) | |
+| AC5 | pass (US_0069_to_0076_OpenJobsAndBidsTests.A_gated_worker_can_still_list_open_jobs_see_my_bids_and_withdraw) | |
 
 ## Dev notes

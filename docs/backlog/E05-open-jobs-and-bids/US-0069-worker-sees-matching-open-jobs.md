@@ -52,10 +52,10 @@ As an approved electrician, I want to see the open jobs in my trades and the nei
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (live + US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_lists_only_matching_open_jobs_of_unblocked_clients; seeded Milan job absent in dev DB, own job used) | |
+| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_lists_only_matching..., US_0069_to_0076_QaAdversarialTests.A_cancelled_job_disappears_a_blocked_client_hides...) | |
+| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_hides_a_job_with_my_bid_in_any_status..., live withdrawn then listed: hidden) | |
+| AC4 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_job_item_has_exactly_the_allowed_fields..., US_0069_to_0076_QaAdversarialTests.No_worker_response_leaks_address_beyond_street...; live raw JSON checked) | |
+| AC5 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_with_no_match_is_200_with_empty_items; live Nikola and Jelena 200 empty) | |
 
 ## Dev notes

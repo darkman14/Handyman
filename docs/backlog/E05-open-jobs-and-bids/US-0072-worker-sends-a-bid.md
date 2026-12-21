@@ -54,10 +54,10 @@ As a worker who found a job worth the drive, I want to send the client when I ca
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | n/a for the API (job summary comes from the open-jobs item, US-0069 AC4) | |
+| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Valid_bid_is_201_with_the_my_bids_shape..., live 201) | |
+| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.The_client_sees_the_new_bid_in_my_requests_without_a_phone; live /jobs/mine and /jobs/{id} show name and no phone; US_0069_to_0076_QaAdversarialTests.No_worker_response_leaks...) | |
+| AC4 | pass (US_0069_to_0076_QaAdversarialTests.No_worker_response_leaks_address_beyond_street..., live raw 201 searched for address markers and phones) | |
+| AC5 | pass for the API part: server 400 names the fields (US_0069_to_0076_OpenJobsAndBidsTests.Invalid_bodies_are_400..., US_0069_to_0076_QaAdversarialTests.Money_boundaries..., US_0069_to_0076_QaAdversarialTests.Missing_wrong_typed_or_oversized_bodies...) | |
 
 ## Dev notes

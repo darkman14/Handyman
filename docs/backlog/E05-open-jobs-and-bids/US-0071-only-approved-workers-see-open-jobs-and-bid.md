@@ -49,10 +49,10 @@ As a client letting a stranger into my home, I want only workers an admin has ap
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Pending_worker_cannot_list_or_bid...; live Stefan 403 worker_not_approved on both) | |
+| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.A_worker_sent_back_to_pending_is_refused_until_approved_again) | |
+| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Clients_and_admins_are_not_allowed_on_all_four_endpoints, US_0069_to_0076_QaAdversarialTests.Check_order_...; live Ana, Petar and admin 403 not_allowed) | |
+| AC4 | pass (US_0069_to_0076_OpenJobsAndBidsTests.No_profile_is_404..., US_0069_to_0076_QaAdversarialTests.Check_order_...; live 301 profile_missing) | |
+| AC5 | pass (US_0069_to_0076_OpenJobsAndBidsTests.No_token_is_401_on_all_four_endpoints, US_0069_to_0076_QaAdversarialTests.Garbled_expired_wrong_key_and_bad_sub_tokens_are_401_on_all_four_endpoints; live garbled and empty bearer 401). Note: the API on port 5080 answered 401 to valid dev tokens (issuer setting of that process, see BUG-0071 note); live checks ran on a copy of the same build on another port | |
 
 ## Dev notes

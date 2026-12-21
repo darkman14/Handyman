@@ -43,10 +43,10 @@ As a worker in a busy area, I want Open jobs to load quickly a page at a time an
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_page_20_then_5..., US_0069_to_0076_QaAdversarialTests.Exactly_20_is_one_page_and_21..., US_0069_to_0076_QaAdversarialTests.Jobs_with_one_identical_created_time_page...) | |
+| AC2 | n/a for the API part; no duplicate on page 2 is covered by US_0069_to_0076_QaAdversarialTests.Paging_stays_consistent_when_a_page_1_job_gets_a_bid... | |
+| AC3 | FAIL: BUG-0069 (cross-list cursor gives 200). Random, cut-off, empty, 7 KB, repeated and forged cursors pass (US_0069_to_0076_QaAdversarialTests.Tampered_cursors_are_400..., US_0069_to_0076_QaAdversarialTests.A_long_or_repeated_cursor...) | |
+| AC4 | pass (US_0069_to_0076_QaAdversarialTests.Paging_stays_consistent_when_a_page_1_job_gets_a_bid...) | |
+| AC5 | n/a for the API (app behavior) | |
 
 ## Dev notes
