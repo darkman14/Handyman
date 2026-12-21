@@ -3,7 +3,7 @@ id: US-0073
 title: Bid rules are enforced by the API
 epic: E05
 feature: F05.2
-status: ready
+status: in-progress
 ---
 
 ## Story

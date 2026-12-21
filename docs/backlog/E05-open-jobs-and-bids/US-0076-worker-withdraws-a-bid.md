@@ -3,7 +3,7 @@ id: US-0076
 title: Worker withdraws a bid
 epic: E05
 feature: F05.3
-status: ready
+status: in-progress
 ---
 
 ## Story

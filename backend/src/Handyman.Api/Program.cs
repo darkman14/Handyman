@@ -98,6 +98,10 @@ Handyman.Api.Features.Jobs.ListMyJobs.Map(api);
 Handyman.Api.Features.Jobs.GetMyJob.Map(api);
 Handyman.Api.Features.Jobs.RequestJobPhotoUpload.Map(api);
 Handyman.Api.Features.Jobs.ConfirmJobPhoto.Map(api);
+Handyman.Api.Features.Jobs.ListOpenJobs.Map(api);
+Handyman.Api.Features.Bids.CreateBid.Map(api);
+Handyman.Api.Features.Bids.ListMyBids.Map(api);
+Handyman.Api.Features.Bids.WithdrawBid.Map(api);
 
 app.Run();
 
