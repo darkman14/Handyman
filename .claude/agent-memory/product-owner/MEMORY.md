@@ -1,1 +1,1 @@
-- [Backlog naming and decisions](project_backlog_naming.md) — E00 platform + E01-E04 ids/folders, decided rules and codes (E03 2026-12-04, E04 Q1-Q10 decided by 2026-12-16), cursor paging rule, UI copy, seed mapping, shared US/BUG numbering
+- [Backlog naming and decisions](project_backlog_naming.md) — E00 platform + E01-E05 ids/folders, decided rules and codes (E03 2026-12-04, E04 Q1-Q10 by 2026-12-16, E05 Q1-Q8 decided 2026-12-21), cursor paging rule, UI copy, seed mapping, shared US/BUG numbering

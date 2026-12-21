@@ -142,7 +142,7 @@ Lists that can grow are paged with an opaque cursor: `?cursor=` (omit it for the
 
 Sign-in, SMS codes and token refresh are handled by Supabase Auth, so the API has no auth endpoints.
 
-Errors use RFC 7807 problem details with a stable `code` field (`profile_missing`, `rating_pending`, `job_not_open`, `photo_limit_reached`, `already_bid`, `not_allowed`, `user_blocked`, `validation_failed` with per-field errors, and `<thing>_not_found` such as `job_not_found`). On the public endpoints (`/trades`, `/areas`, `/r/{code}`, `/health`) an expired or invalid token is treated as anonymous, but a blocked user's valid token still gets `403`. On every other endpoint a missing or invalid token, or one with no valid `sub`, returns `401`; a blocked user returns `403` with code `user_blocked`.
+Errors use RFC 7807 problem details with a stable `code` field (`profile_missing`, `rating_pending`, `job_not_open`, `photo_limit_reached`, `already_bid`, `worker_not_approved`, `bid_not_active`, `not_allowed`, `user_blocked`, `validation_failed` with per-field errors, and `<thing>_not_found` such as `job_not_found`). On the public endpoints (`/trades`, `/areas`, `/r/{code}`, `/health`) an expired or invalid token is treated as anonymous, but a blocked user's valid token still gets `403`. On every other endpoint a missing or invalid token, or one with no valid `sub`, returns `401`; a blocked user returns `403` with code `user_blocked`.
 
 ---
 

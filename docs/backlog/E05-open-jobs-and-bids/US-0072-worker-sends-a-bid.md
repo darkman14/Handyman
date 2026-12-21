@@ -1,0 +1,63 @@
+---
+id: US-0072
+title: Worker sends a bid on an open job
+epic: E05
+feature: F05.2
+status: draft
+---
+
+## Story
+As a worker who found a job worth the drive, I want to send the client when I can come and what I charge, so that the client can compare me with others and hire me.
+
+## Acceptance criteria
+- **AC1** Given I am Marko and Milan's electrical job is in my Open jobs, when I tap it, then the bid form shows the job summary (number, title, description, trade, neighborhood, street) and the fields "Arrival date", "From", "To", "Diagnostic fee (RSD)", "Hourly rate (RSD)" and "Note (optional)", with "Send bid".
+- **AC2** Given a valid bid (tomorrow 10:00 to 12:00 local time, diagnostic fee 1500, hourly rate 2500, note "I bring spare switches"), when I tap "Send bid", then `POST /api/jobs/{id}/bids` answers `201` with the bid in the My bids item shape (decision Q7: bid id, status active, window in UTC, fees, note, created time; job number, title, trade, neighborhood with municipality, street, job status). The app returns to my home with "Bid sent"; the job is gone from Open jobs and appears at the top of My bids.
+- **AC3** Given Marko's bid was sent, when Milan opens My requests and the request page, then he sees "1 bid" and Marko's bid with name, rating, window, fees and note, and no phone (existing E04 views, `GET /api/jobs/mine`, `GET /api/jobs/{id}`).
+- **AC4** Given the `201` answer, when its raw JSON is inspected, then it contains no house number, entrance, floor, apartment, address note, client phone or worker phone.
+- **AC5** Given a field is missing or invalid on the form (no date, "To" not after "From", empty fee, non-numeric fee), when I tap "Send bid", then the app shows the message next to the field and sends nothing; a server `400 validation_failed` is shown on the named fields the same way, and everything I typed is kept. Exact limits: US-0073.
+
+## Business rules
+- The worker sends one bid: arrival window, diagnostic fee (RSD), hourly rate (RSD), optional note (workflow.md section 2, step 4).
+- Arrival window stored in UTC; end after start (E01 decision 2026-11-10). Money is whole RSD.
+- The client sees bids with the worker's name and rating, never the phone (workflow.md section 2).
+- Bid responses never contain the full address (workflow.md section 7, slice 5 tests).
+- Who may bid: US-0071; rules and refusals: US-0073; rating gate: US-0074.
+
+## UI notes
+- Route opened from an Open jobs row. Job summary at the top (read only), then the form (`react-hook-form` + `zod`). Date and time pickers in device local time (Europe/Belgrade in the pilot); the app converts to UTC. Fee fields numeric keyboard, whole dinars, shown with "RSD".
+- Field messages: "Pick a date", "Pick a start time", "Pick an end time", "The end must be after the start", "Enter the diagnostic fee", "Enter the hourly rate" (more in US-0073).
+- States: submitting (button loading, form disabled), success (home with banner "Bid sent"), server error "Something went wrong. Try again." near the button, values kept.
+- Direct load or reload of the bid route (web, shared link): go back to Open jobs, no error page (decision Q3).
+- Strings in `src/i18n/en.ts` (`bids` group).
+
+## Out of scope
+- Editing a bid; photos and job detail for workers (E06, decisions Q2/Q3); notifying the client (E08); hiring (E06).
+
+## Test notes
+- Seeded users: Marko Jovanović +381600000101 bids on Milan Kostić's job (+381600000202). Each test run bids only once per job, so API tests post their own jobs for Milan or a test client.
+- Edge cases: window crossing midnight; a device in another time zone (UTC stored correctly); fee 0 for diagnostic (allowed, decision Q4); reloading the bid page on web returns to Open jobs; note with emoji and Serbian letters (č, ć, đ, š, ž); note of only spaces is stored as no note; double tap on "Send bid" sends one request (second refusal is US-0073); dark mode and large font.
+
+## Open questions
+- none
+
+## Decisions
+- 2026-12-21 (Q3, decided by the human): no worker job detail in E05. The bid route opened directly (web reload, shared link) goes back to Open jobs; worker job detail with photos comes in E06.
+- 2026-12-21 (Q7, decided by the human): `POST /jobs/{id}/bids` answers `201` with the bid in the My bids item shape (US-0075).
+- 2026-12-21 (Q4, decided by the human): field limits in US-0073; diagnostic fee 0 is allowed.
+
+## Dependencies
+- Depends on US-0069 (Open jobs list). Shows up in E04 views (US-0057, US-0062) with no change there.
+
+## API contract
+<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+
+## QA results
+| Criterion | API (qa-api) | App (qa-app) |
+| --- | --- | --- |
+| AC1 | | |
+| AC2 | | |
+| AC3 | | |
+| AC4 | | |
+| AC5 | | |
+
+## Dev notes
