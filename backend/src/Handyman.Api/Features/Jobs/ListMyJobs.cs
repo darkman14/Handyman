@@ -47,7 +47,7 @@ public sealed class ListMyJobsHandler : IQueryHandler<ListMyJobsQuery, MyJobsPag
         Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes($"{createdAt.UtcTicks}_{id:N}"))
             .TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    private static (DateTimeOffset CreatedAt, Guid Id)? DecodeCursor(string? cursor)
+    internal static (DateTimeOffset CreatedAt, Guid Id)? DecodeCursor(string? cursor)
     {
         if (string.IsNullOrEmpty(cursor)) return null;
         var invalid = new InvalidParameterException("cursor", "The cursor is not valid. Start again from the first page.");

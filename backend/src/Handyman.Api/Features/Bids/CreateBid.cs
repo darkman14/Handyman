@@ -1,6 +1,12 @@
 using Handyman.Api.Auth;
 using Handyman.Api.Cqrs;
 using Handyman.Api.Data;
+using Handyman.Api.Domain;
+using Handyman.Api.Domain.Entities;
+using Handyman.Api.Features.Jobs;
+using Handyman.Api.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Handyman.Api.Features.Bids;
 
@@ -26,7 +32,72 @@ public sealed record CreateBidCommand(Guid WorkerId, Guid JobId, CreateBidReques
 
 public sealed class CreateBidHandler : ICommandHandler<CreateBidCommand, BidResponse>
 {
-    public Task<BidResponse> Handle(CreateBidCommand command, CancellationToken ct) => throw new NotImplementedException();
+    public const int MaxNoteLength = 500;
+    public const int MaxMoney = 100_000;
+    public static readonly TimeSpan StartLeeway = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan MaxStartAhead = TimeSpan.FromDays(30);
+    public static readonly TimeSpan MaxWindow = TimeSpan.FromHours(12);
+
+    private readonly AppDbContext _db;
+
+    public CreateBidHandler(AppDbContext db) => _db = db;
+
+    public async Task<BidResponse> Handle(CreateBidCommand command, CancellationToken ct)
+    {
+        var workerId = command.WorkerId;
+        var request = command.Request;
+        await WorkerCaller.Require(_db.Users, workerId, ct);
+        await WorkerCaller.RequireApproved(_db.WorkerProfiles, workerId, ct);
+
+        // One bid action per worker at a time (released at commit): a double tap sees the first bid and gets 409 already_bid.
+        // The unique index (job_id, worker_id) stays the last line of defence.
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({"bid:" + workerId}, 0))", ct);
+
+        // The rating gate comes before the body (decision Q5, same as POST /api/jobs). Only the worker's own missing rating counts.
+        var owesRating = await _db.Jobs.AnyAsync(j => j.Status == JobStatus.Done
+            && _db.Bids.Any(b => b.Id == j.AcceptedBidId && b.WorkerId == workerId)
+            && !_db.Ratings.Any(r => r.JobId == j.Id && r.RaterId == workerId), ct);
+        if (owesRating)
+            throw new DomainException("rating_pending", "Rate your finished job before sending a new bid.");
+
+        var now = DateTimeOffset.UtcNow;
+        var errors = new Dictionary<string, string>();
+        if (request.ArrivalWindowStart < now - StartLeeway) errors["arrivalWindowStart"] = "The start can't be in the past.";
+        else if (request.ArrivalWindowStart > now + MaxStartAhead) errors["arrivalWindowStart"] = "Pick a start within the next 30 days.";
+        if (request.ArrivalWindowEnd <= request.ArrivalWindowStart) errors["arrivalWindowEnd"] = "The end must be after the start.";
+        else if (request.ArrivalWindowEnd - request.ArrivalWindowStart > MaxWindow) errors["arrivalWindowEnd"] = "The window can be at most 12 hours.";
+        if (request.DiagnosticFee is < 0 or > MaxMoney) errors["diagnosticFee"] = "Enter an amount from 0 to 100,000.";
+        if (request.HourlyRate is < 1 or > MaxMoney) errors["hourlyRate"] = "Enter an amount from 1 to 100,000.";
+        var note = RequestText.Optional(request.Note, "note", MaxNoteLength, multiline: true, errors);
+        if (errors.Count > 0) throw InvalidParameterException.ForFields(errors);
+
+        // Unknown, not matching the worker, or a blocked client's job: all the same 404, the job's existence is not revealed.
+        var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == command.JobId
+            && _db.WorkerTrades.Any(t => t.WorkerId == workerId && t.TradeId == j.TradeId)
+            && _db.WorkerAreas.Any(a => a.WorkerId == workerId && a.AreaId == j.AreaId)
+            && !_db.Users.Any(u => u.Id == j.ClientId && u.BlockedAt != null), ct)
+            ?? throw new NotFoundException("job");
+        if (job.Status != JobStatus.Open)
+            throw new DomainException("job_not_open", $"Job is {job.Status}; bids can only be sent while it is Open.");
+        if (await _db.Bids.AnyAsync(b => b.JobId == job.Id && b.WorkerId == workerId, ct))
+            throw AlreadyBid();
+
+        var bid = Bid.Create(job, workerId, request.ArrivalWindowStart, request.ArrivalWindowEnd, request.DiagnosticFee, request.HourlyRate, note, now);
+        _db.Bids.Add(bid);
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            throw AlreadyBid();
+        }
+
+        return (await BidProjection.Build([bid], _db.Jobs, _db.Trades, _db.Areas, ct))[0];
+    }
+
+    private static DomainException AlreadyBid() => new("already_bid", "You already sent a bid for this job.");
 }
 
 public static class CreateBid

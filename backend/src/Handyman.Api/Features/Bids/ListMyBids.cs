@@ -1,6 +1,8 @@
 using Handyman.Api.Auth;
 using Handyman.Api.Cqrs;
 using Handyman.Api.Data;
+using Handyman.Api.Features.Jobs;
+using Microsoft.EntityFrameworkCore;
 
 namespace Handyman.Api.Features.Bids;
 
@@ -16,7 +18,31 @@ public sealed record ListMyBidsQuery(Guid WorkerId, string? Cursor) : IQuery<MyB
 
 public sealed class ListMyBidsHandler : IQueryHandler<ListMyBidsQuery, MyBidsPageResponse>
 {
-    public Task<MyBidsPageResponse> Handle(ListMyBidsQuery query, CancellationToken ct) => throw new NotImplementedException();
+    private readonly ReadDbContext _db;
+
+    public ListMyBidsHandler(ReadDbContext db) => _db = db;
+
+    public async Task<MyBidsPageResponse> Handle(ListMyBidsQuery query, CancellationToken ct)
+    {
+        var workerId = query.WorkerId;
+        await WorkerCaller.Require(_db.Users, workerId, ct);
+        var after = ListMyJobsHandler.DecodeCursor(query.Cursor);
+
+        // Bids on jobs of a blocked client are hidden.
+        var bids = _db.Bids.Where(b => b.WorkerId == workerId
+            && !_db.Jobs.Any(j => j.Id == b.JobId && _db.Users.Any(u => u.Id == j.ClientId && u.BlockedAt != null)));
+        if (after is { } c)
+            bids = bids.Where(b => b.CreatedAt < c.CreatedAt || (b.CreatedAt == c.CreatedAt && b.Id.CompareTo(c.Id) < 0));
+
+        // One more than a page tells whether there is a next page.
+        var rows = await bids.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id).Take(ListMyJobsHandler.PageSize + 1).ToListAsync(ct);
+        var items = await BidProjection.Build(rows, _db.Jobs, _db.Trades, _db.Areas, ct);
+
+        if (items.Count <= ListMyJobsHandler.PageSize) return new MyBidsPageResponse(items, null);
+        items.RemoveAt(ListMyJobsHandler.PageSize);
+        var last = items[^1];
+        return new MyBidsPageResponse(items, ListMyJobsHandler.EncodeCursor(last.CreatedAt, last.Id));
+    }
 }
 
 public static class ListMyBids

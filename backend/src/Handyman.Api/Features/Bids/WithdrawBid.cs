@@ -1,6 +1,9 @@
 using Handyman.Api.Auth;
 using Handyman.Api.Cqrs;
 using Handyman.Api.Data;
+using Handyman.Api.Domain;
+using Handyman.Api.Features.Jobs;
+using Microsoft.EntityFrameworkCore;
 
 namespace Handyman.Api.Features.Bids;
 
@@ -13,7 +16,26 @@ public sealed record WithdrawBidCommand(Guid WorkerId, Guid BidId) : ICommand<Un
 
 public sealed class WithdrawBidHandler : ICommandHandler<WithdrawBidCommand, Unit>
 {
-    public Task<Unit> Handle(WithdrawBidCommand command, CancellationToken ct) => throw new NotImplementedException();
+    private readonly AppDbContext _db;
+
+    public WithdrawBidHandler(AppDbContext db) => _db = db;
+
+    public async Task<Unit> Handle(WithdrawBidCommand command, CancellationToken ct)
+    {
+        await WorkerCaller.Require(_db.Users, command.WorkerId, ct);
+
+        // One change per bid at a time (released at commit): a double tap gets 409 bid_not_active, not a concurrency error.
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({"withdraw-bid:" + command.BidId}, 0))", ct);
+
+        var bid = await _db.Bids.FirstOrDefaultAsync(b => b.Id == command.BidId && b.WorkerId == command.WorkerId, ct)
+            ?? throw new NotFoundException("bid");
+        var jobStatus = await _db.Jobs.Where(j => j.Id == bid.JobId).Select(j => j.Status).FirstAsync(ct);
+
+        bid.Withdraw(jobStatus);
+        await _db.SaveChangesAsync(ct);
+        return Unit.Value;
+    }
 }
 
 public static class WithdrawBid

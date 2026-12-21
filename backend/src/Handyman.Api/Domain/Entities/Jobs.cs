@@ -192,6 +192,47 @@ public class Bid
     public DateTimeOffset CreatedAt { get; set; }
     /// <summary>Postgres xmin system column, the optimistic concurrency token. Not a real column; set by the database.</summary>
     public uint Version { get; private set; }
+
+    /// <summary>
+    /// A new Active bid on an Open job. Window, fees and note must already be validated (the handler owns the field messages);
+    /// note is trimmed and null when empty. The window is stored in UTC.
+    /// </summary>
+    public static Bid Create(Job job, Guid workerId, DateTimeOffset windowStart, DateTimeOffset windowEnd,
+        int diagnosticFee, int hourlyRate, string? note, DateTimeOffset now)
+    {
+        if (job.Status != JobStatus.Open)
+            throw new DomainException("job_not_open", $"Job is {job.Status}; bids can only be sent while it is Open.");
+        return new Bid
+        {
+            Id = Guid.CreateVersion7(now),
+            JobId = job.Id,
+            WorkerId = workerId,
+            ArrivalWindowStart = Utc(windowStart),
+            ArrivalWindowEnd = Utc(windowEnd),
+            DiagnosticFee = diagnosticFee,
+            HourlyRate = hourlyRate,
+            Note = note,
+            Status = BidStatus.Active,
+            CreatedAt = Utc(now),
+        };
+    }
+
+    /// <summary>Active -> Withdrawn, only while the job is Open. The job state is checked first. A withdrawn bid still blocks a new bid.</summary>
+    public void Withdraw(JobStatus jobStatus)
+    {
+        if (jobStatus != JobStatus.Open)
+            throw new DomainException("job_not_open", $"Job is {jobStatus}; a bid can only be withdrawn while the job is Open.");
+        if (Status != BidStatus.Active)
+            throw new DomainException("bid_not_active", $"Bid is {Status}; only an active bid can be withdrawn.");
+        Status = BidStatus.Withdrawn;
+    }
+
+    /// <summary>UTC, cut to microseconds: Postgres keeps no more, and the entity holds what reads return.</summary>
+    private static DateTimeOffset Utc(DateTimeOffset time)
+    {
+        var utc = time.ToUniversalTime();
+        return new DateTimeOffset(utc.Ticks - utc.Ticks % 10, TimeSpan.Zero);
+    }
 }
 
 public class Rating

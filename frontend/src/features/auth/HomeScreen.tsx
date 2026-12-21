@@ -2,6 +2,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { en } from '@/i18n/en';
 import { useMe } from '@/features/me/useMe';
+import { MyBids } from '@/features/bids/MyBids';
+import { useReloadMyBids } from '@/features/bids/useMyBids';
+import { OpenJobs } from '@/features/openJobs/OpenJobs';
+import { useReloadOpenJobs } from '@/features/openJobs/useOpenJobs';
 import { MyRequests } from '@/features/requests/MyRequests';
 import { NEW_REQUEST } from '@/features/requests/routes';
 import { useReloadMyRequests } from '@/features/requests/useMyRequests';
@@ -22,9 +26,11 @@ function postedMessage(failed: number): string {
 export function HomeScreen() {
   const { session } = useAuth();
   const router = useRouter();
-  const params = useLocalSearchParams<{ posted?: string }>();
+  const params = useLocalSearchParams<{ posted?: string; bidSent?: string }>();
   const me = useMe();
   const reloadRequests = useReloadMyRequests();
+  const reloadOpenJobs = useReloadOpenJobs();
+  const reloadBids = useReloadMyBids();
   const phone = session?.user?.phone;
   // One-shot: remember the confirmation, then drop the params so a reload or a shared link does not repeat it.
   const [notice, setNotice] = useState<string | null>(null);
@@ -33,17 +39,26 @@ export function HomeScreen() {
     setNotice(postedMessage(Number(params.posted) || 0));
     router.setParams({ posted: undefined } as never);
   }, [params.posted, router]);
+  useEffect(() => {
+    if (params.bidSent === undefined) return;
+    setNotice(en.bids.sent);
+    router.setParams({ bidSent: undefined } as never);
+  }, [params.bidSent, router]);
 
   if (me.isPending) return <LoadingScreen label={en.home.loading} />;
 
   const isClient = !me.isError && me.data?.role === 'client';
+  const isWorker = !me.isError && me.data?.role === 'worker';
+  const approved = isWorker && !!me.data?.worker?.approved;
   const refresh = () => {
     void me.refetch();
-    void reloadRequests();
+    if (isClient) void reloadRequests();
+    if (approved) void reloadOpenJobs();
+    if (isWorker) void reloadBids();
   };
 
   return (
-    <Screen onRefresh={isClient ? refresh : undefined}>
+    <Screen onRefresh={isClient || isWorker ? refresh : undefined}>
       <Card>
         <Text variant="title" role="header">{en.home.title}</Text>
         {me.isError ? (
@@ -63,14 +78,25 @@ export function HomeScreen() {
             {phone ? <Text>{en.home.signedInAs.replace('{phone}', formatPhone(phone))}</Text> : null}
             {isClient ? (
               <Button title={en.requests.postRequest} onPress={() => router.push(NEW_REQUEST)} />
-            ) : (
+            ) : isWorker ? null : (
               <Text muted>{en.home.placeholder}</Text>
             )}
-            {isClient ? null : <Button title={en.profile.open} onPress={() => router.push(PROFILE)} />}
+            {isClient || isWorker ? null : <Button title={en.profile.open} onPress={() => router.push(PROFILE)} />}
           </>
         )}
-        {isClient ? null : <SignOutControl />}
+        {isClient || isWorker ? null : <SignOutControl />}
       </Card>
+      {isWorker ? (
+        <>
+          {approved ? <OpenJobs /> : null}
+          <MyBids />
+          <Button variant="secondary" title={en.home.refresh} onPress={refresh} />
+          <Card>
+            <Button variant="secondary" title={en.profile.open} onPress={() => router.push(PROFILE)} />
+            <SignOutControl />
+          </Card>
+        </>
+      ) : null}
       {isClient ? (
         <>
           <MyRequests />
