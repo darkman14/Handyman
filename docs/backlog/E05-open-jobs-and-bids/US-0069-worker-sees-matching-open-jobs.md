@@ -52,10 +52,10 @@ As an approved electrician, I want to see the open jobs in my trades and the nei
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | pass (live + US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_lists_only_matching_open_jobs_of_unblocked_clients; seeded Milan job absent in dev DB, own job used) | |
-| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_lists_only_matching..., US_0069_to_0076_QaAdversarialTests.A_cancelled_job_disappears_a_blocked_client_hides...) | |
-| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_hides_a_job_with_my_bid_in_any_status..., live withdrawn then listed: hidden) | |
-| AC4 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_job_item_has_exactly_the_allowed_fields..., US_0069_to_0076_QaAdversarialTests.No_worker_response_leaks_address_beyond_street...; live raw JSON checked) | |
-| AC5 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_with_no_match_is_200_with_empty_items; live Nikola and Jelena 200 empty) | |
+| AC1 | pass (live + US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_lists_only_matching_open_jobs_of_unblocked_clients; seeded Milan job absent in dev DB, own job used) | pass (us-0069 spec: "AC1 home shows Open jobs with number, title, trade, neighborhood, street and date posted; unmatched jobs are not listed"; own fixture, seeded Milan job absent) |
+| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_lists_only_matching..., US_0069_to_0076_QaAdversarialTests.A_cancelled_job_disappears_a_blocked_client_hides...) | pass (us-0069 spec: "AC2 only my trade AND covered neighborhood AND Open AND unblocked client are listed"; block/unblock and cancel/refresh checked in the app) |
+| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_hides_a_job_with_my_bid_in_any_status..., live withdrawn then listed: hidden) | pass (us-0069 spec: "AC3 a job I already bid on, in any status including withdrawn, is not listed") |
+| AC4 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_job_item_has_exactly_the_allowed_fields..., US_0069_to_0076_QaAdversarialTests.No_worker_response_leaks_address_beyond_street...; live raw JSON checked) | pass (us-0069 spec: "AC4 raw JSON has exactly the allowed fields and no address, phone, client or photo data") |
+| AC5 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_with_no_match_is_200_with_empty_items; live Nikola and Jelena 200 empty) | pass (us-0069 spec: "AC5 an approved worker with no matching jobs sees the empty message and the API answers 200 with empty items"; dark mode and 390 px: "dark mode, phone width: rows have readable contrast and no horizontal scroll") |
 
 ## Dev notes

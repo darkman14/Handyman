@@ -56,10 +56,11 @@ As a worker who found a job worth the drive, I want to send the client when I ca
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | n/a for the API (job summary comes from the open-jobs item, US-0069 AC4) | |
-| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Valid_bid_is_201_with_the_my_bids_shape..., live 201) | |
-| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.The_client_sees_the_new_bid_in_my_requests_without_a_phone; live /jobs/mine and /jobs/{id} show name and no phone; US_0069_to_0076_QaAdversarialTests.No_worker_response_leaks...) | |
-| AC4 | pass (US_0069_to_0076_QaAdversarialTests.No_worker_response_leaks_address_beyond_street..., live raw 201 searched for address markers and phones) | |
-| AC5 | pass for the API part: server 400 names the fields (US_0069_to_0076_OpenJobsAndBidsTests.Invalid_bodies_are_400..., US_0069_to_0076_QaAdversarialTests.Money_boundaries..., US_0069_to_0076_QaAdversarialTests.Missing_wrong_typed_or_oversized_bodies...) | |
+| AC1 | n/a for the API (job summary comes from the open-jobs item, US-0069 AC4) | pass (us-0072 spec: "AC1 the form shows the job summary and the From/To date and time fields; To date follows From date until changed by hand") |
+| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Valid_bid_is_201_with_the_my_bids_shape..., live 201) | pass (us-0072 spec: "AC2 a valid bid sends UTC instants, answers 201, returns home with \"Bid sent\"; the job leaves Open jobs and tops My bids") |
+| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.The_client_sees_the_new_bid_in_my_requests_without_a_phone; live /jobs/mine and /jobs/{id} show name and no phone; US_0069_to_0076_QaAdversarialTests.No_worker_response_leaks...) | pass (us-0072 spec: "AC3 the client sees \"1 bid\" in My requests and Marko on the request page without a phone") |
+| AC4 | pass (US_0069_to_0076_QaAdversarialTests.No_worker_response_leaks_address_beyond_street..., live raw 201 searched for address markers and phones) | pass (us-0072 spec: "AC4 the raw 201 answer has no house number, entrance, floor, apartment, address note or phone") |
+| AC5 | pass for the API part: server 400 names the fields (US_0069_to_0076_OpenJobsAndBidsTests.Invalid_bodies_are_400..., US_0069_to_0076_QaAdversarialTests.Money_boundaries..., US_0069_to_0076_QaAdversarialTests.Missing_wrong_typed_or_oversized_bodies...) | pass (us-0072 spec: "AC5 empty and invalid fields show a message next to the field, send nothing and keep what was typed; a server 400 maps to the fields"; also "phone width and dark mode: ..." and "opening the bid route directly (reload) goes back to Open jobs without an error page") |
+| AC6 | n/a for the API (covered by US-0073 AC1 UTC overnight boundary) | pass (us-0072 spec: "AC6 23:00 today to 01:00 tomorrow is accepted (2 hours, UTC end on the next day) and My bids shows both dates") |
 
 ## Dev notes

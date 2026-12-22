@@ -1,2 +1,3 @@
 - [Web e2e gotchas](project_web_e2e_gotchas.md) — shared test numbers, DB access via supabase CLI, hidden mounted screens, web a11y gaps, mocking traps
 - [E04 e2e gotchas](project_e04_e2e_gotchas.md) — slow CLI, storage cleanup, stale seed, picker labels, locale, photo picker on web
+- [E05 e2e gotchas](project_e05_e2e_gotchas.md) — bid/open-jobs fixtures, timing, body capture, no MCP browser, binding-order bugs

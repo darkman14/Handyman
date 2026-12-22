@@ -50,10 +50,10 @@ As a worker whose week just filled up, I want to withdraw a bid on a job that is
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Withdraw_is_204...; live 204) | |
-| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Withdraw_is_204_the_client_no_longer_sees_the_bid..., US_0069_to_0076_QaAdversarialTests.Withdrawn_bid_stays_in_my_bids_as_withdrawn...; live bidCount 1 to 0, rebid 409 already_bid) | |
-| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Withdraw_on_a_job_that_is_not_open_is_409_job_not_open_first..., US_0069_to_0076_OpenJobsAndBidsTests.Only_an_active_bid_can_be_withdrawn, US_0069_to_0076_QaAdversarialTests.Withdraw_on_a_closed_job...) | |
-| AC4 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Unknown_malformed_or_another_workers_bid_is_404..., US_0069_to_0076_QaAdversarialTests.Bid_ids_in_odd_shapes...; live Nikola and Stefan on Marko's bid 404) | |
-| AC5 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Pending_worker_can_still_list_my_bids_and_withdraw, US_0069_to_0076_OpenJobsAndBidsTests.A_gated_worker_can_still_list...) | |
+| AC1 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Withdraw_is_204...; live 204) | pass (us-0076 spec: "AC1 Withdraw bid asks first; Keep bid and Escape send nothing; Withdraw sends DELETE 204, shows \"Withdrawn\" and \"Bid withdrawn\""; "AC1 keyboard only ..."; "a failed withdraw shows the error and keeps the button; a double tap on Withdraw sends one request") |
+| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Withdraw_is_204_the_client_no_longer_sees_the_bid..., US_0069_to_0076_QaAdversarialTests.Withdrawn_bid_stays_in_my_bids_as_withdrawn...; live bidCount 1 to 0, rebid 409 already_bid) | pass (us-0076 spec: "AC2 the client no longer sees the withdrawn bid and the count drops; the job stays out of Open jobs; a new bid is 409 already_bid") |
+| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Withdraw_on_a_job_that_is_not_open_is_409_job_not_open_first..., US_0069_to_0076_OpenJobsAndBidsTests.Only_an_active_bid_can_be_withdrawn, US_0069_to_0076_QaAdversarialTests.Withdraw_on_a_closed_job...) | pass (us-0076 spec: "AC3 no button on Assigned, Cancelled or Withdrawn rows; DELETE is 409 job_not_open / bid_not_active; a stale button shows \"This bid can no longer be withdrawn.\"") |
+| AC4 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Unknown_malformed_or_another_workers_bid_is_404..., US_0069_to_0076_QaAdversarialTests.Bid_ids_in_odd_shapes...; live Nikola and Stefan on Marko's bid 404) | pass (us-0076 spec: "AC4 an unknown, malformed or another worker's bid is 404 bid_not_found and stays unchanged") |
+| AC5 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Pending_worker_can_still_list_my_bids_and_withdraw, US_0069_to_0076_OpenJobsAndBidsTests.A_gated_worker_can_still_list...) | pass in the app for a pending worker (us-0076 spec: "AC5 a pending worker can withdraw an active bid in the app") and for a gated worker (us-0074 spec AC5) |
 
 ## Dev notes

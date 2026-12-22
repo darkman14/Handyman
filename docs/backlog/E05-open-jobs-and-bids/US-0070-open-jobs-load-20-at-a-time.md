@@ -43,10 +43,10 @@ As a worker in a busy area, I want Open jobs to load quickly a page at a time an
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_page_20_then_5..., US_0069_to_0076_QaAdversarialTests.Exactly_20_is_one_page_and_21..., US_0069_to_0076_QaAdversarialTests.Jobs_with_one_identical_created_time_page...) | |
-| AC2 | n/a for the API part; no duplicate on page 2 is covered by US_0069_to_0076_QaAdversarialTests.Paging_stays_consistent_when_a_page_1_job_gets_a_bid... | |
-| AC3 | FAIL: BUG-0069 (cross-list cursor gives 200). Random, cut-off, empty, 7 KB, repeated and forged cursors pass (US_0069_to_0076_QaAdversarialTests.Tampered_cursors_are_400..., US_0069_to_0076_QaAdversarialTests.A_long_or_repeated_cursor...) | |
-| AC4 | pass (US_0069_to_0076_QaAdversarialTests.Paging_stays_consistent_when_a_page_1_job_gets_a_bid...) | |
-| AC5 | n/a for the API (app behavior) | |
+| AC1 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Open_jobs_page_20_then_5..., US_0069_to_0076_QaAdversarialTests.Exactly_20_is_one_page_and_21..., US_0069_to_0076_QaAdversarialTests.Jobs_with_one_identical_created_time_page...) | pass (us-0070 spec: "AC1 the API gives 20 then 5, newest first, no duplicates or gaps") |
+| AC2 | n/a for the API part; no duplicate on page 2 is covered by US_0069_to_0076_QaAdversarialTests.Paging_stays_consistent_when_a_page_1_job_gets_a_bid... | pass (us-0070 spec: "AC2 Load more appends the next page, disappears on the last page, and a job posted meanwhile is not duplicated and shows after refresh") |
+| AC3 | FAIL: BUG-0069 (cross-list cursor gives 200). Random, cut-off, empty, 7 KB, repeated and forged cursors pass (US_0069_to_0076_QaAdversarialTests.Tampered_cursors_are_400..., US_0069_to_0076_QaAdversarialTests.A_long_or_repeated_cursor...) | pass (us-0070 spec: "AC3 cursors the API did not issue are 400 validation_failed naming cursor, also another list cursor"; BUG-0069 fixed) |
+| AC4 | pass (US_0069_to_0076_QaAdversarialTests.Paging_stays_consistent_when_a_page_1_job_gets_a_bid...) | pass (us-0070 spec: "AC4 a job on page 1 that is cancelled or bid on does not break page 2") |
+| AC5 | n/a for the API (app behavior) | pass (us-0070 spec: "AC5 loading state, error with Try again, Load more failure keeps rows, Refresh reloads the first page") |
 
 ## Dev notes

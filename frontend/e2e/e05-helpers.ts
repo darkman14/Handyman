@@ -1,6 +1,8 @@
 import { type Page, type Route } from '@playwright/test';
 import { CORS, expect, sql } from './e03-helpers';
 
+export { expect, sql };
+
 /** Shared helpers for the E05 specs (open jobs, bids, My bids, withdraw). Not a spec file. */
 
 export const MARKO = '+381600000101';
@@ -56,13 +58,15 @@ export type Bid5 = {
   fee?: number;
   rate?: number;
   minutesAgo?: number;
+  start?: string; // ISO UTC
+  end?: string;
 };
 
 export function insertBid5(jobId: string, workerPhone: string, o: Bid5 = {}): string {
   const note = o.note === undefined ? 'I bring spare parts.' : o.note;
   const rows = sql(
     `insert into app.bids (id, job_id, worker_id, arrival_window_start, arrival_window_end, diagnostic_fee, hourly_rate, note, status, created_at) ` +
-      `select gen_random_uuid(), '${jobId}', ${uid(workerPhone)}, date_trunc('hour', now()) + interval '1 day', date_trunc('hour', now()) + interval '1 day 2 hours', ${o.fee ?? 1500}, ${o.rate ?? 2500}, ` +
+      `select gen_random_uuid(), '${jobId}', ${uid(workerPhone)}, ${o.start ? q(o.start) : "date_trunc('hour', now()) + interval '1 day'"}, ${o.end ? q(o.end) : "date_trunc('hour', now()) + interval '1 day 2 hours'"}, ${o.fee ?? 1500}, ${o.rate ?? 2500}, ` +
       `${q(note)}, '${o.status ?? 'Active'}', now() - interval '${o.minutesAgo ?? 5} minutes' returning id`,
   );
   return rows[0].id as string;
@@ -120,13 +124,22 @@ export function localParts(daysAhead: number, hour: number, minute = 0) {
   return { date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, time: `${p(hour)}:${p(minute)}` };
 }
 
-export async function fillBid(page: Page, v: { date?: string; from?: string; to?: string; fee?: string; rate?: string; note?: string }) {
-  if (v.date !== undefined) await field(page, 'Arrival date').fill(v.date);
-  if (v.from !== undefined) await field(page, 'From').fill(v.from);
-  if (v.to !== undefined) await field(page, 'To').fill(v.to);
+export type BidValues = { fromDate?: string; fromTime?: string; toDate?: string; toTime?: string; fee?: string; rate?: string; note?: string };
+
+export async function fillBid(page: Page, v: BidValues) {
+  if (v.fromDate !== undefined) await field(page, 'From date').fill(v.fromDate);
+  if (v.fromTime !== undefined) await field(page, 'From time').fill(v.fromTime);
+  if (v.toDate !== undefined) await field(page, 'To date').fill(v.toDate);
+  if (v.toTime !== undefined) await field(page, 'To time').fill(v.toTime);
   if (v.fee !== undefined) await field(page, 'Diagnostic fee (RSD)').fill(v.fee);
   if (v.rate !== undefined) await field(page, 'Hourly rate (RSD)').fill(v.rate);
   if (v.note !== undefined) await field(page, 'Note (optional)').fill(v.note);
+}
+
+/** A valid bid for tomorrow 10:00-12:00 local time. */
+export function validBid(over: BidValues = {}): BidValues {
+  const t = localParts(1, 10).date;
+  return { fromDate: t, fromTime: '10:00', toDate: t, toTime: '12:00', fee: '1500', rate: '2500', note: 'I bring spare switches', ...over };
 }
 
 export async function openBidForm(page: Page, title: string) {
@@ -134,3 +147,14 @@ export async function openBidForm(page: Page, title: string) {
   await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]+\/bid$/);
   await expect(page.getByRole('heading', { name: 'Send a bid' })).toBeVisible();
 }
+
+/** Marks the bid Accepted and the job Assigned/Done with that accepted bid (one statement). */
+export const hire = (jobId: string, bidId: string, status: 'Assigned' | 'Done' = 'Done') =>
+  sql(
+    `with b as (update app.bids set status = 'Accepted' where id = '${bidId}' returning id) ` +
+      `update app.jobs set accepted_bid_id = (select id from b), status = '${status}', finished_at = ${status === 'Done' ? 'now()' : 'null'} where id = '${jobId}' returning id`,
+  );
+export const rate = (jobId: string, raterPhone: string, rateePhone: string, stars = 5) =>
+  sql(
+    `insert into app.ratings (id, job_id, rater_id, ratee_id, stars, created_at) select gen_random_uuid(), '${jobId}', ${uid(raterPhone)}, ${uid(rateePhone)}, ${stars}, now() returning id`,
+  );

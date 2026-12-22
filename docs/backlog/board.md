@@ -116,3 +116,5 @@
 | BUG-0069 | A cursor from another list is accepted by Open jobs and My bids instead of 400 (US-0070 AC3, low) | E05 | fixed |
 | BUG-0070 | Bid window shorter than 1 microsecond gives 500 instead of 400 (US-0073 AC1, low) | E05 | fixed |
 | BUG-0071 | Backend tests that sign in fail with 401 when appsettings.Local.json sets Supabase:Issuer (test infra, low) | E01 | fixed |
+| BUG-0072 | A non-integer or wrongly typed bid amount is 400 but the answer does not name the field (US-0073 AC1, low) | E05 | open |
+| BUG-0073 | A wrongly typed bid body from a worker who owes a rating gets 400 instead of 409 rating_pending (US-0074 AC2, low) | E05 | open |

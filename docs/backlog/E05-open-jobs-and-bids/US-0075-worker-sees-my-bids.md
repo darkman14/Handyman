@@ -53,10 +53,10 @@ As a worker juggling several offers, I want to see every bid I sent and where ea
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | pass (US_0069_to_0076_OpenJobsAndBidsTests.My_bids_lists_only_own_bids_newest_first...; seeded Jelena bids absent in dev DB) | |
-| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.My_bids_lists_only_own_bids..., US_0069_to_0076_OpenJobsAndBidsTests.A_bid_on_a_blocked_clients_job_is_hidden_and_comes_back_when_unblocked; status and jobStatus fields give the labels) | |
-| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.My_bids_lists_only_own_bids..., US_0069_to_0076_QaAdversarialTests.No_worker_response_leaks..., US_0069_to_0076_QaAdversarialTests.Another_workers_bid_is_not_in_my_bids...) | |
-| AC4 | pass for paging (US_0069_to_0076_OpenJobsAndBidsTests.My_bids_page_20_then_5...); cursor 400 ok, but cross-list cursor accepted: BUG-0069 | |
-| AC5 | pass (US_0069_to_0076_OpenJobsAndBidsTests.My_bids_with_no_bids_is_200_with_empty_items; live Marko, Nikola 200 empty) | |
+| AC1 | pass (US_0069_to_0076_OpenJobsAndBidsTests.My_bids_lists_only_own_bids_newest_first...; seeded Jelena bids absent in dev DB) | pass (us-0075 spec: "AC1 Jelena sees both bids newest first with title, trade, neighborhood, street, window, fees and status"; "AC1 the window of an overnight bid shows both dates, a same-day window one date") |
+| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.My_bids_lists_only_own_bids..., US_0069_to_0076_OpenJobsAndBidsTests.A_bid_on_a_blocked_clients_job_is_hidden_and_comes_back_when_unblocked; status and jobStatus fields give the labels) | pass (us-0075 spec: "AC2 labels: Waiting for the client, Hired, Not selected, Withdrawn, Job cancelled; a blocked client hides the bid until unblocked") |
+| AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.My_bids_lists_only_own_bids..., US_0069_to_0076_QaAdversarialTests.No_worker_response_leaks..., US_0069_to_0076_QaAdversarialTests.Another_workers_bid_is_not_in_my_bids...) | pass (us-0075 spec: "AC3 the raw JSON has no house number, entrance, floor, apartment, address note or client phone or name, and only my bids") |
+| AC4 | pass for paging (US_0069_to_0076_OpenJobsAndBidsTests.My_bids_page_20_then_5...); cursor 400 ok, but cross-list cursor accepted: BUG-0069 | pass (us-0075 spec: "AC4 25 bids: 20 then Load more gives 5, no duplicates; an invalid or foreign cursor is 400 naming cursor"; BUG-0069 fixed) |
+| AC5 | pass (US_0069_to_0076_OpenJobsAndBidsTests.My_bids_with_no_bids_is_200_with_empty_items; live Marko, Nikola 200 empty) | pass (us-0075 spec: "AC5 empty state, loading and error with Try again") |
 
 ## Dev notes
