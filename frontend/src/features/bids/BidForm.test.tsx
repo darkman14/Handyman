@@ -49,7 +49,7 @@ const renderForm = async (seed = true) => {
   return client;
 };
 const fillValid = async (over: Partial<Record<string, string>> = {}) => {
-  const v = { 'Arrival date': day(1), From: '10:00', To: '12:00', 'Diagnostic fee (RSD)': '1500', 'Hourly rate (RSD)': '2500', 'Note (optional)': 'I bring spare switches', ...over };
+  const v = { 'From date': day(1), 'From time': '10:00', 'To time': '12:00', 'Diagnostic fee (RSD)': '1500', 'Hourly rate (RSD)': '2500', 'Note (optional)': 'I bring spare switches', ...over };
   for (const [label, text] of Object.entries(v)) await type(label, text as string);
 };
 
@@ -60,7 +60,7 @@ describe('US-0072 bid form', () => {
     expect(screen.getByText('The switch in the hall sparks when I turn it on.')).toBeTruthy();
     expect(screen.getByText('Electrical · Bežanijska kosa, Novi Beograd')).toBeTruthy();
     expect(screen.getByText('Jurija Gagarina')).toBeTruthy();
-    for (const l of ['Arrival date', 'From', 'To', 'Diagnostic fee (RSD)', 'Hourly rate (RSD)', 'Note (optional)']) {
+    for (const l of ['From date', 'From time', 'To date', 'To time', 'Diagnostic fee (RSD)', 'Hourly rate (RSD)', 'Note (optional)']) {
       expect(screen.getByLabelText(l)).toBeTruthy();
     }
     expect(screen.getByRole('button', { name: 'Send bid' })).toBeTruthy();
@@ -106,7 +106,8 @@ describe('US-0072 bid form', () => {
   it('AC5 empty fields show their messages and send nothing', async () => {
     await renderForm();
     await press('Send bid');
-    expect(await screen.findByText('Pick a date')).toBeTruthy();
+    expect(await screen.findByText('Pick a start date')).toBeTruthy();
+    expect(screen.getByText('Pick an end date')).toBeTruthy();
     expect(screen.getByText('Enter the diagnostic fee')).toBeTruthy();
     expect(screen.getByText('Enter the hourly rate')).toBeTruthy();
     expect(posts).toHaveLength(0);
@@ -114,11 +115,11 @@ describe('US-0072 bid form', () => {
 
   it('AC5 missing times and an end that is not after the start', async () => {
     await renderForm();
-    await type('Arrival date', day(1));
+    await type('From date', day(1));
     await press('Send bid');
     expect(await screen.findByText('Pick a start time')).toBeTruthy();
     expect(screen.getByText('Pick an end time')).toBeTruthy();
-    await fillValid({ From: '12:00', To: '12:00' });
+    await fillValid({ 'From time': '12:00', 'To time': '12:00' });
     await press('Send bid');
     expect(await screen.findByText('The end must be after the start')).toBeTruthy();
     expect(posts).toHaveLength(0);
@@ -129,11 +130,12 @@ describe('US-0072 bid form', () => {
     ['a fee with decimals', { 'Diagnostic fee (RSD)': '1500.5' }, 'Enter an amount from 0 to 100,000'],
     ['a fee above 100,000', { 'Diagnostic fee (RSD)': '100001' }, 'Enter an amount from 0 to 100,000'],
     ['an hourly rate of 0', { 'Hourly rate (RSD)': '0' }, 'Enter an amount from 1 to 100,000'],
-    ['a start in the past', { 'Arrival date': day(-1) }, "The start can't be in the past"],
-    ['a start more than 30 days ahead', { 'Arrival date': day(31) }, 'Pick a start within the next 30 days'],
-    ['a window over 12 hours', { From: '06:00', To: '18:01' }, 'The window can be at most 12 hours'],
+    ['a start in the past', { 'From date': day(-1) }, "The start can't be in the past"],
+    ['a start more than 30 days ahead', { 'From date': day(31) }, 'Pick a start within the next 30 days'],
+    ['a window over 12 hours', { 'From time': '06:00', 'To time': '18:01' }, 'The window can be at most 12 hours'],
     ['a note over 500 characters', { 'Note (optional)': 'x'.repeat(501) }, 'The note can be at most 500 characters'],
-    ['an impossible date', { 'Arrival date': '2026-02-31' }, 'Pick a date'],
+    ['an impossible start date', { 'From date': '2026-02-31' }, 'Pick a start date'],
+    ['an impossible end date', { 'To date': '2026-02-31' }, 'Pick an end date'],
   ])('AC1 (US-0073) %s is refused on the form', async (_n, over, message) => {
     await renderForm();
     await fillValid(over);
@@ -142,9 +144,38 @@ describe('US-0072 bid form', () => {
     expect(posts).toHaveLength(0);
   });
 
+  it('AC1 (US-0072) To date follows From date until it is edited', async () => {
+    await renderForm();
+    await type('From date', day(1));
+    expect(screen.getByLabelText('To date').props.value).toBe(day(1));
+    await type('To date', day(2));
+    await type('From date', day(3));
+    expect(screen.getByLabelText('To date').props.value).toBe(day(2));
+  });
+
+  it('AC6 (US-0072) an overnight window 23:00 to 01:00 next day is sent as UTC instants', async () => {
+    await renderForm();
+    await fillValid({ 'From time': '23:00', 'To date': day(2), 'To time': '01:00' });
+    await press('Send bid');
+    await waitFor(() => expect(posts).toHaveLength(1));
+    const [y, m, d] = day(1).split('-').map(Number);
+    expect(posts[0].body).toMatchObject({
+      arrivalWindowStart: new Date(y, m - 1, d, 23, 0).toISOString(),
+      arrivalWindowEnd: new Date(y, m - 1, d + 1, 1, 0).toISOString(),
+    });
+  });
+
+  it('the same-day 23:00 to 01:00 is refused: the end must be after the start', async () => {
+    await renderForm();
+    await fillValid({ 'From time': '23:00', 'To time': '01:00' });
+    await press('Send bid');
+    expect(await screen.findByText('The end must be after the start')).toBeTruthy();
+    expect(posts).toHaveLength(0);
+  });
+
   it('a window of exactly 12 hours and a fee of 100,000 are accepted', async () => {
     await renderForm();
-    await fillValid({ From: '06:00', To: '18:00', 'Diagnostic fee (RSD)': '100000' });
+    await fillValid({ 'From time': '06:00', 'To time': '18:00', 'Diagnostic fee (RSD)': '100000' });
     await press('Send bid');
     await waitFor(() => expect(posts).toHaveLength(1));
   });

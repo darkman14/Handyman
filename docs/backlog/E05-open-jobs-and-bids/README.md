@@ -6,7 +6,7 @@ status: draft
 ---
 
 ## Goal
-A busy electrician opens the app and sees only the open jobs they can actually take: their trades, in the neighborhoods they cover, with the neighborhood and street so they can judge the drive. They send one bid per job (arrival window, diagnostic fee, hourly rate, optional note), follow their bids in My bids and can withdraw a bid while the job is still open. The client already sees new bids in My requests and on the request page (E04), so after this epic the post → bid half of the marketplace works end to end. The API owns every rule:
+A busy electrician opens the app and sees only the open jobs they can actually take: their trades, in the neighborhoods they cover, with the neighborhood and street so they can judge the drive. They send one bid per job (arrival window with a start and an end date and time, overnight allowed; diagnostic fee, hourly rate, optional note), follow their bids in My bids and can withdraw a bid while the job is still open. The client already sees new bids in My requests and on the request page (E04), so after this epic the post → bid half of the marketplace works end to end. The API owns every rule:
 - Only approved workers see open jobs and bid.
 - Matching is by trade and covered neighborhood.
 - One bid per worker per job; a withdrawn bid still blocks a new one.
@@ -65,6 +65,7 @@ All decided by the human on 2026-12-21, accepting the PO recommendations:
 - 2026-12-21 (Q6): My bids = all own bids including withdrawn, newest first, job number, title, trade, neighborhood with municipality, street, job status, bid window, fees, note, status, created time; bids on blocked clients' jobs hidden; accepted bids show street only (US-0075).
 - 2026-12-21 (Q7): `POST /jobs/{id}/bids` answers `201` with the bid in the My bids item shape (US-0072).
 - 2026-12-21 (Q8): the app shows the rating gate only when "Send bid" is tapped; no up-front banner until E07 (US-0074).
+- 2026-12-22 (decided by the human): the arrival window is entered with its own date and time for the start and for the end ("From date/time", "To date/time"), so "23:00 today to 01:00 tomorrow" is possible; "23:00 to 01:00 on the same day" is an end before the start and is refused. The app works in device local time; the API and database keep UTC instants (the app converts on send and on display). "To date" defaults to "From date" and the worker changes it for an overnight window. My bids and the bid summary on the client's request views show both dates when the ends fall on different days. Q4 limits unchanged (US-0072, US-0073, US-0075).
 
 ## workflow.md changes
 - Section 4 error code list gets `worker_not_approved` and `bid_not_active` (added by the tech lead; `bid_not_found` is covered by `<thing>_not_found`).

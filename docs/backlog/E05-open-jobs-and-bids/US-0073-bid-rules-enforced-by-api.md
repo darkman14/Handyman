@@ -10,7 +10,7 @@ status: in-progress
 As a client comparing offers, I want every bid to be complete and sensible and each worker to bid only once, so that I compare real offers and nobody floods my request.
 
 ## Acceptance criteria
-- **AC1** Given an approved matching worker, when `POST /api/jobs/{id}/bids` has an invalid body (window start in the past, end not after start, start more than 30 days ahead, window longer than 12 hours, diagnostic fee below 0 or above 100,000, hourly rate below 1 or above 100,000, a non-integer amount, note over 500 characters after trimming), then the answer is `400 validation_failed` naming each wrong field and no bid is created (limits per decision Q4; a start up to 1 minute before now is still accepted).
+- **AC1** Given an approved matching worker, when `POST /api/jobs/{id}/bids` has an invalid body (window start in the past, end not after start, start more than 30 days ahead, window longer than 12 hours, diagnostic fee below 0 or above 100,000, hourly rate below 1 or above 100,000, a non-integer amount, note over 500 characters after trimming), then the answer is `400 validation_failed` naming each wrong field and no bid is created (limits per decision Q4; a start up to 1 minute before now is still accepted). Start and end are UTC instants compared as full date and time: a window from 22:00 UTC to 00:00 UTC of the next day is valid (`201`), while 22:00 UTC to 00:00 UTC of the same day (end before start) is `400` naming the end.
 - **AC2** Given I already have a bid on the job in any status, including withdrawn, when I send another bid, then the answer is `409` with code `already_bid` and the first bid is unchanged. In the app: "You already sent a bid for this job."
 - **AC3** Given two identical bids from the same worker sent at the same moment, when both reach the API, then exactly one is `201` and the other `409 already_bid`; the job has one bid from that worker.
 - **AC4** Given the job is Assigned, Done, Closed or Cancelled, when a matching worker bids, then the answer is `409 job_not_open` and no bid is created. In the app: "This job is no longer open." and the job leaves Open jobs on refresh.
@@ -20,11 +20,11 @@ As a client comparing offers, I want every bid to be complete and sensible and e
 - One bid per worker per job, unique (`job_id`, `worker_id`); withdrawn still blocks rebidding (workflow.md section 2; E01 decision 2026-11-10). Code `already_bid` (workflow.md section 4).
 - Worker can bid only while the job is Open (workflow.md section 2, Job lifecycle); code `job_not_open`.
 - A worker sees and bids only on matching jobs (workflow.md section 2); blocked users' open jobs are hidden.
-- Arrival window UTC, end after start (E01 decision). Money whole RSD.
+- Arrival window = two UTC instants (start, end), end after start; a window may cross midnight (E01 decision; decision 2026-12-22). The app enters and shows them in device local time. Money whole RSD.
 - Order: caller checks (US-0071) → rating gate (US-0074) → body `400` → job lookup `404` → status `409 job_not_open` → duplicate `409 already_bid` (decision Q5).
 
 ## UI notes
-- Messages on the bid form, as alerts near "Send bid", form values kept: "You already sent a bid for this job.", "This job is no longer open." Field messages for AC1: "The start can't be in the past", "Pick a start within the next 30 days", "The window can be at most 12 hours", "Enter an amount from 0 to 100,000", "Enter an amount from 1 to 100,000", "The note can be at most 500 characters".
+- Messages on the bid form, as alerts near "Send bid", form values kept: "You already sent a bid for this job.", "This job is no longer open." The app checks the window on the full local date and time of each end before sending (same limits), and the server answer is mapped to the "From" or "To" row. Field messages for AC1: "The end must be after the start", "The start can't be in the past", "Pick a start within the next 30 days", "The window can be at most 12 hours", "Enter an amount from 0 to 100,000", "Enter an amount from 1 to 100,000", "The note can be at most 500 characters".
 - `404 job_not_found`: "We couldn't find this job." with a button back to Open jobs.
 
 ## Out of scope
@@ -32,7 +32,7 @@ As a client comparing offers, I want every bid to be complete and sensible and e
 
 ## Test notes
 - Seeded users: Nikola Đorđević +381600000103 (already has an active bid on Ana's job: AC2 directly), Marko +381600000101 (AC3 parallel, AC5 on Ana's Appliance repair job = not matched), Jelena +381600000102 cannot be used for success paths (gated, US-0074). Tests create Assigned/Cancelled jobs and withdrawn bids themselves.
-- Edge cases: window exactly 12 hours (ok) and 12 h + 1 min (400); start equal to now and 59 s in the past (ok), 2 minutes in the past (400); start exactly 30 days ahead (ok) and 30 days + 1 minute (400); fee "1500.5" or "1e3" (400); note 500 vs 501 chars, with invisible characters (reuse E04 rules from BUG-0058/0059); job id not a GUID (404 from routing, not 500); a job cancelled between list and submit (409); a worker who changed coverage after listing (404 after re-approval if no longer matching).
+- Edge cases: overnight window 23:00 to 01:00 next day local time (ok, accepted case) and 23:00 to 01:00 same date (400 end not after start); overnight window of exactly 12 h (20:00 to 08:00 next day, ok) and 12 h + 1 min (400); window crossing a DST change counted in real hours; daytime window exactly 12 hours (ok) and 12 h + 1 min (400); start equal to now and 59 s in the past (ok), 2 minutes in the past (400); start exactly 30 days ahead (ok) and 30 days + 1 minute (400); fee "1500.5" or "1e3" (400); note 500 vs 501 chars, with invisible characters (reuse E04 rules from BUG-0058/0059); job id not a GUID (404 from routing, not 500); a job cancelled between list and submit (409); a worker who changed coverage after listing (404 after re-approval if no longer matching).
 
 ## Open questions
 - none
@@ -40,6 +40,7 @@ As a client comparing offers, I want every bid to be complete and sensible and e
 ## Decisions
 - 2026-12-21 (Q4, decided by the human): window start not before now (1 minute leeway for clock skew), start within 30 days, end after start, window at most 12 hours; diagnostic fee 0-100,000 RSD (0 = free diagnostic); hourly rate 1-100,000 RSD; whole numbers only; note optional, trimmed, max 500 characters (empty after trimming = no note).
 - 2026-12-21 (Q5, decided by the human): order caller checks → `409 rating_pending` → `400 validation_failed` → `404 job_not_found` (unknown job, job not in the worker's trades or neighborhoods, or blocked client's job) → `409 job_not_open` → `409 already_bid` (also after a withdrawn bid).
+- 2026-12-22 (decided by the human): start and end each have their own date and time ("23:00 today to 01:00 tomorrow" is valid; "23:00 to 01:00 on the same day" is an end before the start, refused). App in device local time, API and database in UTC instants (app converts on send and on display). The Q4 limits stay: start not in the past (1 minute leeway), within 30 days, end after start, at most 12 hours.
 
 ## Dependencies
 - Depends on US-0072 (`POST /api/jobs/{id}/bids` and the form).

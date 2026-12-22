@@ -31,9 +31,10 @@ const checkAmount = (ctx: z.RefinementCtx, path: string, value: string, required
 
 const schema = z
   .object({
-    date: z.string(),
-    from: z.string(),
-    to: z.string(),
+    fromDate: z.string(),
+    fromTime: z.string(),
+    toDate: z.string(),
+    toTime: z.string(),
     diagnosticFee: z.string(),
     hourlyRate: z.string(),
     note: z.string().trim().max(500, f.noteMax),
@@ -41,24 +42,26 @@ const schema = z
   .superRefine((v, ctx) => {
     checkAmount(ctx, 'diagnosticFee', v.diagnosticFee, f.feeRequired, f.feeRange, 0);
     checkAmount(ctx, 'hourlyRate', v.hourlyRate, f.rateRequired, f.rateRange, 1);
-    const start = parseLocal(v.date, v.from);
-    const end = parseLocal(v.date, v.to);
-    const dateOk = parseLocal(v.date, '00:00') !== null;
-    if (!dateOk) ctx.addIssue({ code: 'custom', path: ['date'], message: f.dateError });
-    if (dateOk && !start) ctx.addIssue({ code: 'custom', path: ['from'], message: f.fromError });
-    if (dateOk && !end) ctx.addIssue({ code: 'custom', path: ['to'], message: f.toError });
+    const start = parseLocal(v.fromDate, v.fromTime);
+    const end = parseLocal(v.toDate, v.toTime);
+    const startDateOk = parseLocal(v.fromDate, '00:00') !== null;
+    const endDateOk = parseLocal(v.toDate, '00:00') !== null;
+    if (!startDateOk) ctx.addIssue({ code: 'custom', path: ['fromDate'], message: f.fromDateError });
+    else if (!start) ctx.addIssue({ code: 'custom', path: ['fromTime'], message: f.fromTimeError });
+    if (!endDateOk) ctx.addIssue({ code: 'custom', path: ['toDate'], message: f.toDateError });
+    else if (!end) ctx.addIssue({ code: 'custom', path: ['toTime'], message: f.toTimeError });
     if (!start || !end) return;
     const now = Date.now();
-    if (end <= start) ctx.addIssue({ code: 'custom', path: ['to'], message: f.endAfterStart });
-    else if (end.getTime() - start.getTime() > 12 * 60 * MINUTE) ctx.addIssue({ code: 'custom', path: ['to'], message: f.windowLong });
-    if (start.getTime() < now - MINUTE) ctx.addIssue({ code: 'custom', path: ['from'], message: f.startPast });
-    else if (start.getTime() > now + 30 * DAY) ctx.addIssue({ code: 'custom', path: ['from'], message: f.startFar });
+    if (end <= start) ctx.addIssue({ code: 'custom', path: ['toTime'], message: f.endAfterStart });
+    else if (end.getTime() - start.getTime() > 12 * 60 * MINUTE) ctx.addIssue({ code: 'custom', path: ['toTime'], message: f.windowLong });
+    if (start.getTime() < now - MINUTE) ctx.addIssue({ code: 'custom', path: ['fromTime'], message: f.startPast });
+    else if (start.getTime() > now + 30 * DAY) ctx.addIssue({ code: 'custom', path: ['fromTime'], message: f.startFar });
   });
 type Values = z.input<typeof schema>;
 type Field = keyof Values;
 
 const FIELDS = ['arrivalWindowStart', 'arrivalWindowEnd', 'diagnosticFee', 'hourlyRate', 'note'] as const;
-const FOCUS_ORDER = ['date', 'from', 'to', 'diagnosticFee', 'hourlyRate', 'note'] as const;
+const FOCUS_ORDER = ['fromDate', 'fromTime', 'toDate', 'toTime', 'diagnosticFee', 'hourlyRate', 'note'] as const;
 
 function JobSummary({ job }: { job: OpenJob }) {
   return (
@@ -82,11 +85,12 @@ function BidForm({ job }: { job: OpenJob }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const submitting = useRef(false);
+  const toEdited = useRef(false);
   const inputs = useRef<Partial<Record<Field, ComponentRef<typeof TextInput> | null>>>({});
 
-  const { control, handleSubmit, setError, formState } = useForm<Values>({
+  const { control, handleSubmit, setError, setValue, formState } = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { date: '', from: '', to: '', diagnosticFee: '', hourlyRate: '', note: '' },
+    defaultValues: { fromDate: '', fromTime: '', toDate: '', toTime: '', diagnosticFee: '', hourlyRate: '', note: '' },
   });
   const busy = formState.isSubmitting || send.isPending;
 
@@ -117,8 +121,8 @@ function BidForm({ job }: { job: OpenJob }) {
       const bad = serverFieldErrors(error, FIELDS);
       if (bad.length) {
         const messages: Record<(typeof FIELDS)[number], [Field, string]> = {
-          arrivalWindowStart: ['from', f.serverStart],
-          arrivalWindowEnd: ['to', f.serverEnd],
+          arrivalWindowStart: ['fromDate', f.serverStart],
+          arrivalWindowEnd: ['toDate', f.serverEnd],
           diagnosticFee: ['diagnosticFee', f.feeRange],
           hourlyRate: ['hourlyRate', f.rateRange],
           note: ['note', f.noteMax],
@@ -136,8 +140,8 @@ function BidForm({ job }: { job: OpenJob }) {
     setFormError(null);
     try {
       await send.mutateAsync({
-        arrivalWindowStart: (parseLocal(v.date, v.from) as Date).toISOString(),
-        arrivalWindowEnd: (parseLocal(v.date, v.to) as Date).toISOString(),
+        arrivalWindowStart: (parseLocal(v.fromDate, v.fromTime) as Date).toISOString(),
+        arrivalWindowEnd: (parseLocal(v.toDate, v.toTime) as Date).toISOString(),
         diagnosticFee: Number(v.diagnosticFee),
         hourlyRate: Number(v.hourlyRate),
         note: v.note.trim() || null,
@@ -151,7 +155,7 @@ function BidForm({ job }: { job: OpenJob }) {
   };
 
   const submit = () => void handleSubmit(onValid, onInvalid)();
-  const field = (name: Field, label: string, extra: Partial<React.ComponentProps<typeof TextField>> = {}) => (
+  const field = (name: Field, label: string, extra: Partial<React.ComponentProps<typeof TextField>> = {}, onChange?: (text: string) => void) => (
     <Controller
       control={control}
       name={name}
@@ -159,7 +163,7 @@ function BidForm({ job }: { job: OpenJob }) {
         <TextField
           label={label}
           value={c.value}
-          onChangeText={c.onChange}
+          onChangeText={(text) => { c.onChange(text); onChange?.(text); }}
           onBlur={c.onBlur}
           inputRef={(r) => { inputs.current[name] = r; }}
           editable={!busy}
@@ -190,10 +194,19 @@ function BidForm({ job }: { job: OpenJob }) {
         <JobSummary job={job} />
 
         <Text variant="heading" role="header">{f.windowHeading}</Text>
-        {field('date', f.date, { placeholder: f.dateHint, autoCapitalize: 'none', ...next })}
         <View style={{ flexDirection: 'row', gap: spacing.md }}>
-          <View style={{ flex: 1 }}>{field('from', f.from, { placeholder: f.timeHint, autoCapitalize: 'none', ...next })}</View>
-          <View style={{ flex: 1 }}>{field('to', f.to, { placeholder: f.timeHint, autoCapitalize: 'none', ...next })}</View>
+          <View style={{ flex: 1 }}>
+            {field('fromDate', f.fromDate, { placeholder: f.dateHint, autoCapitalize: 'none', ...next }, (text) => {
+              if (!toEdited.current) setValue('toDate', text);
+            })}
+          </View>
+          <View style={{ flex: 1 }}>{field('fromTime', f.fromTime, { placeholder: f.timeHint, autoCapitalize: 'none', ...next })}</View>
+        </View>
+        <View style={{ flexDirection: 'row', gap: spacing.md }}>
+          <View style={{ flex: 1 }}>
+            {field('toDate', f.toDate, { placeholder: f.dateHint, autoCapitalize: 'none', ...next }, () => { toEdited.current = true; })}
+          </View>
+          <View style={{ flex: 1 }}>{field('toTime', f.toTime, { placeholder: f.timeHint, autoCapitalize: 'none', ...next })}</View>
         </View>
 
         <Text variant="heading" role="header">{f.priceHeading}</Text>

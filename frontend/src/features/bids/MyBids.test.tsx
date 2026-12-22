@@ -66,6 +66,16 @@ describe('US-0075 My bids', () => {
     expect(screen.getByText('Waiting for the client')).toBeTruthy();
   });
 
+  it('AC1 an overnight window shows both dates, a one-day window one', async () => {
+    const start = new Date(2026, 11, 22, 23, 0);
+    const end = new Date(2026, 11, 23, 1, 0);
+    pages[''] = page([myBid({ arrivalWindowStart: start.toISOString(), arrivalWindowEnd: end.toISOString() })]);
+    await renderHome();
+    const label = arrivalLabel(start.toISOString(), end.toISOString());
+    expect(await screen.findByText(label)).toBeTruthy();
+    expect(label).toContain(end.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }));
+  });
+
   it('AC2 every state has its text label', async () => {
     pages[''] = page([
       myBid({ id: '1', jobNumber: 1 }),
@@ -146,7 +156,7 @@ describe('US-0075 My bids', () => {
 });
 
 describe('US-0076 Withdraw', () => {
-  const withdrawRow = () => screen.findByRole('button', { name: /Withdraw your bid for #12/ });
+  const withdrawRow = () => screen.findByRole('button', { name: /^Withdraw bid, #12/ });
 
   it('AC1 confirming sends DELETE, shows "Bid withdrawn" and the row "Withdrawn"', async () => {
     pages[''] = page([myBid()]);
@@ -160,7 +170,7 @@ describe('US-0076 Withdraw', () => {
     expect(await screen.findByText('Bid withdrawn')).toBeTruthy();
     expect(deletes).toEqual(['/api/bids/b1']);
     await waitFor(() => expect(screen.getByText('Withdrawn')).toBeTruthy());
-    expect(screen.queryByRole('button', { name: /Withdraw your bid/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Withdraw bid, / })).toBeNull();
   });
 
   it('AC1 "Keep bid" sends nothing', async () => {
@@ -181,7 +191,7 @@ describe('US-0076 Withdraw', () => {
     ]);
     await renderHome();
     await screen.findByText('#5 Dishwasher does not drain');
-    expect(screen.queryByRole('button', { name: /Withdraw your bid/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Withdraw bid, / })).toBeNull();
   });
 
   it('AC3 a 409 shows "This bid can no longer be withdrawn." and reloads the list', async () => {
@@ -193,7 +203,7 @@ describe('US-0076 Withdraw', () => {
     await press('Withdraw');
     expect(await screen.findByText('This bid can no longer be withdrawn.')).toBeTruthy();
     await waitFor(() => expect(screen.getByText('Not selected')).toBeTruthy());
-    expect(screen.queryByRole('button', { name: /Withdraw your bid/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Withdraw bid, / })).toBeNull();
   });
 
   it('a server error shows the generic message and keeps the button', async () => {
