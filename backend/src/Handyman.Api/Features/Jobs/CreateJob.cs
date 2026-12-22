@@ -36,7 +36,7 @@ public sealed record CreateJobRequest(
 /// 409 rating_pending (before the body), then 400 validation_failed.
 /// Side effect: sets the caller's home neighborhood to AreaId when still empty.
 /// </summary>
-public sealed record CreateJobCommand(Guid ClientId, CreateJobRequest Request) : ICommand<ClientJobResponse>;
+public sealed record CreateJobCommand(Guid ClientId, LenientBody<CreateJobRequest> Body) : ICommand<ClientJobResponse>;
 
 public sealed class CreateJobHandler : ICommandHandler<CreateJobCommand, ClientJobResponse>
 {
@@ -49,7 +49,6 @@ public sealed class CreateJobHandler : ICommandHandler<CreateJobCommand, ClientJ
     public async Task<ClientJobResponse> Handle(CreateJobCommand command, CancellationToken ct)
     {
         var clientId = command.ClientId;
-        var request = command.Request;
         await ClientCaller.Require(_db.Users, clientId, ct);
 
         // One post per client at a time (released at commit): the first-job and home-neighborhood rules see each other's result.
@@ -62,6 +61,8 @@ public sealed class CreateJobHandler : ICommandHandler<CreateJobCommand, ClientJ
         if (owesRating)
             throw new DomainException("rating_pending", "Rate your finished job before posting a new request.");
 
+        // A wrongly typed field is a 400 naming it, but only now: after the caller check and the rating gate.
+        var request = command.Body.Read();
         var errors = new Dictionary<string, string>();
         var title = RequestText.Required(request.Title, "title", 3, 100, multiline: false, errors);
         var description = RequestText.Required(request.Description, "description", 10, 2000, multiline: true, errors);
@@ -164,9 +165,10 @@ internal static class RequestText
 public static class CreateJob
 {
     public static void Map(RouteGroupBuilder api) =>
-        api.MapPost("/jobs", async (CreateJobRequest request, System.Security.Claims.ClaimsPrincipal user, ICommandHandler<CreateJobCommand, ClientJobResponse> handler, CancellationToken ct) =>
-                Results.Created("/api/jobs/mine", await handler.Handle(new CreateJobCommand(user.Id(), request), ct)))
+        api.MapPost("/jobs", async (LenientBody<CreateJobRequest> body, System.Security.Claims.ClaimsPrincipal user, ICommandHandler<CreateJobCommand, ClientJobResponse> handler, CancellationToken ct) =>
+                Results.Created("/api/jobs/mine", await handler.Handle(new CreateJobCommand(user.Id(), body), ct)))
             .WithName("CreateJob")
+            .Accepts<CreateJobRequest>("application/json")
             .Produces<ClientJobResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)   // validation_failed
             .ProducesProblem(StatusCodes.Status401Unauthorized) // unauthorized

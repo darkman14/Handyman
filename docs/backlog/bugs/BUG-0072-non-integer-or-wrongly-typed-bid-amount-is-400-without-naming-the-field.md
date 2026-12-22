@@ -4,7 +4,7 @@ title: A non-integer or wrongly typed bid amount is refused with 400 but the ans
 story: US-0073
 criterion: AC1
 severity: low
-status: open
+status: fixed
 found-by: qa-app
 ---
 
@@ -23,3 +23,6 @@ found-by: qa-app
 - Test: `frontend/e2e/us-0073-bid-rules-enforced-by-api.spec.ts`, "AC1 a non-integer or wrongly typed amount is 400 validation_failed naming the field (BUG-0072)" (red until fixed).
 - Suggested fix: bind the amounts as `decimal?`/`JsonElement`/`double?` (or a converter that records the property name) and let the existing validator report `diagnosticFee` / `hourlyRate`; or map the `JsonException` path (`$.hourlyRate`) to `errors`.
 - The status code is right (400, never 500); this is the field naming only.
+
+## Fix evidence
+Fixed with `LenientBody<T>` (Infrastructure/LenientBody.cs): `POST /api/jobs/{id}/bids` and `POST /api/jobs` bind the body unread; the handler reads it after the caller checks and gates, and every wrongly typed field is reported as 400 validation_failed with an `errors` entry naming it (hourlyRate 1.5, diagnosticFee 1500.5 or "abc", arrivalWindowStart "tomorrow"). OpenAPI contract unchanged. Tests: `Wrongly_typed_field_is_400_validation_failed_naming_each_wrong_field` and `Wrongly_typed_field_is_400_naming_it_but_a_client_owing_a_rating_still_gets_409` (backend, all green).

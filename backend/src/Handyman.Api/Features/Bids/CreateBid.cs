@@ -28,7 +28,7 @@ public sealed record CreateBidRequest(
 /// 409 rating_pending (before the body), 400 validation_failed, 404 job_not_found (unknown, not matching the worker, or blocked client's job),
 /// 409 job_not_open, 409 already_bid (also after a withdrawn bid). One bid per worker per job, also under a double tap.
 /// </summary>
-public sealed record CreateBidCommand(Guid WorkerId, Guid JobId, CreateBidRequest Request) : ICommand<BidResponse>;
+public sealed record CreateBidCommand(Guid WorkerId, Guid JobId, LenientBody<CreateBidRequest> Body) : ICommand<BidResponse>;
 
 public sealed class CreateBidHandler : ICommandHandler<CreateBidCommand, BidResponse>
 {
@@ -49,7 +49,6 @@ public sealed class CreateBidHandler : ICommandHandler<CreateBidCommand, BidResp
     public async Task<BidResponse> Handle(CreateBidCommand command, CancellationToken ct)
     {
         var workerId = command.WorkerId;
-        var request = command.Request;
         await WorkerCaller.Require(_db.Users, workerId, ct);
         await WorkerCaller.RequireApproved(_db.WorkerProfiles, workerId, ct);
 
@@ -65,6 +64,8 @@ public sealed class CreateBidHandler : ICommandHandler<CreateBidCommand, BidResp
         if (owesRating)
             throw new DomainException("rating_pending", "Rate your finished job before sending a new bid.");
 
+        // A wrongly typed field is a 400 naming it, but only now: after the caller checks and the gates.
+        var request = command.Body.Read();
         var now = DateTimeOffset.UtcNow;
         // Postgres keeps microseconds: cut both instants to that precision first, so "end after start" means the same in the API and the database.
         var windowStart = ToMicroseconds(request.ArrivalWindowStart);
@@ -110,9 +111,10 @@ public sealed class CreateBidHandler : ICommandHandler<CreateBidCommand, BidResp
 public static class CreateBid
 {
     public static void Map(RouteGroupBuilder api) =>
-        api.MapPost("/jobs/{id:guid}/bids", async (Guid id, CreateBidRequest request, System.Security.Claims.ClaimsPrincipal user, ICommandHandler<CreateBidCommand, BidResponse> handler, CancellationToken ct) =>
-                Results.Created("/api/bids/mine", await handler.Handle(new CreateBidCommand(user.Id(), id, request), ct)))
+        api.MapPost("/jobs/{id:guid}/bids", async (Guid id, LenientBody<CreateBidRequest> body, System.Security.Claims.ClaimsPrincipal user, ICommandHandler<CreateBidCommand, BidResponse> handler, CancellationToken ct) =>
+                Results.Created("/api/bids/mine", await handler.Handle(new CreateBidCommand(user.Id(), id, body), ct)))
             .WithName("CreateBid")
+            .Accepts<CreateBidRequest>("application/json")
             .Produces<BidResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)   // validation_failed
             .ProducesProblem(StatusCodes.Status401Unauthorized) // unauthorized

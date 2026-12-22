@@ -677,6 +677,54 @@ public class US_0069_to_0076_OpenJobsAndBidsTests(ApiFactory factory) : IClassFi
         await ShouldBeProblem(await PostBid(http, Guid.NewGuid(), new { diagnosticFee = -1 }), HttpStatusCode.BadRequest, "validation_failed");
     }
 
+    // ---------- BUG-0072 / BUG-0073: wrongly typed body ----------
+
+    private static object[] WronglyTypedBids() =>
+    [
+        new { arrivalWindowStart = DateTimeOffset.UtcNow.AddDays(1), arrivalWindowEnd = DateTimeOffset.UtcNow.AddDays(1).AddHours(2), diagnosticFee = 1000, hourlyRate = 1.5 },
+        new { arrivalWindowStart = DateTimeOffset.UtcNow.AddDays(1), arrivalWindowEnd = DateTimeOffset.UtcNow.AddDays(1).AddHours(2), diagnosticFee = 1500.5, hourlyRate = 200 },
+        new { arrivalWindowStart = DateTimeOffset.UtcNow.AddDays(1), arrivalWindowEnd = DateTimeOffset.UtcNow.AddDays(1).AddHours(2), diagnosticFee = "abc", hourlyRate = 200 },
+        new { arrivalWindowStart = "tomorrow", arrivalWindowEnd = DateTimeOffset.UtcNow.AddDays(1).AddHours(2), diagnosticFee = 1000, hourlyRate = 200 },
+    ];
+
+    [Fact]
+    public async Task Wrongly_typed_field_is_400_validation_failed_naming_each_wrong_field()
+    {
+        var w = await NewWorld();
+        var (_, http) = await NewWorker(w);
+        var job = await AddJob(await NewClientId(), w);
+        var expected = new[] { "hourlyRate", "diagnosticFee", "diagnosticFee", "arrivalWindowStart" };
+
+        var bodies = WronglyTypedBids();
+        for (var i = 0; i < bodies.Length; i++)
+        {
+            var r = await PostBid(http, job, bodies[i]);
+            r.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            var body = await Json(r);
+            body.GetProperty("code").GetString().ShouldBe("validation_failed");
+            body.GetProperty("errors").TryGetProperty(expected[i], out _).ShouldBeTrue(expected[i]);
+        }
+        (await BidCount(job)).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Wrongly_typed_body_from_a_pending_worker_is_403_and_from_a_worker_owing_a_rating_is_409()
+    {
+        var w = await NewWorld();
+        var (_, pending) = await NewWorker(w, approved: false);
+        var (workerId, gated) = await NewWorker(w);
+        var client = await NewClientId();
+        await AddDoneJob(client, w, workerId, workerRated: false);
+        var job = await AddJob(client, w);
+
+        foreach (var body in WronglyTypedBids())
+        {
+            await ShouldBeProblem(await PostBid(pending, job, body), HttpStatusCode.Forbidden, "worker_not_approved");
+            await ShouldBeProblem(await PostBid(gated, job, body), HttpStatusCode.Conflict, "rating_pending");
+        }
+        (await BidCount(job)).ShouldBe(0);
+    }
+
     // ---------- US-0074 rating gate ----------
 
     [Fact]
