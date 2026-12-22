@@ -66,7 +66,7 @@ export function insertBid5(jobId: string, workerPhone: string, o: Bid5 = {}): st
   const note = o.note === undefined ? 'I bring spare parts.' : o.note;
   const rows = sql(
     `insert into app.bids (id, job_id, worker_id, arrival_window_start, arrival_window_end, diagnostic_fee, hourly_rate, note, status, created_at) ` +
-      `select gen_random_uuid(), '${jobId}', ${uid(workerPhone)}, ${o.start ? q(o.start) : "date_trunc('hour', now()) + interval '1 day'"}, ${o.end ? q(o.end) : "date_trunc('hour', now()) + interval '1 day 2 hours'"}, ${o.fee ?? 1500}, ${o.rate ?? 2500}, ` +
+      `select gen_random_uuid(), '${jobId}', ${uid(workerPhone)}, ${o.start ? q(o.start) : "(date_trunc('day', now() at time zone 'utc') + interval '1 day 10 hours') at time zone 'utc'"}, ${o.end ? q(o.end) : "(date_trunc('day', now() at time zone 'utc') + interval '1 day 12 hours') at time zone 'utc'"}, ${o.fee ?? 1500}, ${o.rate ?? 2500}, ` +
       `${q(note)}, '${o.status ?? 'Active'}', now() - interval '${o.minutesAgo ?? 5} minutes' returning id`,
   );
   return rows[0].id as string;
@@ -76,7 +76,7 @@ export function insertBid5(jobId: string, workerPhone: string, o: Bid5 = {}): st
 export function insertManyBids(workerPhone: string, prefix: string): void {
   sql(
     `insert into app.bids (id, job_id, worker_id, arrival_window_start, arrival_window_end, diagnostic_fee, hourly_rate, note, status, created_at) ` +
-      `select gen_random_uuid(), j.id, ${uid(workerPhone)}, date_trunc('hour', now()) + interval '1 day', date_trunc('hour', now()) + interval '1 day 2 hours', 1500, 2500, null, 'Active', j.created_at ` +
+      `select gen_random_uuid(), j.id, ${uid(workerPhone)}, (date_trunc('day', now() at time zone 'utc') + interval '1 day 10 hours') at time zone 'utc', (date_trunc('day', now() at time zone 'utc') + interval '1 day 12 hours') at time zone 'utc', 1500, 2500, null, 'Active', j.created_at ` +
       `from app.jobs j where j.title like '${prefix} %' returning id`,
   );
 }

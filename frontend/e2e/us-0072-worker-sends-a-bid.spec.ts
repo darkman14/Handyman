@@ -199,8 +199,10 @@ test.describe('US-0072 worker sends a bid', () => {
   test('AC6 23:00 today to 01:00 tomorrow is accepted (2 hours, UTC end on the next day) and My bids shows both dates', async ({ page }) => {
     await home(page, MARKO);
     await openBidForm(page, `${T} overnight`);
-    const today = localParts(0, 23).date;
-    const tomorrow = localParts(1, 1).date;
+    // the next 23:00 that is still in the future (the form refuses a start in the past)
+    const d = new Date().getHours() >= 22 ? 1 : 0;
+    const today = localParts(d, 23).date;
+    const tomorrow = localParts(d + 1, 1).date;
     await fillBid(page, { fromDate: today, fromTime: '23:00', toDate: tomorrow, toTime: '01:00', fee: '1000', rate: '2000' });
     const post = page.waitForResponse((r) => r.url().includes(`/api/jobs/${jobs.overnight.id}/bids`) && r.request().method() === 'POST');
     await sendButton(page).click();
@@ -209,7 +211,7 @@ test.describe('US-0072 worker sends a bid', () => {
     const b = await res.json();
     expect((new Date(b.arrivalWindowEnd).getTime() - new Date(b.arrivalWindowStart).getTime()) / 3_600_000).toBe(2);
     await expect(page).toHaveURL(/\/home$/);
-    const label = `Arrives ${shortDate(local(0, 23))}, 23:00 to ${shortDate(local(1, 1))}, 01:00`;
+    const label = `Arrives ${shortDate(local(d, 23))}, 23:00 to ${shortDate(local(d + 1, 1))}, 01:00`;
     await expect(page.getByText(label).filter({ visible: true })).toBeVisible();
   });
 });
