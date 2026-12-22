@@ -44,7 +44,7 @@ public sealed class ListOpenJobsHandler : IQueryHandler<ListOpenJobsQuery, OpenJ
         var workerId = query.WorkerId;
         await WorkerCaller.Require(_db.Users, workerId, ct);
         await WorkerCaller.RequireApproved(_db.WorkerProfiles, workerId, ct);
-        var after = ListMyJobsHandler.DecodeCursor(query.Cursor);
+        var after = ListMyJobsHandler.DecodeCursor(query.Cursor, "o");
 
         var tradeIds = await _db.WorkerTrades.Where(t => t.WorkerId == workerId).Select(t => t.TradeId).ToListAsync(ct);
         var areaIds = await _db.WorkerAreas.Where(a => a.WorkerId == workerId).Select(a => a.AreaId).ToListAsync(ct);
@@ -76,7 +76,7 @@ public sealed class ListOpenJobsHandler : IQueryHandler<ListOpenJobsQuery, OpenJ
         if (items.Count <= ListMyJobsHandler.PageSize) return new OpenJobsPageResponse(items, null);
         items.RemoveAt(ListMyJobsHandler.PageSize);
         var last = items[^1];
-        return new OpenJobsPageResponse(items, ListMyJobsHandler.EncodeCursor(last.CreatedAt, last.Id));
+        return new OpenJobsPageResponse(items, ListMyJobsHandler.EncodeCursor("o", last.CreatedAt, last.Id));
     }
 }
 

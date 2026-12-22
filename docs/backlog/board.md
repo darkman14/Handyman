@@ -113,6 +113,6 @@
 | BUG-0066 | After a post whose photo uploads all fail, the home banner intermittently shows plain "Request posted" (US-0063 AC3, medium) | E04 | fixed |
 | BUG-0067 | Tapping Post request while picked photos are still being shrunk posts the request without them (US-0063 AC2, medium) | E04 | fixed |
 | BUG-0068 | An SVG picked on web is stored as a JPEG photo instead of being refused (US-0064 AC4, low) | E04 | fixed |
-| BUG-0069 | A cursor from another list is accepted by Open jobs and My bids instead of 400 (US-0070 AC3, low) | E05 | open |
-| BUG-0070 | Bid window shorter than 1 microsecond gives 500 instead of 400 (US-0073 AC1, low) | E05 | open |
-| BUG-0071 | Backend tests that sign in fail with 401 when appsettings.Local.json sets Supabase:Issuer (test infra, low) | E01 | open |
+| BUG-0069 | A cursor from another list is accepted by Open jobs and My bids instead of 400 (US-0070 AC3, low) | E05 | fixed |
+| BUG-0070 | Bid window shorter than 1 microsecond gives 500 instead of 400 (US-0073 AC1, low) | E05 | fixed |
+| BUG-0071 | Backend tests that sign in fail with 401 when appsettings.Local.json sets Supabase:Issuer (test infra, low) | E01 | fixed |

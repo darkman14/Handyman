@@ -4,7 +4,7 @@ title: POST /api/jobs/{id}/bids with a window shorter than one microsecond answe
 story: US-0073
 criterion: AC1
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 
@@ -22,3 +22,6 @@ found-by: qa-api
 
 ## Suggested fix (not applied)
 Round both instants to microseconds (or require a minimum window such as 1 minute) before validating; also map `23514` to `validation_failed`.
+
+## Fix evidence
+`CreateBidHandler` cuts both instants to microsecond precision before validating, so a window under 1 microsecond answers 400 validation_failed on `arrivalWindowEnd` and the DB constraint is never hit. Test: BUG_0070_A_window_shorter_than_the_database_precision_is_never_a_500 passes.

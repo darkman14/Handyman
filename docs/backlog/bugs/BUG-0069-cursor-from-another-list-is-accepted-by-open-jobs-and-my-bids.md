@@ -4,7 +4,7 @@ title: A cursor from another list (My requests, My bids, Open jobs) is accepted 
 story: US-0070
 criterion: AC3
 severity: low
-status: open
+status: fixed
 found-by: qa-api
 ---
 
@@ -24,3 +24,6 @@ found-by: qa-api
 
 ## Suggested fix (not applied)
 Put a list tag (for example `"o"`, `"m"`, `"b"`) into the cursor payload and check it in `DecodeCursor`, or sign the cursor per list.
+
+## Fix evidence
+Each list tags its cursor (j My requests, o Open jobs, b My bids) inside the opaque payload and `ListMyJobsHandler.DecodeCursor(cursor, list)` rejects any other tag with 400 validation_failed naming `cursor`. The E04 My requests cursor uses tag j; valid cursors still page. Tests: both BUG_0069 tests in US_0069_to_0076_QaAdversarialTests pass.

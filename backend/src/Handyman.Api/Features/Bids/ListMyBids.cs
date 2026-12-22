@@ -26,7 +26,7 @@ public sealed class ListMyBidsHandler : IQueryHandler<ListMyBidsQuery, MyBidsPag
     {
         var workerId = query.WorkerId;
         await WorkerCaller.Require(_db.Users, workerId, ct);
-        var after = ListMyJobsHandler.DecodeCursor(query.Cursor);
+        var after = ListMyJobsHandler.DecodeCursor(query.Cursor, "b");
 
         // Bids on jobs of a blocked client are hidden.
         var bids = _db.Bids.Where(b => b.WorkerId == workerId
@@ -41,7 +41,7 @@ public sealed class ListMyBidsHandler : IQueryHandler<ListMyBidsQuery, MyBidsPag
         if (items.Count <= ListMyJobsHandler.PageSize) return new MyBidsPageResponse(items, null);
         items.RemoveAt(ListMyJobsHandler.PageSize);
         var last = items[^1];
-        return new MyBidsPageResponse(items, ListMyJobsHandler.EncodeCursor(last.CreatedAt, last.Id));
+        return new MyBidsPageResponse(items, ListMyJobsHandler.EncodeCursor("b", last.CreatedAt, last.Id));
     }
 }
 

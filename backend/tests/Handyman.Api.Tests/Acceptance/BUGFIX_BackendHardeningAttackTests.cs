@@ -980,6 +980,7 @@ public class BUGFIX_Bug0013_JwksAttackTests
                 ["ConnectionStrings:Default"] = "Host=127.0.0.1;Port=1;Database=x;Username=x;Password=x;Timeout=1;Command Timeout=1",
                 ["Supabase:Url"] = server.BaseUrl,
                 ["Supabase:JwtSecret"] = "",
+                ["Supabase:Issuer"] = "", // a developer's appsettings.Local.json must not change the issuer
                 ["Seed:Enabled"] = "false",
                 ["Database:MigrateOnStartup"] = "false",
             }));

@@ -425,6 +425,25 @@ public class US_0069_to_0076_OpenJobsAndBidsTests(ApiFactory factory) : IClassFi
     // ---------- US-0072 send a bid ----------
 
     [Fact]
+    public async Task A_window_crossing_midnight_is_accepted_because_start_and_end_are_full_instants()
+    {
+        var w = await NewWorld();
+        var (_, http) = await NewWorker(w);
+        var job = await AddJob(await NewClientId(), w);
+        var midnight = DateTimeOffset.UtcNow.Date.AddDays(2); // 00:00 UTC two days ahead, inside the 30-day limit
+        var start = midnight.AddHours(-2);
+        var end = midnight.AddHours(3);
+
+        var r = await PostBid(http, job, new { arrivalWindowStart = start, arrivalWindowEnd = end, diagnosticFee = 0, hourlyRate = 2500 });
+
+        var raw = await Raw(r);
+        r.StatusCode.ShouldBe(HttpStatusCode.Created, raw);
+        var bid = JsonDocument.Parse(raw).RootElement;
+        bid.GetProperty("arrivalWindowStart").GetDateTimeOffset().ShouldBe(start);
+        bid.GetProperty("arrivalWindowEnd").GetDateTimeOffset().ShouldBe(end);
+    }
+
+    [Fact]
     public async Task Valid_bid_is_201_with_the_my_bids_shape_and_no_private_data()
     {
         var w = await NewWorld();

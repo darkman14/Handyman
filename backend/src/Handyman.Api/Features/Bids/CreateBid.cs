@@ -33,6 +33,10 @@ public sealed record CreateBidCommand(Guid WorkerId, Guid JobId, CreateBidReques
 public sealed class CreateBidHandler : ICommandHandler<CreateBidCommand, BidResponse>
 {
     public const int MaxNoteLength = 500;
+
+    private static DateTimeOffset ToMicroseconds(DateTimeOffset value) =>
+        new(value.UtcTicks - value.UtcTicks % (TimeSpan.TicksPerMillisecond / 1000), TimeSpan.Zero);
+
     public const int MaxMoney = 100_000;
     public static readonly TimeSpan StartLeeway = TimeSpan.FromMinutes(1);
     public static readonly TimeSpan MaxStartAhead = TimeSpan.FromDays(30);
@@ -62,11 +66,14 @@ public sealed class CreateBidHandler : ICommandHandler<CreateBidCommand, BidResp
             throw new DomainException("rating_pending", "Rate your finished job before sending a new bid.");
 
         var now = DateTimeOffset.UtcNow;
+        // Postgres keeps microseconds: cut both instants to that precision first, so "end after start" means the same in the API and the database.
+        var windowStart = ToMicroseconds(request.ArrivalWindowStart);
+        var windowEnd = ToMicroseconds(request.ArrivalWindowEnd);
         var errors = new Dictionary<string, string>();
         if (request.ArrivalWindowStart < now - StartLeeway) errors["arrivalWindowStart"] = "The start can't be in the past.";
         else if (request.ArrivalWindowStart > now + MaxStartAhead) errors["arrivalWindowStart"] = "Pick a start within the next 30 days.";
-        if (request.ArrivalWindowEnd <= request.ArrivalWindowStart) errors["arrivalWindowEnd"] = "The end must be after the start.";
-        else if (request.ArrivalWindowEnd - request.ArrivalWindowStart > MaxWindow) errors["arrivalWindowEnd"] = "The window can be at most 12 hours.";
+        if (windowEnd <= windowStart) errors["arrivalWindowEnd"] = "The end must be after the start.";
+        else if (windowEnd - windowStart > MaxWindow) errors["arrivalWindowEnd"] = "The window can be at most 12 hours.";
         if (request.DiagnosticFee is < 0 or > MaxMoney) errors["diagnosticFee"] = "Enter an amount from 0 to 100,000.";
         if (request.HourlyRate is < 1 or > MaxMoney) errors["hourlyRate"] = "Enter an amount from 1 to 100,000.";
         var note = RequestText.Optional(request.Note, "note", MaxNoteLength, multiline: true, errors);
@@ -83,7 +90,7 @@ public sealed class CreateBidHandler : ICommandHandler<CreateBidCommand, BidResp
         if (await _db.Bids.AnyAsync(b => b.JobId == job.Id && b.WorkerId == workerId, ct))
             throw AlreadyBid();
 
-        var bid = Bid.Create(job, workerId, request.ArrivalWindowStart, request.ArrivalWindowEnd, request.DiagnosticFee, request.HourlyRate, note, now);
+        var bid = Bid.Create(job, workerId, windowStart, windowEnd, request.DiagnosticFee, request.HourlyRate, note, now);
         _db.Bids.Add(bid);
         try
         {
