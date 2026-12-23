@@ -3,7 +3,7 @@ id: US-0080
 title: Worker opens a job before and after bidding
 epic: E06
 feature: F06.2
-status: ready
+status: in-progress
 ---
 
 ## Story
@@ -48,7 +48,7 @@ As a busy electrician deciding whether a job is worth the drive, I want to open 
 - None. Uses Open jobs (US-0069), bid form (US-0072), My bids (US-0075).
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+`GET /api/jobs/{id}` answers `ClientJobResponse` for a client and `WorkerJobResponse` for a worker (OpenAPI oneOf). `WorkerJobResponse`: id, number, title, description, trade, area, street, status, createdAt, photoCount, photos[] (signed URLs), myBid (`BidResponse` or null). Errors: 401, 403 user_blocked/not_allowed/worker_not_approved, 404 profile_missing/job_not_found.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |

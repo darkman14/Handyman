@@ -3,7 +3,7 @@ id: US-0079
 title: Only one outcome wins when a hire races another action
 epic: E06
 feature: F06.1
-status: ready
+status: in-progress
 ---
 
 ## Story
@@ -44,7 +44,7 @@ As a client hiring from two devices, or while workers are still bidding and with
 - Depends on US-0078 (the endpoint).
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+No contract change; `POST /jobs/{id}/hire`, `POST /jobs/{id}/bids` and `DELETE /bids/{id}` serialize per job, losers get 409 job_not_open / bid_not_active.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |

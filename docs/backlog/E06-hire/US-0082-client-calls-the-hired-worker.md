@@ -3,7 +3,7 @@ id: US-0082
 title: Client sees the hired worker's phone and can call them
 epic: E06
 feature: F06.1
-status: ready
+status: in-progress
 ---
 
 ## Story
@@ -41,7 +41,7 @@ As a client who just hired a worker, I want the worker's phone number and a call
 - Depends on US-0077 and US-0081 (dialer helper).
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+`ClientBidResponse.workerPhone` (E.164) only on the accepted bid of `GET /api/jobs/{id}` and the hire answer while the job is Assigned or Done; the key is absent elsewhere, never in `GET /api/jobs/mine`.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |

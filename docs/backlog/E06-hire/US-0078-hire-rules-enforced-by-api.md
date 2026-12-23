@@ -3,7 +3,7 @@ id: US-0078
 title: Hire rules are enforced by the API
 epic: E06
 feature: F06.1
-status: ready
+status: in-progress
 ---
 
 ## Story
@@ -43,7 +43,7 @@ As a client, I want the hire to follow the marketplace rules whatever app or too
 - None (uses `Job.Hire`, E01).
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+Same as US-0077 (check order in the endpoint summary of `HireBid.cs`).
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |

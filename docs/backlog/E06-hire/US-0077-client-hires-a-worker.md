@@ -3,7 +3,7 @@ id: US-0077
 title: Client hires a worker from the request page
 epic: E06
 feature: F06.1
-status: ready
+status: in-progress
 ---
 
 ## Story
@@ -50,7 +50,7 @@ As a client with a broken dishwasher and two offers, I want to compare the bids 
 - Depends on US-0078 (the endpoint). Uses the existing request page (US-0062).
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+`POST /api/jobs/{id}/hire`, body `{ bidId }`, `200` `ClientJobResponse` (status `assigned`; hired bid `accepted` with `workerPhone`, other active bids `rejected`). Errors: 400 validation_failed (bidId), 401, 403 user_blocked/not_allowed, 404 profile_missing/job_not_found/bid_not_found, 409 job_not_open/bid_not_active.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |

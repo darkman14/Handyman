@@ -3,7 +3,7 @@ id: US-0081
 title: Hired worker sees the full address and calls the client
 epic: E06
 feature: F06.2
-status: ready
+status: in-progress
 ---
 
 ## Story
@@ -48,7 +48,7 @@ As a worker who was just hired, I want the exact address and a button to call th
 - Depends on US-0080 (worker job page) and US-0078 (a hire exists).
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+Same endpoint. Only for the hired worker while the job is Assigned or Done, `WorkerJobResponse` also has houseNumber, entrance, floor, apartment, addressNote (empty ones omitted) and `client { name, phone }`. Otherwise these keys are not serialized at all.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |

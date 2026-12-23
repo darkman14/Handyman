@@ -107,9 +107,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["GetMyJob"];
+        get: operations["GetJob"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/jobs/{id}/hire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HireBid"];
         delete?: never;
         options?: never;
         head?: never;
@@ -269,6 +285,7 @@ export interface components {
             status: string;
             /** Format: date-time */
             createdAt: string;
+            workerPhone?: null | string;
         };
         ClientJobResponse: {
             /** Format: uuid */
@@ -323,6 +340,14 @@ export interface components {
             apartment?: null | string;
             addressNote?: null | string;
             storeCode?: null | string;
+        };
+        HireBidRequest: {
+            /** Format: uuid */
+            bidId: string;
+        };
+        JobClientResponse: {
+            name: string;
+            phone: string;
         };
         JobPhotoResponse: {
             /** Format: uuid */
@@ -413,6 +438,30 @@ export interface components {
             /** Format: int32 */
             id: number | string;
             name: string;
+        };
+        WorkerJobResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            number: number | string;
+            title: string;
+            description: string;
+            trade: components["schemas"]["TradeResponse"];
+            area: components["schemas"]["MeAreaResponse"];
+            street: string;
+            status: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int32 */
+            photoCount: number | string;
+            photos: components["schemas"]["JobPhotoResponse"][];
+            myBid: null | components["schemas"]["BidResponse"];
+            houseNumber?: null | string;
+            entrance?: null | string;
+            floor?: null | string;
+            apartment?: null | string;
+            addressNote?: null | string;
+            client?: null | components["schemas"]["JobClientResponse"];
         };
     };
     responses: never;
@@ -717,7 +766,7 @@ export interface operations {
             };
         };
     };
-    GetMyJob: {
+    GetJob: {
         parameters: {
             query?: never;
             header?: never;
@@ -734,7 +783,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ClientJobResponse"];
+                    "application/json": components["schemas"]["WorkerJobResponse"];
                 };
             };
             /** @description Unauthorized */
@@ -757,6 +806,77 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    HireBid: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HireBidRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientJobResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
