@@ -213,7 +213,11 @@ public class US_0057_to_0064_PostARequestTests(ApiFactory factory) : IClassFixtu
             var (id, http) = await factory.SignedInUserAsync(role);
             var before = await Db(db => db.Jobs.CountAsync());
 
-            await ShouldBeProblem(await Call(http, method, url, body, Guid.NewGuid()), HttpStatusCode.Forbidden, "not_allowed");
+            // E06 Q6: a worker may open a job, so GET /api/jobs/{id} for an unknown job is 404 job_not_found for a worker (admin stays 403).
+            if (method == "GET" && url.StartsWith("/api/jobs/{") && role == UserRole.Worker)
+                await ShouldBeProblem(await Call(http, method, url, body, Guid.NewGuid()), HttpStatusCode.NotFound, "job_not_found");
+            else
+                await ShouldBeProblem(await Call(http, method, url, body, Guid.NewGuid()), HttpStatusCode.Forbidden, "not_allowed");
 
             (await Db(db => db.Jobs.CountAsync())).ShouldBe(before);
             (await JobCount(id)).ShouldBe(0);

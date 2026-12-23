@@ -17,3 +17,11 @@ export const myBid = (over: Partial<MyBid> = {}): MyBid => ({
 });
 
 export const page = <T,>(items: T[], nextCursor: string | null = null) => ({ items, nextCursor });
+
+import type { WorkerJob } from '@/features/jobs/useWorkerJob';
+
+export const workerJob = (over: Partial<WorkerJob> = {}): WorkerJob => ({
+  id: 'j1', number: 14, title: 'Light switch sparks', description: 'The switch in the hall sparks when I turn it on.',
+  trade: ELECTRICAL, area: BEZANIJSKA, street: 'Jurija Gagarina', status: 'open', createdAt: '2026-12-08T10:00:00Z',
+  photoCount: 0, photos: [], myBid: null, ...over,
+});

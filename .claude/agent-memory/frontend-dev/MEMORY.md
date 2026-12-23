@@ -1,1 +1,2 @@
 - [E04 UI conventions](ui_conventions_e04.md) — RNTL async gotcha, locale-safe tests, photo split, banner params, test helpers
+- [E06 UI conventions](ui_conventions_e06.md) — worker job page, dial helper, hire flow, Windows python encoding gotcha

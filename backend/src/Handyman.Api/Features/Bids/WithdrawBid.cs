@@ -24,6 +24,13 @@ public sealed class WithdrawBidHandler : ICommandHandler<WithdrawBidCommand, Uni
     {
         await WorkerCaller.Require(_db.Users, command.WorkerId, ct);
 
+        // Per-job lock first (same order everywhere), so a withdraw and a hire of this job never run side by side: whichever gets
+        // the lock first wins, the other sees the saved state (409 job_not_open for the withdraw, bid_not_active for the hire).
+        // A bid never changes its job, so reading the job id before the lock is safe; an unknown or foreign bid takes no lock.
+        var jobId = await _db.Bids.Where(b => b.Id == command.BidId && b.WorkerId == command.WorkerId).Select(b => (Guid?)b.JobId).FirstOrDefaultAsync(ct)
+            ?? throw new NotFoundException("bid");
+        await JobLock.Take(_db, jobId, ct);
+
         // One change per bid at a time (released at commit): a double tap gets 409 bid_not_active, not a concurrency error.
         await _db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({"withdraw-bid:" + command.BidId}, 0))", ct);

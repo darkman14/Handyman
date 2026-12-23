@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { ApiError } from '@/api/client';
-import { bidRoute } from '@/features/bids/routes';
+import { jobRoute } from '@/features/jobs/routes';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { meKey } from '@/features/me/useMe';
 import { fill, formatDate } from '@/features/requests/requestUtils';
@@ -17,7 +17,7 @@ function Row({ job }: { job: OpenJob }) {
   const router = useRouter();
   const label = fill(t.rowLabel, { number: Number(job.number), title: job.title });
   return (
-    <Card accessibilityLabel={fill(t.openLabel, { title: label })} onPress={() => router.push(bidRoute(job.id))}>
+    <Card accessibilityLabel={fill(t.openLabel, { title: label })} onPress={() => router.push(jobRoute(job.id))}>
       <Text variant="heading">{label}</Text>
       <Text muted>{`${job.trade.name} · ${job.area.name}, ${job.area.parentName}`}</Text>
       <Text>{job.street}</Text>

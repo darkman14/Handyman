@@ -66,6 +66,19 @@ describe('US-0075 My bids', () => {
     expect(screen.getByText('Waiting for the client')).toBeTruthy();
   });
 
+  it('US-0080 AC2 every row has Open job, also hired and withdrawn ones, which opens the job page', async () => {
+    pages[''] = page([
+      myBid({ id: '1', jobId: 'jh', jobNumber: 1, jobTitle: 'Hired one', status: 'accepted', jobStatus: 'assigned' }),
+      myBid({ id: '2', jobId: 'jw', jobNumber: 2, jobTitle: 'Withdrawn one', status: 'withdrawn' }),
+    ]);
+    await renderHome();
+    expect(await screen.findAllByText('Open job')).toHaveLength(2);
+    await press('Open job #1 Hired one');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/jobs/[id]', params: { id: 'jh' } });
+    await press('Open job #2 Withdrawn one');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/jobs/[id]', params: { id: 'jw' } });
+  });
+
   it('AC1 an overnight window shows both dates, a one-day window one', async () => {
     const start = new Date(2026, 11, 22, 23, 0);
     const end = new Date(2026, 11, 23, 1, 0);

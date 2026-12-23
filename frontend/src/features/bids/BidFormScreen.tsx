@@ -8,7 +8,9 @@ import { z } from 'zod';
 import { ApiError } from '@/api/client';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { meKey, useMe } from '@/features/me/useMe';
-import { useCachedOpenJob, useReloadOpenJobs, type OpenJob } from '@/features/openJobs/useOpenJobs';
+import { jobRoute } from '@/features/jobs/routes';
+import { isClientShape, isJobNotFound, isNotApproved, useWorkerJob, type WorkerJob } from '@/features/jobs/useWorkerJob';
+import { useReloadOpenJobs } from '@/features/openJobs/useOpenJobs';
 import { serverFieldErrors } from '@/features/profile/profileUtils';
 import { fill, formatDate } from '@/features/requests/requestUtils';
 import { HOME } from '@/features/requests/routes';
@@ -63,7 +65,9 @@ type Field = keyof Values;
 const FIELDS = ['arrivalWindowStart', 'arrivalWindowEnd', 'diagnosticFee', 'hourlyRate', 'note'] as const;
 const FOCUS_ORDER = ['fromDate', 'fromTime', 'toDate', 'toTime', 'diagnosticFee', 'hourlyRate', 'note'] as const;
 
-function JobSummary({ job }: { job: OpenJob }) {
+type FormJob = Pick<WorkerJob, 'id' | 'number' | 'title' | 'description' | 'trade' | 'area' | 'street' | 'createdAt'>;
+
+function JobSummary({ job }: { job: FormJob }) {
   return (
     <>
       <Text variant="heading" role="header">{fill(en.openJobs.rowLabel, { number: Number(job.number), title: job.title })}</Text>
@@ -75,7 +79,7 @@ function JobSummary({ job }: { job: OpenJob }) {
   );
 }
 
-function BidForm({ job }: { job: OpenJob }) {
+function BidForm({ job }: { job: FormJob }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { session } = useAuth();
@@ -224,19 +228,47 @@ function BidForm({ job }: { job: OpenJob }) {
   );
 }
 
-/** US-0072: the bid form for a job picked in Open jobs. There is no worker job detail yet, so the job comes from the loaded list; opened directly, the route goes back to Open jobs. */
+/** US-0072: the bid form. The job loads from its URL (US-0080), so a reload of the route works; a job that is not open or already has a bid goes to the job page. */
 export function BidFormScreen() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const jobId = typeof id === 'string' ? id : undefined;
   const me = useMe();
-  const job = useCachedOpenJob(id);
+  const job = useWorkerJob(jobId);
+  const { status, session } = useAuth();
   const notWorker = !!me.data && me.data.role !== 'worker';
-  const { status } = useAuth();
-  // Wait for the session: the loaded list is cached per user.
-  const leave = status === 'signedIn' && (!job || notWorker);
+  const pending = isNotApproved(job.error);
+  const data = job.data && !isClientShape(job.data) ? job.data : undefined;
+  const toJobPage = !!data && (data.status !== 'open' || !!data.myBid);
+  const leave = status === 'signedIn' && (notWorker || pending || toJobPage || (job.data !== undefined && !data));
   useEffect(() => {
-    if (leave) router.replace(HOME);
-  }, [leave, router]);
-  if (leave || me.isPending || !job) return <LoadingScreen label={f.loading} />;
-  return <BidForm job={job} />;
+    if (!leave || !jobId) return;
+    if (pending) void queryClient.invalidateQueries({ queryKey: meKey(session?.user?.id) });
+    router.replace(toJobPage ? jobRoute(jobId) : HOME);
+  }, [leave, toJobPage, pending, jobId, router, queryClient, session?.user?.id]);
+
+  if (isJobNotFound(job.error)) {
+    return (
+      <Screen>
+        <Card>
+          <Text role="alert">{f.jobNotFound}</Text>
+          <Button title={f.back} onPress={() => router.replace(HOME)} />
+        </Card>
+      </Screen>
+    );
+  }
+  if (job.isError && !leave) {
+    return (
+      <Screen>
+        <Card>
+          <Text role="alert">{f.saveError}</Text>
+          <Button title={en.bids.retry} onPress={() => void job.refetch()} loading={job.isFetching} />
+          <Button variant="secondary" title={f.back} onPress={() => router.replace(HOME)} />
+        </Card>
+      </Screen>
+    );
+  }
+  if (leave || me.isPending || !data) return <LoadingScreen label={f.loading} />;
+  return <BidForm job={data} />;
 }

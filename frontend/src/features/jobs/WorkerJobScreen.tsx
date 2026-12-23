@@ -1,0 +1,144 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { bidStatusLabel, bidStatusTone } from '@/features/bids/bidUtils';
+import { bidRoute } from '@/features/bids/routes';
+import { CallSection } from '@/features/calls/CallSection';
+import { meKey } from '@/features/me/useMe';
+import { arrivalLabel, fill, floorLine, formatDate, formatMoney } from '@/features/requests/requestUtils';
+import { HOME, requestRoute } from '@/features/requests/routes';
+import { en } from '@/i18n/en';
+import { Badge, Banner, Button, Card, LoadingScreen, Photo, PhotoViewer, Screen, Text, useTheme } from '@/ui';
+import { isClientShape, isJobNotFound, isNotApproved, isNotWorker, useWorkerJob, type WorkerJob } from './useWorkerJob';
+
+const t = en.workerJob;
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const { spacing } = useTheme();
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <Text variant="heading" role="header">{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+/** "You're hired" for the hired worker on an Assigned job; otherwise the job status (nothing while Open). */
+function statusBadge(job: WorkerJob): { label: string; tone: 'neutral' | 'success' } | null {
+  switch (job.status) {
+    case 'assigned':
+      return job.myBid?.status === 'accepted' ? { label: t.status.youreHired, tone: 'success' } : { label: t.status.assigned, tone: 'neutral' };
+    case 'done': return { label: t.status.done, tone: 'neutral' };
+    case 'closed': return { label: t.status.closed, tone: 'neutral' };
+    case 'cancelled': return { label: t.status.cancelled, tone: 'neutral' };
+    default: return null;
+  }
+}
+
+function Photos({ job }: { job: WorkerJob }) {
+  const { spacing } = useTheme();
+  const [open, setOpen] = useState<number | null>(null);
+  const photos = job.photos ?? [];
+  return (
+    <Section title={t.photos}>
+      {photos.length === 0 ? <Text muted>{t.noPhotos}</Text> : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+        {photos.map((p, i) => (
+          <Photo key={p.id} uri={p.url} accessibilityLabel={fill(t.photoLabel, { n: i + 1, total: photos.length })} onPress={() => setOpen(i)} />
+        ))}
+      </View>
+      <PhotoViewer
+        uri={open === null ? null : (photos[open]?.url ?? null)}
+        accessibilityLabel={open === null ? t.photoPreview : fill(t.photoLabel, { n: open + 1, total: photos.length })}
+        closeLabel={t.photoClose}
+        onClose={() => setOpen(null)}
+      />
+    </Section>
+  );
+}
+
+function JobPage({ job, onRefresh, refreshing }: { job: WorkerJob; onRefresh: () => void; refreshing: boolean }) {
+  const router = useRouter();
+  const badge = statusBadge(job);
+  const line = floorLine({ entrance: job.entrance ?? null, floor: job.floor ?? null, apartment: job.apartment ?? null });
+  const bid = job.myBid;
+  const canBid = job.status === 'open' && !bid;
+  return (
+    <Screen onRefresh={onRefresh} refreshing={refreshing}>
+      <Card>
+        <Text variant="title" role="header">{fill(en.openJobs.rowLabel, { number: Number(job.number), title: job.title })}</Text>
+        {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
+        <Text muted>{fill(t.postedOn, { trade: job.trade.name, date: formatDate(job.createdAt) })}</Text>
+
+        <Section title={t.problem}>
+          <Text>{job.description}</Text>
+        </Section>
+
+        <Section title={t.address}>
+          <Text>{job.houseNumber ? `${job.street} ${job.houseNumber}` : job.street}</Text>
+          {line ? <Text>{line}</Text> : null}
+          <Text>{`${job.area.name}, ${job.area.parentName}`}</Text>
+          {job.addressNote?.trim() ? <Text>{job.addressNote}</Text> : null}
+        </Section>
+
+        {job.client ? (
+          <Section title={t.client}>
+            <Text>{fill(t.clientName, { name: job.client.name })}</Text>
+            <CallSection name={job.client.name} phone={job.client.phone} />
+          </Section>
+        ) : null}
+
+        <Photos job={job} />
+
+        {bid ? (
+          <Section title={t.yourBid}>
+            <Text>{arrivalLabel(bid.arrivalWindowStart, bid.arrivalWindowEnd)}</Text>
+            <Text>{fill(en.bids.diagnosticAndRate, { fee: formatMoney(bid.diagnosticFee), rate: formatMoney(bid.hourlyRate) })}</Text>
+            {bid.note?.trim() ? <Text muted>{bid.note}</Text> : null}
+            <Badge label={bidStatusLabel(bid)} tone={bidStatusTone(bid)} />
+          </Section>
+        ) : null}
+      </Card>
+      {canBid ? <Button title={t.sendBid} onPress={() => router.push(bidRoute(job.id))} /> : null}
+      <Button variant="secondary" title={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} />
+    </Screen>
+  );
+}
+
+/** US-0080/0081: the worker's view of one job, reached from Open jobs, My bids and the bid form. */
+export function WorkerJobScreen() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { session } = useAuth();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const jobId = typeof id === 'string' ? id : undefined;
+  const job = useWorkerJob(jobId);
+  const client = job.data !== undefined && isClientShape(job.data);
+  const notWorker = isNotWorker(job.error);
+  const pending = isNotApproved(job.error);
+
+  useEffect(() => {
+    if (client && jobId) router.replace(requestRoute(jobId));
+    else if (notWorker) router.replace(HOME);
+  }, [client, notWorker, jobId, router]);
+  useEffect(() => {
+    if (pending) void queryClient.invalidateQueries({ queryKey: meKey(session?.user?.id) });
+  }, [pending, queryClient, session?.user?.id]);
+
+  if (job.isPending || client || notWorker) return <LoadingScreen label={t.loading} />;
+  if (job.isError || !job.data) {
+    const missing = isJobNotFound(job.error);
+    return (
+      <Screen>
+        <Card>
+          {pending ? <Banner message={en.home.pendingApproval} /> : <Text role="alert">{missing ? t.notFound : t.error}</Text>}
+          {missing || pending ? null : <Button title={t.retry} onPress={() => void job.refetch()} loading={job.isFetching} />}
+          <Button variant="secondary" title={t.back} onPress={() => router.replace(HOME)} />
+        </Card>
+      </Screen>
+    );
+  }
+  return <JobPage job={job.data} onRefresh={() => void job.refetch()} refreshing={job.isRefetching} />;
+}

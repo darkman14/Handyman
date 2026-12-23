@@ -1,9 +1,9 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { openJobsKey } from '@/features/openJobs/useOpenJobs';
 import { clientMe, installFetch, json, newQueryClient, problem, renderWithProviders, signIn, workerMe } from '@/features/requests/testSupport';
 import { BidFormScreen } from './BidFormScreen';
 import { toDateInput } from './bidUtils';
-import { openJob, page } from './testSupport';
+import { openJobsKey } from '@/features/openJobs/useOpenJobs';
+import { myBid, page, workerJob } from './testSupport';
 
 const mockReplace = jest.fn();
 let mockParams: Record<string, string> = {};
@@ -14,6 +14,7 @@ jest.mock('expo-router', () => ({
 
 let me: object;
 let posts: { path: string; body: Record<string, unknown> }[];
+let jobAnswer: () => Response;
 let postAnswer: (() => Response | Promise<Response>) | null;
 
 const day = (offset: number) => toDateInput(new Date(Date.now() + offset * 86_400_000));
@@ -25,12 +26,14 @@ beforeEach(() => {
   me = workerMe();
   posts = [];
   postAnswer = null;
+  jobAnswer = () => json(200, workerJob());
   signIn();
   installFetch(async (req, url) => {
     if (url.pathname === '/api/me') return json(200, me);
     if (url.pathname === '/api/jobs/open') {
       return json(200, page([]));
     }
+    if (url.pathname === '/api/jobs/j1' && req.method === 'GET') return jobAnswer();
     if (url.pathname === '/api/bids/mine') return json(200, page([]));
     if (url.pathname.endsWith('/bids') && req.method === 'POST') {
       posts.push({ path: url.pathname, body: (await req.clone().json()) as Record<string, unknown> });
@@ -42,9 +45,9 @@ beforeEach(() => {
 
 const press = async (name: string | RegExp) => fireEvent.press(await screen.findByRole('button', { name }));
 const type = async (label: string, text: string) => fireEvent.changeText(await screen.findByLabelText(label), text);
-const renderForm = async (seed = true) => {
+const renderForm = async () => {
   const client = newQueryClient();
-  if (seed) client.setQueryData(openJobsKey('u1'), { pages: [page([openJob()])], pageParams: [undefined] });
+  client.setQueryData(openJobsKey('u1'), { pages: [page([])], pageParams: [undefined] });
   await renderWithProviders(<BidFormScreen />, client);
   return client;
 };
@@ -201,10 +204,45 @@ describe('US-0072 bid form', () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
-  it('opening the bid page directly goes back to Open jobs', async () => {
-    await renderForm(false);
+  it('US-0080 AC5 opening the bid route directly (a reload) loads the job from its URL', async () => {
+    await renderForm();
+    expect(await screen.findByText('#14 Light switch sparks')).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('a job I already bid on goes to the job page', async () => {
+    jobAnswer = () => json(200, workerJob({ myBid: myBid({ jobId: 'j1' }) }));
+    await renderForm();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/jobs/[id]', params: { id: 'j1' } }));
+  });
+
+  it('a job that is no longer open goes to the job page', async () => {
+    jobAnswer = () => json(200, workerJob({ status: 'assigned' }));
+    await renderForm();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/jobs/[id]', params: { id: 'j1' } }));
+  });
+
+  it('an unknown job shows the not found message and Back', async () => {
+    jobAnswer = () => problem(404, 'job_not_found');
+    await renderForm();
+    expect(await screen.findByText("We couldn't find this job.")).toBeTruthy();
+    await press('Back to Open jobs');
+    expect(mockReplace).toHaveBeenCalledWith('/home');
+  });
+
+  it('a pending worker goes home (the approval banner)', async () => {
+    jobAnswer = () => problem(403, 'worker_not_approved');
+    await renderForm();
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/home'));
-    expect(screen.queryByText('Send a bid')).toBeNull();
+  });
+
+  it('a server error offers Try again', async () => {
+    jobAnswer = () => json(500, {});
+    await renderForm();
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
+    jobAnswer = () => json(200, workerJob());
+    await press('Try again');
+    expect(await screen.findByText('#14 Light switch sparks')).toBeTruthy();
   });
 
   it('a client who opens the bid route goes back home', async () => {

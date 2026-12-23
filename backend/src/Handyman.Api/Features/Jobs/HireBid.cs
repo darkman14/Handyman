@@ -1,4 +1,8 @@
 using Handyman.Api.Auth;
+using Handyman.Api.Data;
+using Handyman.Api.Domain;
+using Handyman.Api.Domain.Entities;
+using Microsoft.EntityFrameworkCore;
 using Handyman.Api.Cqrs;
 using Handyman.Api.Infrastructure;
 
@@ -18,8 +22,48 @@ public sealed record HireBidCommand(Guid ClientId, Guid JobId, LenientBody<HireB
 
 public sealed class HireBidHandler : ICommandHandler<HireBidCommand, ClientJobResponse>
 {
-    public Task<ClientJobResponse> Handle(HireBidCommand command, CancellationToken ct) =>
-        throw new NotImplementedException("US-0077, US-0078, US-0079");
+    private readonly AppDbContext _db;
+    private readonly IBlobStorage _storage;
+    private readonly ILogger<HireBidHandler> _log;
+
+    public HireBidHandler(AppDbContext db, IBlobStorage storage, ILogger<HireBidHandler> log)
+    {
+        _db = db;
+        _storage = storage;
+        _log = log;
+    }
+
+    public async Task<ClientJobResponse> Handle(HireBidCommand command, CancellationToken ct)
+    {
+        await ClientCaller.Require(_db.Users, command.ClientId, ct);
+
+        var bidId = command.Body.Read().BidId;
+        if (bidId == Guid.Empty)
+            throw new InvalidParameterException("bidId", "Send the id of the bid to hire.");
+
+        // One change per job at a time (released at commit): hire, new bid and withdraw on this job line up here, so each one
+        // below sees what the one before it saved. The xmin tokens on Job and Bid stay as the backstop (409 job_not_open).
+        await JobLock.Take(_db, command.JobId, ct);
+
+        var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == command.JobId && j.ClientId == command.ClientId, ct)
+            ?? throw new NotFoundException("job");
+        if (job.Status != JobStatus.Open)
+            throw new DomainException("job_not_open", $"Job is {job.Status}; only an Open job can be hired.");
+
+        var bids = await _db.Bids.Where(b => b.JobId == job.Id).ToListAsync(ct);
+        var bid = bids.FirstOrDefault(b => b.Id == bidId);
+        // A blocked worker's bid is hidden from the client, so it is not hireable.
+        if (bid is null || await _db.Users.AnyAsync(u => u.Id == bid.WorkerId && u.BlockedAt != null, ct))
+            throw new NotFoundException("bid");
+
+        job.Hire(bid, bids);
+        await _db.SaveChangesAsync(ct);
+
+        // Built on this context so it sees the unsaved-to-others state of this transaction.
+        var answer = await ClientJobProjection.Load(_db.Trades, _db.Areas, _db.JobPhotos, _db.Bids, _db.Users,
+            _db.Jobs.Where(j => j.Id == job.Id), _storage, _log, ct);
+        return answer[0];
+    }
 }
 
 public static class HireBid
