@@ -62,7 +62,7 @@ Open ──(client hires a bid)──> Assigned ──(either side finishes)─�
 | Status | What happens | Who can act |
 | --- | --- | --- |
 | Open | Matched workers are notified and see the neighborhood and street; each can send one bid and withdraw it | Client: hire, cancel. Worker: bid, withdraw |
-| Assigned | Hired worker sees the full address (house number, entrance, floor, apartment) and the client's phone; other bidders are told they weren't selected | Client: finish, cancel. Hired worker: finish |
+| Assigned | Hired worker sees the full address (house number, entrance, floor, apartment), the client's name and phone; the client sees the hired worker's phone; other bidders are told they weren't selected | Client: finish, cancel. Hired worker: finish |
 | Done | Both sides must rate. Until they do, the client can't post and the worker can't bid | Client and hired worker: rate |
 | Closed | Ratings are revealed to both; both rating averages update | Nobody |
 | Cancelled | All bidders are notified | Nobody |
@@ -84,7 +84,7 @@ Open ──(client hires a bid)──> Assigned ──(either side finishes)─�
 - Hiring is atomic: `Job` carries a concurrency token, so if two hires race, only the first save succeeds and the second gets `409 Conflict` with code `job_not_open`.
 - **Rating gate:** `POST /jobs` and `POST /jobs/{id}/bids` return `409` with code `rating_pending` if the caller has any `Done` job without their rating.
 - The other side's rating is returned only when both ratings exist.
-- Address visibility: the client always sees everything; bidders and matched workers get `neighborhood` and `street` only; the hired worker also gets `houseNumber`, `entrance`, `floor`, `apartment`, `addressNote` and the client's phone. Bids shown to the client carry the worker's name and rating, never the worker's phone. The response DTO is chosen per role, so hidden fields are never serialized.
+- Address visibility: the client always sees everything; bidders and matched workers get `neighborhood` and `street` only; the hired worker also gets `houseNumber`, `entrance`, `floor`, `apartment`, `addressNote` and the client's name and phone, only while the job is Assigned or Done (Closed and Cancelled go back to street only). Bids shown to the client carry the worker's name and rating, never the worker's phone, except the hired bid: while the job is Assigned or Done the client also gets the hired worker's phone on that bid (and on no other). The response DTO is chosen per role, so hidden fields are never serialized.
 - SMS code limits are set in Supabase Auth's rate-limit settings.
 - Blocked users get `403` with code `user_blocked` on every API call and are also banned in Supabase Auth; their open jobs and active bids are hidden.
 - The app never touches business tables through Supabase directly. It uses Supabase only for sign-in (and, from slice 12, for receiving Realtime messages).
@@ -121,10 +121,10 @@ All tables live in schema `app`. Supabase's own `auth` and `storage` schemas are
 | PUT /me | Signed in | Create or update profile; workers also set trades and areas |
 | GET /trades, GET /areas?parentId= | Anyone | Reference data; areas load level by level |
 | POST /jobs | Client | Create job (rating gate) |
-| GET /jobs/mine | Client | Own jobs with their bids (no worker phone), newest first, paged: `?cursor=`, 20 per page, `{ items, nextCursor }` |
-| GET /jobs/{id} | Client, matched worker or bidder | Job detail; address fields filtered by role |
+| GET /jobs/mine | Client | Own jobs with their bids (worker phone only on the hired bid, while Assigned or Done), newest first, paged: `?cursor=`, 20 per page, `{ items, nextCursor }` |
+| GET /jobs/{id} | Client, or a worker (see rule) | Job detail; address fields filtered by role. A worker may open it when they have a bid on it (any bid or job status, no approval needed) or when they are approved and match it while it is Open; a pending worker without a bid gets `403 worker_not_approved`; anyone else `404 job_not_found`. Photos are included for all of them |
 | POST /jobs/{id}/photos/upload-url | Client | Signed Supabase Storage upload URL; job must be Open, max 5 photos, JPEG, PNG, WebP or HEIC up to 10 MB |
-| POST /jobs/{id}/hire | Client | Body `{ bidId }` |
+| POST /jobs/{id}/hire | Client | Body `{ bidId }`; `200` with the updated job (client shape). Order: caller checks, `400 validation_failed` on `bidId`, `404 job_not_found`, `409 job_not_open`, `404 bid_not_found` (unknown bid, another job's bid or a blocked worker's bid), `409 bid_not_active` (withdrawn). Not rating-gated. The job becomes Assigned, the bid Accepted, other active bids Rejected; no un-hire (cancel is E07). Concurrent hire, bid or withdraw on the same job: one wins, the other gets a `409` |
 | POST /jobs/{id}/finish | Client or hired worker | Move to Done |
 | POST /jobs/{id}/cancel | Client | From Open or Assigned |
 | POST /jobs/{id}/rating | Client or hired worker | Body `{ stars, comment }` |

@@ -43,6 +43,7 @@ As a worker who found a job worth the drive, I want to send the client when I ca
 
 ## Decisions
 - 2026-12-21 (Q3, decided by the human): no worker job detail in E05. The bid route opened directly (web reload, shared link) goes back to Open jobs; worker job detail with photos comes in E06.
+- 2026-12-23: Q3 superseded by E06 Q6 (decided by the human): the worker job page and the bid route load from their URL (US-0080).
 - 2026-12-21 (Q7, decided by the human): `POST /jobs/{id}/bids` answers `201` with the bid in the My bids item shape (US-0075).
 - 2026-12-21 (Q4, decided by the human): field limits in US-0073; diagnostic fee 0 is allowed.
 - 2026-12-22 (decided by the human): the arrival window is entered with its own date and time for the start and for the end, so "23:00 today to 01:00 tomorrow" is possible; "23:00 to 01:00 on the same day" is an end before the start and is refused. Dates and times in the app are device local time; the API and database keep UTC instants (the app converts on send and on display). "To date" defaults to "From date"; the worker changes it for an overnight window. Limits unchanged (US-0073).
