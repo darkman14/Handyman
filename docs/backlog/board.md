@@ -38,14 +38,14 @@
 | US-0063 | Client adds photos to a request | E04 | done |
 | US-0064 | Photo rules are enforced by the API | E04 | done |
 | US-0065 | Developer checks, fixes and starts the local stack with one set of scripts | E00 | draft |
-| US-0069 | Approved worker sees open jobs that match their trades and neighborhoods | E05 | draft |
-| US-0070 | Open jobs load 20 at a time | E05 | draft |
-| US-0071 | Only approved workers can see open jobs and bid | E05 | draft |
-| US-0072 | Worker sends a bid on an open job | E05 | draft |
-| US-0073 | Bid rules are enforced by the API | E05 | draft |
-| US-0074 | Worker who owes a rating can't bid | E05 | draft |
-| US-0075 | Worker sees My bids | E05 | draft |
-| US-0076 | Worker withdraws a bid | E05 | draft |
+| US-0069 | Approved worker sees open jobs that match their trades and neighborhoods | E05 | done |
+| US-0070 | Open jobs load 20 at a time | E05 | done |
+| US-0071 | Only approved workers can see open jobs and bid | E05 | done |
+| US-0072 | Worker sends a bid on an open job | E05 | done |
+| US-0073 | Bid rules are enforced by the API | E05 | done |
+| US-0074 | Worker who owes a rating can't bid | E05 | done |
+| US-0075 | Worker sees My bids | E05 | done |
+| US-0076 | Worker withdraws a bid | E05 | done |
 | BUG-0001 | Referral code uniqueness bypassed by tab/nbsp/newline padding (US-0012 AC4) | E01 | fixed |
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
 | BUG-0003 | AC2 rule misses IServiceProvider / plain DbContext in handlers (US-0016 AC2, low) | E01 | fixed |
@@ -113,3 +113,9 @@
 | BUG-0066 | After a post whose photo uploads all fail, the home banner intermittently shows plain "Request posted" (US-0063 AC3, medium) | E04 | fixed |
 | BUG-0067 | Tapping Post request while picked photos are still being shrunk posts the request without them (US-0063 AC2, medium) | E04 | fixed |
 | BUG-0068 | An SVG picked on web is stored as a JPEG photo instead of being refused (US-0064 AC4, low) | E04 | fixed |
+| BUG-0069 | A cursor from another list is accepted by Open jobs and My bids instead of 400 (US-0070 AC3, low) | E05 | fixed |
+| BUG-0070 | Bid window shorter than 1 microsecond gives 500 instead of 400 (US-0073 AC1, low) | E05 | fixed |
+| BUG-0071 | Backend tests that sign in fail with 401 when appsettings.Local.json sets Supabase:Issuer (test infra, low) | E01 | fixed |
+| BUG-0072 | A non-integer or wrongly typed bid amount is 400 but the answer does not name the field (US-0073 AC1, low) | E05 | fixed |
+| BUG-0073 | A wrongly typed bid body from a worker who owes a rating gets 400 instead of 409 rating_pending (US-0074 AC2, low) | E05 | fixed |
+| BUG-0074 | One backend test failed once in a full run, not reproduced in 4 runs (US-0072 AC1, low) | E05 | not-reproduced |

@@ -464,6 +464,19 @@ public class US_0057_to_0064_PostARequestTests(ApiFactory factory) : IClassFixtu
         (new[] { r.Hood, r.Hood2 }).ShouldContain((await HomeArea(clientId))!.Value);
     }
 
+    [Fact]
+    public async Task Wrongly_typed_field_is_400_naming_it_but_a_client_owing_a_rating_still_gets_409()
+    {
+        var (clientId, http) = await NewClient(homeArea: null);
+        var body = await ValidBody(("tradeId", "abc"), ("areaId", 1.5));
+
+        var bad = await http.PostAsJsonAsync("/api/jobs", body);
+        (await ErrorFields(bad)).ShouldBe(["areaId", "tradeId"]);
+
+        await AddJob(clientId, JobStatus.Done);
+        await ShouldBeProblem(await http.PostAsJsonAsync("/api/jobs", body), HttpStatusCode.Conflict, "rating_pending");
+    }
+
     // ---------- US-0060: rating gate ----------
 
     [Fact]

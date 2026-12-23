@@ -83,6 +83,17 @@ describe('US-0062 request page', () => {
     expect(screen.getByText('Ring the bell marked Marković; the gate code is 1234.')).toBeTruthy();
   });
 
+  it('shows both dates when the bid window ends fall on different local days', async () => {
+    const start = new Date(2026, 11, 9, 23, 0);
+    const end = new Date(2026, 11, 10, 1, 0);
+    current.body = job({ bidCount: 1, bids: [bid({ arrivalWindowStart: start.toISOString(), arrivalWindowEnd: end.toISOString() })] });
+    await renderDetail();
+    const label = arrivalLabel(start.toISOString(), end.toISOString());
+    expect(await screen.findByText(label)).toBeTruthy();
+    const day2 = end.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    expect(label.split(',').join(' ')).toContain(day2.split(',').join(' '));
+  });
+
   it('AC2 lists the bids in the order sent with worker, rating, window, fees, note, time and outcome', async () => {
     current.body = FULL;
     await renderDetail();

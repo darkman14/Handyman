@@ -41,6 +41,7 @@ public class US_0006_QaExploratoryTests
                 ["ConnectionStrings:Default"] = cs,
                 ["Supabase:Url"] = "http://test.local",
                 ["Supabase:JwtSecret"] = TestAuth.Secret,
+                ["Supabase:Issuer"] = "", // a developer's appsettings.Local.json must not change the issuer
                 ["Database:MigrateOnStartup"] = "false",
                 ["Seed:Enabled"] = seed ? "true" : "false",
             }));

@@ -116,7 +116,7 @@ export function insertBid(jobId: string, workerPhone: string, o: { status?: 'Act
   const note = o.note === undefined ? 'I can come with a spare pump.' : o.note;
   sql(
     `insert into app.bids (id, job_id, worker_id, arrival_window_start, arrival_window_end, diagnostic_fee, hourly_rate, note, status, created_at) ` +
-      `select gen_random_uuid(), '${jobId}', ${uid(workerPhone)}, now() + interval '1 day', now() + interval '1 day 3 hours', ${o.fee ?? 1500}, ${o.rate ?? 2500}, ` +
+      `select gen_random_uuid(), '${jobId}', ${uid(workerPhone)}, (date_trunc('day', now() at time zone 'utc') + interval '1 day 10 hours') at time zone 'utc', (date_trunc('day', now() at time zone 'utc') + interval '1 day 13 hours') at time zone 'utc', ${o.fee ?? 1500}, ${o.rate ?? 2500}, ` +
       `${note === null ? 'null' : `'${note.replace(/'/g, "''")}'`}, '${o.status ?? 'Active'}', now() - interval '${o.hoursAgo ?? 3} hours'`,
   );
 }

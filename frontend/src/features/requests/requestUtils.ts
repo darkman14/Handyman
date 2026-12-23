@@ -20,9 +20,14 @@ export const formatMoney = (amount: number | string): string => Number(amount).t
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
 
-/** "Arrives Tue 9 Dec, 09:00–12:00" in the device's time zone. */
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+
+/** "Arrives Tue 9 Dec, 09:00–12:00" in the device's time zone; both dates when the ends fall on different local days. */
 export function arrivalLabel(startIso: string, endIso: string): string {
-  const date = new Date(startIso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const date = shortDate(startIso);
+  if (new Date(startIso).toDateString() !== new Date(endIso).toDateString()) {
+    return fill(en.requests.detail.arrivesTwoDays, { date, from: time(startIso), endDate: shortDate(endIso), to: time(endIso) });
+  }
   return fill(en.requests.detail.arrives, { date, from: time(startIso), to: time(endIso) });
 }
 

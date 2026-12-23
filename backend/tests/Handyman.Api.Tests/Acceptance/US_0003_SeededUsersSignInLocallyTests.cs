@@ -62,6 +62,7 @@ public class US_0003_SeededUsersSignInLocallyTests
                 ["ConnectionStrings:Default"] = connectionString,
                 ["Supabase:Url"] = "http://test.local",
                 ["Supabase:JwtSecret"] = TestAuth.Secret,
+                ["Supabase:Issuer"] = "", // a developer's appsettings.Local.json must not change the issuer
                 ["Database:MigrateOnStartup"] = "false",
                 ["Seed:Enabled"] = "true",
             }));
