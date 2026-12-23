@@ -3,7 +3,7 @@ id: US-0079
 title: Only one outcome wins when a hire races another action
 epic: E06
 feature: F06.1
-status: in-progress
+status: in-qa
 ---
 
 ## Story
@@ -49,10 +49,10 @@ No contract change; `POST /jobs/{id}/hire`, `POST /jobs/{id}/bids` and `DELETE /
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass: HireTests.Two_hires_of_different_bids_give_one_200_and_one_409_job_not_open_every_time (25x), HireTests.Three_hires_at_once... | pass: us-0079 "AC1 two tabs hire different workers ..." |
+| AC2 | pass: HireTests.Hiring_the_same_bid_twice_at_once... (25x), QaAdversarialTests.Many_concurrent_hires_of_the_same_job_by_double_taps... | pass: us-0079 "AC2 the same bid hired from two tabs ..." (one 200, one 409, message once) |
+| AC3 | pass: HireTests.A_bid_racing_a_hire_is_created_and_rejected_or_gets_409_job_not_open_and_no_bid_stays_active (25x) | pass: us-0079 "AC3 a matched worker sends a bid while the client hires ..." ("This job is no longer open.") |
+| AC4 | pass: HireTests.Withdrawing_the_bid_being_hired_one_wins_the_other_gets_a_409 (25x) | pass: us-0079 "AC4 Jelena's withdraw dialog is open while Ana hires her ..." and "AC4 Jelena withdraws first while Ana's page is stale ..." |
+| AC5 | pass: HireTests.Another_bidder_withdrawing_while_the_hire_runs..., HireTests.Hire_bid_and_withdraw_together..., QaAdversarialTests.One_client_hiring_many_jobs_with_shared_workers_while_they_bid_and_withdraw... | pass: us-0079 "AC5 Nikola's bid is rejected by the hire of Jelena: his withdraw gets ..." |
 
 ## Dev notes

@@ -3,7 +3,7 @@ id: US-0080
 title: Worker opens a job before and after bidding
 epic: E06
 feature: F06.2
-status: in-progress
+status: in-qa
 ---
 
 ## Story
@@ -53,10 +53,10 @@ As a busy electrician deciding whether a job is worth the drive, I want to open 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass: HireTests.Matched_worker_without_a_bid_opens_an_open_job_with_street_only_and_signed_photos | pass: us-0080 "AC1 a matched worker opens the job from Open jobs ..." (keyboard Enter) and "AC1 photos: tap to enlarge and close" |
+| AC2 | pass: HireTests.Worker_with_a_bid_opens_the_job_in_any_bid_and_job_status_and_sees_my_bid, HireTests.Pending_worker_with_a_bid_opens_the_job... | pass: us-0080 "AC2 a bid in any status opens from My bids ..." (active two-day, withdrawn, rejected on Assigned, Job cancelled, pending Stefan) and "flow: a bid sent from the job page ..." |
+| AC3 | pass: HireTests.Rejected_and_withdrawn_bidders_see_street_only..., QaAdversarialTests.A_rejected_bidder_never_sees_more_than_the_street_on_any_job_status | pass: us-0080 "AC3 the raw JSON of a worker page has neighborhood and street only ..." |
+| AC4 | pass: HireTests.Worker_without_a_bid_gets_404_when_..., HireTests.Pending_worker_without_a_bid_gets_403_worker_not_approved..., HireTests.Jobs_of_a_blocked_client_disappear_also_for_bidders | pass: us-0080 "AC4 a job I may not see is We couldn't find this job. with Back ..." and "AC4 a pending worker without a bid sees the approval banner" |
+| AC5 | pass: HireTests.Job_page_callers_client_gets_the_client_view_others_are_404_admin_403_and_the_usual_401_403_404 (web reload part is app) | pass: us-0080 "AC5 the client who owns the job is sent to the request page ... a web reload of the job page and the bid route loads them again". Related BUG-0100 (low, open): a worker on /requests/<id> sees a broken client page (red test "BUG-0100 ...") |
 
 ## Dev notes

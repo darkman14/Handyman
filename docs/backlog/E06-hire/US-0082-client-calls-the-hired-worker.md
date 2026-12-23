@@ -3,7 +3,7 @@ id: US-0082
 title: Client sees the hired worker's phone and can call them
 epic: E06
 feature: F06.1
-status: in-progress
+status: in-qa
 ---
 
 ## Story
@@ -46,9 +46,9 @@ As a client who just hired a worker, I want the worker's phone number and a call
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
+| AC1 | pass: HireTests.Job_page_shows_the_hired_workers_phone_on_the_accepted_bid_only_while_assigned_or_done | pass: us-0082 "AC1 right after the hire and after a reload: the Hired card shows +381 60 000 0102 and Call Jelena ..." |
+| AC2 | n/a (dialer, app) | pass on web: us-0082 "AC2 Call Jelena on web: the page stays, the number is still visible and selectable, no error". Real dialer on iOS/Android: human |
+| AC3 | pass: HireTests.Job_page_of_an_open_job_has_no_worker_phone_and_my_jobs_never_has_one, QaAdversarialTests.My_jobs_never_has_a_worker_phone_on_any_job_status | pass: us-0082 "AC3 no phone key on active or rejected bids, and none anywhere in GET /api/jobs/mine" |
+| AC4 | pass: HireTests.Job_page_shows_the_hired_workers_phone_... (Done yes, Closed/Cancelled no key), QaAdversarialTests.My_jobs_never_has_a_worker_phone_on_any_job_status | pass: us-0082 "AC4 Done keeps the phone and Call Jelena; Closed and Cancelled show no phone ..." |
 
 ## Dev notes

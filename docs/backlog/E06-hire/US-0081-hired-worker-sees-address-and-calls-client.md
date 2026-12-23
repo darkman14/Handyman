@@ -3,7 +3,7 @@ id: US-0081
 title: Hired worker sees the full address and calls the client
 epic: E06
 feature: F06.2
-status: in-progress
+status: in-qa
 ---
 
 ## Story
@@ -53,10 +53,10 @@ Same endpoint. Only for the hired worker while the job is Assigned or Done, `Wor
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass: HireTests.Hired_worker_sees_the_full_address_and_the_clients_name_and_phone, HireTests.Hired_worker_page_omits_empty_address_parts, QaAdversarialTests.The_hired_workers_page_has_exactly_the_documented_keys_and_no_client_id | pass: us-0081 "AC1 Jelena opens the hired job from My bids ...", "AC1 a job with no entrance, floor, apartment or note shows no empty line", "flow: ... opened again after the hire" |
+| AC2 | n/a (dialer, app) | pass on web: us-0081 "AC2 Call Ana on web: the page stays, the number stays visible and selectable, no error". The web Call button is a <button> that sets location.href = tel:, not an anchor (observation). Real dialer on iOS/Android: human |
+| AC3 | pass: HireTests.Rejected_and_withdrawn_bidders_see_street_only_and_no_client_data, QaAdversarialTests.A_rejected_bidder_never_sees_more_than_the_street_on_any_job_status | pass: us-0081 "AC3 a rejected and a withdrawn bidder see street and neighborhood only ..." |
+| AC4 | pass: HireTests.Hired_worker_keeps_the_address_on_a_done_job_and_loses_it_on_closed_or_cancelled | pass: us-0081 "AC4 Done: Jelena keeps the full address ...; Closed and Cancelled fall back to street only" |
+| AC5 | pass: HireTests.Other_worker_lists_never_carry_the_address_of_a_hired_job, QaAdversarialTests.Open_jobs_and_my_bids_never_leak_for_any_job_status_even_for_the_hired_worker, HireTests.Clients_job_page_and_list_never_carry_the_rejected_workers_phone | pass: us-0081 "AC5 My bids and Open jobs never carry the address or phones ..." |
 
 ## Dev notes
