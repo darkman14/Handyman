@@ -46,6 +46,12 @@
 | US-0074 | Worker who owes a rating can't bid | E05 | done |
 | US-0075 | Worker sees My bids | E05 | done |
 | US-0076 | Worker withdraws a bid | E05 | done |
+| US-0077 | Client hires a worker from the request page | E06 | ready |
+| US-0078 | Hire rules are enforced by the API | E06 | ready |
+| US-0079 | Only one outcome wins when a hire races another action | E06 | ready |
+| US-0080 | Worker opens a job before and after bidding | E06 | ready |
+| US-0081 | Hired worker sees the full address and calls the client | E06 | ready |
+| US-0082 | Client sees the hired worker's phone and can call them | E06 | ready |
 | BUG-0001 | Referral code uniqueness bypassed by tab/nbsp/newline padding (US-0012 AC4) | E01 | fixed |
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
 | BUG-0003 | AC2 rule misses IServiceProvider / plain DbContext in handlers (US-0016 AC2, low) | E01 | fixed |
