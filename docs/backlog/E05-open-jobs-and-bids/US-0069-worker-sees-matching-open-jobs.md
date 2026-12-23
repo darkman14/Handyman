@@ -3,7 +3,7 @@ id: US-0069
 title: Approved worker sees open jobs that match their trades and neighborhoods
 epic: E05
 feature: F05.1
-status: in-progress
+status: done
 ---
 
 ## Story

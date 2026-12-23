@@ -3,7 +3,7 @@ id: US-0075
 title: Worker sees My bids
 epic: E05
 feature: F05.3
-status: in-progress
+status: done
 ---
 
 ## Story

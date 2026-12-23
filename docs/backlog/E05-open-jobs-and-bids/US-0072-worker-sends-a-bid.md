@@ -3,7 +3,7 @@ id: US-0072
 title: Worker sends a bid on an open job
 epic: E05
 feature: F05.2
-status: in-progress
+status: done
 ---
 
 ## Story

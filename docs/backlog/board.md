@@ -38,14 +38,14 @@
 | US-0063 | Client adds photos to a request | E04 | done |
 | US-0064 | Photo rules are enforced by the API | E04 | done |
 | US-0065 | Developer checks, fixes and starts the local stack with one set of scripts | E00 | draft |
-| US-0069 | Approved worker sees open jobs that match their trades and neighborhoods | E05 | in-progress |
-| US-0070 | Open jobs load 20 at a time | E05 | in-progress |
-| US-0071 | Only approved workers can see open jobs and bid | E05 | in-progress |
-| US-0072 | Worker sends a bid on an open job | E05 | in-progress |
-| US-0073 | Bid rules are enforced by the API | E05 | in-progress |
-| US-0074 | Worker who owes a rating can't bid | E05 | in-progress |
-| US-0075 | Worker sees My bids | E05 | in-progress |
-| US-0076 | Worker withdraws a bid | E05 | in-progress |
+| US-0069 | Approved worker sees open jobs that match their trades and neighborhoods | E05 | done |
+| US-0070 | Open jobs load 20 at a time | E05 | done |
+| US-0071 | Only approved workers can see open jobs and bid | E05 | done |
+| US-0072 | Worker sends a bid on an open job | E05 | done |
+| US-0073 | Bid rules are enforced by the API | E05 | done |
+| US-0074 | Worker who owes a rating can't bid | E05 | done |
+| US-0075 | Worker sees My bids | E05 | done |
+| US-0076 | Worker withdraws a bid | E05 | done |
 | BUG-0001 | Referral code uniqueness bypassed by tab/nbsp/newline padding (US-0012 AC4) | E01 | fixed |
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
 | BUG-0003 | AC2 rule misses IServiceProvider / plain DbContext in handlers (US-0016 AC2, low) | E01 | fixed |

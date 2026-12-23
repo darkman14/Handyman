@@ -3,7 +3,7 @@ id: US-0073
 title: Bid rules are enforced by the API
 epic: E05
 feature: F05.2
-status: in-progress
+status: done
 ---
 
 ## Story
@@ -51,7 +51,7 @@ As a client comparing offers, I want every bid to be complete and sensible and e
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | pass with BUG-0070 (low: a window under 1 microsecond gives 500). Exact boundaries: US_0069_to_0076_QaAdversarialTests.Window_start_and_length_boundaries_are_exact, US_0069_to_0076_QaAdversarialTests.Money_boundaries..., US_0069_to_0076_QaAdversarialTests.Note_length_counts_characters..., US_0069_to_0076_QaAdversarialTests.Control_and_invisible_characters... | pass in the app (us-0073 spec: "AC1 the form checks the limits before sending and the API refuses what slips through ..." and "AC1 server limits through the API: boundaries, UTC overnight window 201, same-day reverse 400 naming the end"); FAIL for a non-integer or wrongly typed amount: BUG-0072 (test "AC1 a non-integer or wrongly typed amount is 400 validation_failed naming the field (BUG-0072)") |
+| AC1 | pass (BUG-0070 fixed: a window under 1 microsecond gives 400). Exact boundaries: US_0069_to_0076_QaAdversarialTests.Window_start_and_length_boundaries_are_exact, US_0069_to_0076_QaAdversarialTests.Money_boundaries..., US_0069_to_0076_QaAdversarialTests.Note_length_counts_characters..., US_0069_to_0076_QaAdversarialTests.Control_and_invisible_characters... | pass in the app (us-0073 spec: "AC1 the form checks the limits before sending and the API refuses what slips through ..." and "AC1 server limits through the API: boundaries, UTC overnight window 201, same-day reverse 400 naming the end"); a non-integer or wrongly typed amount is 400 naming the field, BUG-0072 fixed (test "AC1 a non-integer or wrongly typed amount is 400 validation_failed naming the field (BUG-0072)") |
 | AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.A_second_bid_is_409_already_bid_also_after_withdrawing...; live) | pass (us-0073 spec: "AC2 a second bid is 409 already_bid, shown as \"You already sent a bid for this job.\", values kept, first bid unchanged") |
 | AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Two_simultaneous_identical_bids..., US_0069_to_0076_QaAdversarialTests.Eight_simultaneous_bids_from_one_worker...; live 6 parallel: one 201, five 409) | pass (us-0073 spec: "AC3 parallel identical bids: exactly one 201 and the others 409 already_bid; a double click on Send bid sends one request") |
 | AC4 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Bid_on_a_job_that_is_not_open_is_409_job_not_open, Closed test) | pass (us-0073 spec: "AC4 a job that is no longer open: 409 job_not_open, \"This job is no longer open.\" and the job leaves Open jobs") |

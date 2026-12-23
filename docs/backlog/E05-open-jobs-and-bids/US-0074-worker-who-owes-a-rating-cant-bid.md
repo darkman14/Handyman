@@ -3,7 +3,7 @@ id: US-0074
 title: Worker who owes a rating can't bid
 epic: E05
 feature: F05.2
-status: in-progress
+status: done
 ---
 
 ## Story
@@ -49,7 +49,7 @@ As a client whose job was just finished, I want the worker to rate me before the
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
 | AC1 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Worker_with_an_unrated_done_job_gets_409_rating_pending...; seeded Ivana Done job absent in dev DB) | pass (us-0074 spec: "AC1 a gated worker taps Send bid and sees the rating message near the button with the typed values kept; no bid is created") |
-| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Worker_with_an_unrated_done_job_gets_409..., US_0069_to_0076_QaAdversarialTests.Check_order_...) | pass for a body without fields (us-0074 spec: "AC2 a body without fees from a gated worker is still 409 rating_pending, not 400"); FAIL for a wrongly typed body (400 before the gate): BUG-0073 (test "AC2 a wrongly typed body from a gated worker is still 409 rating_pending, not 400 (BUG-0073)") |
+| AC2 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Worker_with_an_unrated_done_job_gets_409..., US_0069_to_0076_QaAdversarialTests.Check_order_...) | pass for a body without fields (us-0074 spec: "AC2 a body without fees from a gated worker is still 409 rating_pending, not 400"); a wrongly typed body is 409 rating_pending, BUG-0073 fixed (test "AC2 a wrongly typed body from a gated worker is still 409 rating_pending, not 400 (BUG-0073)") |
 | AC3 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Only_the_callers_own_missing_rating_gates_a_bid, US_0069_to_0076_QaAdversarialTests.Rating_given_clears_the_gate_and_the_next_bid_succeeds) | pass (us-0074 spec: "AC3 a worker whose only Done job carries their own rating can bid (201)") |
 | AC4 | pass (US_0069_to_0076_OpenJobsAndBidsTests.Only_the_callers_own_missing_rating_gates_a_bid) | pass (us-0074 spec: "AC4 a worker with no hired jobs can bid (201); Assigned jobs never gate"; Nikola with an Assigned job in AC3) |
 | AC5 | pass (US_0069_to_0076_OpenJobsAndBidsTests.A_gated_worker_can_still_list_open_jobs_see_my_bids_and_withdraw) | pass (us-0074 spec: "AC5 a gated worker still sees Open jobs and My bids and can withdraw") |
