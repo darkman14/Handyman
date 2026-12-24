@@ -1,7 +1,7 @@
 import { test, type Page } from '@playwright/test';
 import { api } from './e04-helpers';
 import {
-  MARKO, PETAR, TITLE, bidCount, bidRows, cleanup5, expect, field, fillBid, home, insertBid5, insertJob5, localParts, openBidForm, openRow, sendButton, setBlocked, setStatus, sql, validBid,
+  ERROR, MARKO, PETAR, TITLE, bidCount, bidRows, cleanup5, expect, field, fillBid, home, insertBid5, insertJob5, localParts, openBidForm, openRow, sendButton, setBlocked, setStatus, sql, validBid,
 } from './e05-helpers';
 
 test.setTimeout(180_000);
@@ -61,8 +61,10 @@ test.describe('US-0073 bid rules are enforced', () => {
     await expect(msg(page, 'The note can be at most 500 characters')).toBeVisible();
     expect(posts).toBe(0);
     expect(bidCount(jobs.limits.id)).toBe(0);
-    await page.reload(); // direct open of the bid route goes back to Open jobs, no error page
-    await expect(page).toHaveURL(/\/home$/);
+    await page.reload(); // since E06 a direct open of the bid route shows the bid form again (no bounce home), no error page
+    await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]+\/bid$/);
+    await expect(page.getByRole('heading', { name: 'Send a bid' })).toBeVisible();
+    await expect(page.getByText(ERROR)).toHaveCount(0);
   });
 
   test('AC1 server limits through the API: boundaries, UTC overnight window 201, same-day reverse 400 naming the end', async ({ page }) => {

@@ -107,8 +107,8 @@ export const home = async (page: Page, phone: string) => {
 };
 
 export const sectionHeading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true }).filter({ visible: true });
-/** Open jobs row (the card is a button named "Send a bid for #n title"). */
-export const openRow = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^Send a bid for #\\d+ ${title}`) }).filter({ visible: true });
+/** Open jobs row (the card is a button named "Open job #n title"). */
+export const openRow = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^Open job #\\d+ ${title}`) }).filter({ visible: true }).filter({ hasText: ' · ' });
 export const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true }).filter({ visible: true });
 export const sendButton = (page: Page) => page.getByRole('button', { name: 'Send bid', exact: true }).filter({ visible: true });
 
@@ -144,6 +144,8 @@ export function validBid(over: BidValues = {}): BidValues {
 
 export async function openBidForm(page: Page, title: string) {
   await openRow(page, title).click();
+  await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]+$/);
+  await page.getByRole('button', { name: 'Send bid', exact: true }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]+\/bid$/);
   await expect(page.getByRole('heading', { name: 'Send a bid' })).toBeVisible();
 }

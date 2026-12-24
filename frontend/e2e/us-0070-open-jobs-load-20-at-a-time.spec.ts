@@ -6,7 +6,7 @@ test.setTimeout(180_000);
 
 const T = `${TITLE} 0070`;
 type Item = { id: string; title: string; number: string | number };
-const mineRows = (page: Page) => page.getByRole('button', { name: new RegExp(`^Send a bid for #\\d+ ${T} \\d+`) }).filter({ visible: true });
+const mineRows = (page: Page) => page.getByRole('button', { name: new RegExp(`^Open job #\\d+ ${T} \\d+`) }).filter({ visible: true }).filter({ hasText: ' · ' });
 const loadMore = (page: Page) => page.getByRole('button', { name: 'Load more', exact: true }).filter({ visible: true });
 const titles = (items: Item[]) => items.map((i) => i.title).filter((t) => t.startsWith(T));
 

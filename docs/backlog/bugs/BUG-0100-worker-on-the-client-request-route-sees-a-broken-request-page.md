@@ -4,7 +4,7 @@ title: A worker who opens the client route /requests/<id> sees a broken request 
 story: US-0080
 criterion: AC5
 severity: low
-status: fixed
+status: closed
 found-by: qa-app
 ---
 
@@ -37,4 +37,7 @@ In `RequestDetailScreen` / `useMyRequest`, treat an answer without a `bids` arra
 - `RequestDetailScreen` treats an answer without `bids` (`isClientShape` from `useWorkerJob.ts`, in reverse) as a worker and does `router.replace` to `/jobs/<id>`; the loading screen shows meanwhile, so the client page never renders. Client behaviour is unchanged.
 - Jest: `RequestDetail.test.tsx` "BUG-0100 sends a worker who gets the worker shape to the job page without showing the client page".
 - Related web change: the "Call <name>" button is now a real `<a href="tel:...">` (`src/ui/LinkButton.web.tsx`), tested in `src/ui/LinkButton.test.tsx`.
-- Awaiting QA re-run of the e2e test in `us-0080-worker-opens-a-job.spec.ts`.
+
+## QA verification (2026-12-24, commit 92c3887)
+- `us-0080-worker-opens-a-job.spec.ts` "BUG-0100 a worker who opens the client route /requests/<id> ..." now passes (full E05+E06 run, `--workers=1 --retries=0`): the worker lands on `/jobs/<id>`, the client page never shows.
+- Call button: the web "Call <name>" is now a link (role `link`, same accessible name, `href="tel:..."`, 44 px); specs us-0081/us-0082 updated to assert the role and the `tel:` href.

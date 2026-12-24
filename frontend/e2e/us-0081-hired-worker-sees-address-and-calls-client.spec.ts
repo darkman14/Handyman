@@ -68,6 +68,7 @@ test.describe('US-0081 hired worker sees the full address and calls the client',
     const call = callButton(page, 'Ana');
     await expect(call).toHaveAccessibleName('Call Ana, +381 60 000 0201');
     await expect(call).toContainText('Call Ana');
+    await expect(call).toHaveAttribute('href', 'tel:+381600000201');
     expect((await call.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expect(page.getByRole('heading', { name: 'Your bid' }).filter({ visible: true })).toBeVisible();
     await expect(text(page, 'Hired')).toBeVisible();

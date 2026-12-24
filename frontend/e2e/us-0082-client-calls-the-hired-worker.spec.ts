@@ -48,6 +48,7 @@ test.describe('US-0082 client sees the hired worker\'s phone and can call them',
     await expect(call).toBeVisible();
     await expect(call).toHaveAccessibleName('Call Jelena, +381 60 000 0102');
     await expect(call).toContainText('Call Jelena');
+    await expect(call).toHaveAttribute('href', 'tel:+381600000102');
     expect((await call.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const got = nextJobJson(page, jobs.hired.id);
     await openRequest(page, jobs.hired.id);

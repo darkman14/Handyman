@@ -76,7 +76,8 @@ export const dialog = (page: Page, first: string) => page.getByRole('alertdialog
 export const confirmHire = (page: Page) => page.getByRole('button', { name: 'Hire', exact: true }).filter({ visible: true });
 export const notNow = (page: Page) => page.getByRole('button', { name: 'Not now', exact: true }).filter({ visible: true });
 export const text = (page: Page, t: string | RegExp, exact = true) => page.getByText(t, { exact }).filter({ visible: true });
-export const callButton = (page: Page, first: string) => page.getByRole('button', { name: new RegExp(`^Call ${first}`) }).filter({ visible: true });
+/** Web: "Call <name>" is a real tel: link (BUG-0100 fix commit), role link, same accessible name. */
+export const callButton = (page: Page, first: string) => page.getByRole('link', { name: new RegExp(`^Call ${first}`) }).filter({ visible: true });
 
 /** Records every POST .../hire (body and count) and lets the real API answer. */
 export async function watchHire(page: Page) {

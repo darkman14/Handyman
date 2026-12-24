@@ -53,7 +53,7 @@ test.describe('US-0071 only approved workers see open jobs and bid', () => {
   test('AC2 an approved worker sent back to pending sees the banner after refresh; approved again the list works', async ({ page }) => {
     await home(page, MARKO);
     await expect(sectionHeading(page, 'Open jobs')).toBeVisible();
-    await expect(page.getByRole('button', { name: new RegExp(`^Send a bid for #\\d+ ${T} electrical`) }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^Open job #\\d+ ${T} electrical`) }).filter({ visible: true }).filter({ hasText: ' · ' })).toBeVisible();
     setApproved(MARKO, null);
     // approval cleared while the app is open: Refresh reloads the profile and the home shows the banner
     await page.getByRole('button', { name: 'Refresh', exact: true }).filter({ visible: true }).click();
@@ -69,7 +69,7 @@ test.describe('US-0071 only approved workers see open jobs and bid', () => {
     setApproved(MARKO, markoApproved);
     await page.getByRole('button', { name: 'Refresh', exact: true }).filter({ visible: true }).click();
     await expect(sectionHeading(page, 'Open jobs')).toBeVisible();
-    await expect(page.getByRole('button', { name: new RegExp(`^Send a bid for #\\d+ ${T} electrical`) }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^Open job #\\d+ ${T} electrical`) }).filter({ visible: true }).filter({ hasText: ' · ' })).toBeVisible();
   });
 
   test('AC3 clients and the admin get 403 not_allowed; their homes have no Open jobs or My bids; the bid route goes back home', async ({ page, browser }) => {

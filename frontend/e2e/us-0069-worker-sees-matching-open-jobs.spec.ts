@@ -8,7 +8,7 @@ test.setTimeout(150_000);
 test.use({ locale: 'en-GB' });
 
 const T = `${TITLE} 0069`;
-const mine = (page: Page) => page.getByRole('button', { name: new RegExp(`^Send a bid for #\\d+ ${T}`) }).filter({ visible: true });
+const mine = (page: Page) => page.getByRole('button', { name: new RegExp(`^Open job #\\d+ ${T}`) }).filter({ visible: true }).filter({ hasText: ' · ' });
 
 let match: { id: string; number: number };
 
