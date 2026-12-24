@@ -4,7 +4,7 @@ import { formatPhone } from '@/features/auth/phone';
 import { firstName, fill } from '@/features/requests/requestUtils';
 import { en } from '@/i18n/en';
 import { dial } from '@/lib/dial';
-import { Button, Text, useTheme } from '@/ui';
+import { LinkButton, Text, useTheme } from '@/ui';
 
 /** US-0081/0082: the phone number (selectable text) and a "Call <first name>" button that opens the dialer. */
 export function CallSection({ name, phone }: { name: string; phone: string }) {
@@ -15,7 +15,8 @@ export function CallSection({ name, phone }: { name: string; phone: string }) {
   return (
     <View style={{ gap: spacing.sm }}>
       <Text selectable>{pretty}</Text>
-      <Button
+      <LinkButton
+        href={`tel:${phone}`}
         title={fill(en.calls.call, { name: first })}
         accessibilityLabel={fill(en.calls.callLabel, { name: first, phone: pretty })}
         onPress={() => {

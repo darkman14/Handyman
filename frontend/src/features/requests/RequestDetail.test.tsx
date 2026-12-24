@@ -179,6 +179,16 @@ describe('US-0062 request page', () => {
     await renderDetail();
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/home'));
   });
+
+  it('BUG-0100 sends a worker who gets the worker shape to the job page without showing the client page', async () => {
+    const { bids: _bids, houseNumber: _house, ...workerShape } = job({ title: 'Worker view' });
+    current = { status: 200, body: workerShape };
+    await renderDetail();
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith({ pathname: '/jobs/[id]', params: { id: 'j1' } }));
+    expect(screen.queryByText(/Bids \(/)).toBeNull();
+    expect(screen.queryByText('Worker view')).toBeNull();
+    expect(screen.queryByText(/Add photos/)).toBeNull();
+  });
 });
 
 describe('US-0063 photos on the request page', () => {

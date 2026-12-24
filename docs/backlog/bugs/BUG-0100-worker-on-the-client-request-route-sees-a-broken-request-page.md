@@ -4,7 +4,7 @@ title: A worker who opens the client route /requests/<id> sees a broken request 
 story: US-0080
 criterion: AC5
 severity: low
-status: open
+status: fixed
 found-by: qa-app
 ---
 
@@ -32,3 +32,9 @@ Since E06 (`GET /api/jobs/{id}` now answers workers with `WorkerJobResponse`, US
 
 ## Suggested fix (optional)
 In `RequestDetailScreen` / `useMyRequest`, treat an answer without a `bids` array (the same `isClientShape` check `WorkerJobScreen` uses in reverse) as "not my request": `router.replace(jobRoute(id))` for a worker, or show the not-found state. Add a Jest test for a worker-shaped answer on the request route.
+
+## Fix evidence
+- `RequestDetailScreen` treats an answer without `bids` (`isClientShape` from `useWorkerJob.ts`, in reverse) as a worker and does `router.replace` to `/jobs/<id>`; the loading screen shows meanwhile, so the client page never renders. Client behaviour is unchanged.
+- Jest: `RequestDetail.test.tsx` "BUG-0100 sends a worker who gets the worker shape to the job page without showing the client page".
+- Related web change: the "Call <name>" button is now a real `<a href="tel:...">` (`src/ui/LinkButton.web.tsx`), tested in `src/ui/LinkButton.test.tsx`.
+- Awaiting QA re-run of the e2e test in `us-0080-worker-opens-a-job.spec.ts`.

@@ -125,4 +125,4 @@
 | BUG-0072 | A non-integer or wrongly typed bid amount is 400 but the answer does not name the field (US-0073 AC1, low) | E05 | fixed |
 | BUG-0073 | A wrongly typed bid body from a worker who owes a rating gets 400 instead of 409 rating_pending (US-0074 AC2, low) | E05 | fixed |
 | BUG-0074 | One backend test failed once in a full run, not reproduced in 4 runs (US-0072 AC1, low) | E05 | not-reproduced |
-| BUG-0100 | A worker who opens the client route /requests/<id> sees a broken request page ("undefined" house number, "Bids (0)", "Add photos") (US-0080 AC5, low) | E06 | open |
+| BUG-0100 | A worker who opens the client route /requests/<id> sees a broken request page ("undefined" house number, "Bids (0)", "Add photos") (US-0080 AC5, low) | E06 | fixed |

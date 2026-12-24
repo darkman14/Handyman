@@ -15,3 +15,4 @@ export { Checkbox } from './Checkbox';
 export { Radio } from './Radio';
 export { Photo } from './Photo';
 export { PhotoViewer } from './PhotoViewer';
+export { LinkButton } from './LinkButton';

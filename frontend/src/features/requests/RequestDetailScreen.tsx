@@ -4,6 +4,8 @@ import { View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { en } from '@/i18n/en';
 import { CallSection } from '@/features/calls/CallSection';
+import { jobRoute } from '@/features/jobs/routes';
+import { isClientShape } from '@/features/jobs/useWorkerJob';
 import { Badge, Banner, Button, Card, ConfirmDialog, LoadingScreen, Photo, PhotoViewer, Screen, Text, useTheme } from '@/ui';
 import { AddPhotos } from './AddPhotos';
 import {
@@ -183,11 +185,14 @@ export function RequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const job = useMyRequest(typeof id === 'string' ? id : undefined);
   const notAllowed = job.error instanceof ApiError && job.error.code === 'not_allowed';
+  // A matched worker or bidder gets the worker shape (no `bids`): this is not their request, send them to the job page.
+  const workerId = job.data && !isClientShape(job.data) && typeof id === 'string' ? id : null;
   useEffect(() => {
     if (notAllowed) router.replace(HOME);
-  }, [notAllowed, router]);
+    else if (workerId) router.replace(jobRoute(workerId));
+  }, [notAllowed, workerId, router]);
 
-  if (job.isPending || notAllowed) return <LoadingScreen label={d.loading} />;
+  if (job.isPending || notAllowed || workerId) return <LoadingScreen label={d.loading} />;
   if (job.isError || !job.data) {
     const missing = isRequestNotFound(job.error);
     return (
