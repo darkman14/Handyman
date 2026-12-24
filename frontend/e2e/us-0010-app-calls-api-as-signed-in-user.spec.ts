@@ -395,7 +395,8 @@ test.describe('US-0010 app calls the API as the signed-in user', () => {
 
   test('Edge 404 profile_missing goes to onboarding, not the generic error (US-0021)', async ({ page }) => {
     await answerMe(page, 404, 'profile_missing');
-    await signIn(page);
+    await signIn(page, false); // the mocked /api/me never lets the app reach /home
+    await expect(page).toHaveURL(/\/onboarding$/);
     await expect(page.getByText('How will you use Handyman?')).toBeVisible();
     await expect(page.getByText(ERROR)).toHaveCount(0);
     await expect(page.getByText(BLOCKED)).toHaveCount(0);
