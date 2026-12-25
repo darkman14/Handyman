@@ -4,6 +4,7 @@ import { PENDING } from './e03-helpers';
 import {
   ADMIN, ANA, API, JELENA, MARKO, MILAN, NIKOLA, PETAR, SECRET_KEYS, STEFAN, T6, W1, W2, api, bid6, cleanup6, expect, hire6, home, insertBid5, insertJob5, job6, nextJobJson,
   fillBid, openJobPage, setBlocked, validBid, text, userContext, type J6, type Job5,
+  CUBURA,
 } from './e06-helpers';
 
 test.setTimeout(240_000);
@@ -32,7 +33,7 @@ test.describe('US-0080 worker opens a job before and after bidding', () => {
     e('open'); // Marko matches, no bid
     e('photos');
     e('send');
-    e('far', { areaId: 108 }); // Cubura: Marko does not cover it
+    e('far', { areaId: CUBURA }); // Cubura: Marko does not cover it
     e('assignedNoBid', { status: 'Assigned' });
     e('blocked', { client: PETAR });
     jobs.bidopen = job6(`${P} bidopen`, { createdAt: '2026-12-08T10:00:00Z' });
@@ -45,10 +46,10 @@ test.describe('US-0080 worker opens a job before and after bidding', () => {
     hire6(jobs.rej.id, bids.rejJ);
     jobs.cancelled = job6(`${P} cancelled`, { status: 'Cancelled' });
     bids.cancelled = bid6(jobs.cancelled.id, NIKOLA);
-    jobs.stefan = insertJob5({ title: title('stefan'), trade: 'Painting', areaId: 108 });
+    jobs.stefan = insertJob5({ title: title('stefan'), trade: 'Painting', areaId: CUBURA });
     bids.stefan = insertBid5(jobs.stefan.id, STEFAN, { start: W1.start, end: W1.end });
-    jobs.stefanNo = insertJob5({ title: title('stefanNo'), trade: 'Painting', areaId: 108 });
-    jobs.petarBid = insertJob5({ title: title('petarBid'), client: PETAR, trade: 'Appliance repair', areaId: 108 });
+    jobs.stefanNo = insertJob5({ title: title('stefanNo'), trade: 'Painting', areaId: CUBURA });
+    jobs.petarBid = insertJob5({ title: title('petarBid'), client: PETAR, trade: 'Appliance repair', areaId: CUBURA });
     bids.petarBid = bid6(jobs.petarBid.id, NIKOLA);
   });
   test.afterAll(() => {

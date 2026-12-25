@@ -1,5 +1,5 @@
 import { type Page, type Route } from '@playwright/test';
-import { CORS, expect, sql } from './e03-helpers';
+import { CORS, areaIdByName, expect, sql } from './e03-helpers';
 
 export { expect, sql };
 
@@ -14,8 +14,8 @@ export const MILAN = '+381600000202';
 export const IVANA = '+381600000203';
 export const PETAR = '+381600000204';
 
-export const BEZANIJSKA_KOSA = 113; // Novi Beograd (Marko, Nikola)
-export const CUBURA = 108; // Vracar (Nikola, Jelena, Stefan)
+export const BEZANIJSKA_KOSA = areaIdByName('Bežanijska kosa'); // Novi Beograd (Marko, Nikola)
+export const CUBURA = areaIdByName('Čubura'); // Vracar (Nikola, Jelena, Stefan)
 export const TITLE = 'QA e05';
 
 const uid = (phone: string) => `(select id from app.users where phone = '${phone}')`;

@@ -1,12 +1,12 @@
 import { test } from '@playwright/test';
-import { N_WORKER2 as C3, NIKOLA, deleteProfile, expect, sql } from './e03-helpers';
+import { N_WORKER2 as C3, NIKOLA, areaIdByName, tradeIdByName, deleteProfile, expect, sql } from './e03-helpers';
 import { api, deleteClientData, setHome, fillForm, insertBid, insertJob, jobCount, jobsOf, newClient, openForm, submitButton, field, watchPost } from './e04-helpers';
 
 test.setTimeout(150_000);
 
 const T = 'QA e04 0060';
 const MSG = 'Rate your finished job before posting a new request.';
-const BODY = { tradeId: 1, title: `${T} posted`, description: 'A valid description of a problem.', areaId: 108, street: 'Njegoševa', houseNumber: '1' };
+const BODY = { tradeId: tradeIdByName('Plumbing'), title: `${T} posted`, description: 'A valid description of a problem.', areaId: areaIdByName('Čubura'), street: 'Njegoševa', houseNumber: '1' };
 const VALID = { trade: 'Plumbing', title: `${T} sink`, description: 'The kitchen sink drains very slowly.', street: 'Maksima Gorkog', house: '17' };
 
 /** The client rates the worker on that job (their own rating exists, the worker's does not). */
@@ -23,7 +23,7 @@ test.describe('US-0060 client who owes a rating cannot post', () => {
 
   test('AC1 a client with a Done job and no rating of their own sees the message near the button, keeps the typed values, no job is created, no retry on its own', async ({ page }) => {
     await newClient(page, C3);
-    setHome(C3, 119);
+    setHome(C3, areaIdByName('Đeram'));
     const done = insertJob(C3, { title: `${T} done`, status: 'Done' });
     insertBid(done, NIKOLA, { status: 'Accepted' });
     await page.reload();
@@ -58,7 +58,7 @@ test.describe('US-0060 client who owes a rating cannot post', () => {
 
   test('AC3 a Done job with my own rating (the worker has not rated yet) does not block: the job is created from the form', async ({ page }) => {
     await newClient(page, C3);
-    setHome(C3, 119);
+    setHome(C3, areaIdByName('Đeram'));
     const done = insertJob(C3, { title: `${T} rated`, status: 'Done' });
     insertBid(done, NIKOLA, { status: 'Accepted' });
     rate(done);

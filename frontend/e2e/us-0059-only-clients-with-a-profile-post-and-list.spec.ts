@@ -1,10 +1,10 @@
 import { test } from '@playwright/test';
-import { ADMIN, API, N_WORKER2 as C3, NIKOLA, STEFAN, deleteProfile, expect, greeting, signIn, sql } from './e03-helpers';
+import { ADMIN, API, areaIdByName, tradeIdByName, N_WORKER2 as C3, NIKOLA, STEFAN, deleteProfile, expect, greeting, signIn, sql } from './e03-helpers';
 import { api, deleteClientData, jobCount, newClient } from './e04-helpers';
 
 test.setTimeout(150_000);
 
-const VALID_BODY = { tradeId: 1, title: 'QA e04 0059 body', description: 'A valid description of a problem.', areaId: 108, street: 'Njegoševa', houseNumber: '1' };
+const VALID_BODY = { tradeId: tradeIdByName('Plumbing'), title: 'QA e04 0059 body', description: 'A valid description of a problem.', areaId: areaIdByName('Čubura'), street: 'Njegoševa', houseNumber: '1' };
 const T = 'QA e04%';
 
 test.describe('US-0059 only clients with a profile post and list', () => {

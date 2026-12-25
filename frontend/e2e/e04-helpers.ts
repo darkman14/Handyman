@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { type Page, type Route } from '@playwright/test';
-import { API, CORS, apiPutMe, cleanCities, deleteProfile, expect, signIn, sql } from './e03-helpers';
+import { API, CORS, apiPutMe, areaIdByName, cleanCities, deleteProfile, expect, signIn, sql } from './e03-helpers';
 
 /** Shared helpers for the E04 specs (post a request, My requests, request page, photos). Not a spec file. */
 
@@ -107,7 +107,7 @@ export function insertJob(phone: string, j: JobFixture): string {
   const rows = sql(
     `insert into app.jobs (id, client_id, trade_id, title, description, area_id, street, house_number, entrance, floor, apartment, address_note, status, created_at) ` +
       `select gen_random_uuid(), ${uid(phone)}, (select id from app.trades where name = 'Appliance repair'), ${q(j.title)}, 'Water stays in the drum after every wash cycle.', ` +
-      `${j.areaId ?? 108}, 'Njegoševa', '24', ${q(j.entrance)}, ${q(j.floor)}, ${q(j.apartment)}, ${q(j.note)}, '${j.status ?? 'Open'}', ${j.createdAt ? q(j.createdAt) : 'now()'} returning id`,
+      `${j.areaId ?? areaIdByName('Čubura')}, 'Njegoševa', '24', ${q(j.entrance)}, ${q(j.floor)}, ${q(j.apartment)}, ${q(j.note)}, '${j.status ?? 'Open'}', ${j.createdAt ? q(j.createdAt) : 'now()'} returning id`,
   );
   return rows[0].id as string;
 }

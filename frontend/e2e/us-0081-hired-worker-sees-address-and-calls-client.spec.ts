@@ -1,6 +1,7 @@
 import { test, type Page } from '@playwright/test';
 import {
   ANA, JELENA, MARKO, NIKOLA, PETAR, SECRET_KEYS, T6, api, bid6, callButton, cleanup6, expect, hire6, home, insertJob5, job6, nextJobJson, setBlocked, sql, text, userContext, type J6,
+  CUBURA,
 } from './e06-helpers';
 
 test.setTimeout(240_000);
@@ -38,7 +39,7 @@ test.describe('US-0081 hired worker sees the full address and calls the client',
     mk('done', 'Done');
     mk('closed', 'Closed');
     mk('cancelled', 'Cancelled');
-    jobs.petar = insertJob5({ title: title('petar'), client: PETAR, trade: 'Appliance repair', areaId: 108, status: 'Assigned' });
+    jobs.petar = insertJob5({ title: title('petar'), client: PETAR, trade: 'Appliance repair', areaId: CUBURA, status: 'Assigned' });
     bids.petar = { jelena: bid6(jobs.petar.id, JELENA) };
     hire6(jobs.petar.id, bids.petar.jelena);
   });

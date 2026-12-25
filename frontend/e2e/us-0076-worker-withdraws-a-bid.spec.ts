@@ -2,6 +2,7 @@ import { test, type Page } from '@playwright/test';
 import { api } from './e04-helpers';
 import { type Job5,
   ANA, CUBURA, JELENA, MARKO, NIKOLA, STEFAN, TITLE, bidCount, bidRows, cleanup5, expect, failWith, hire, home, insertBid5, insertJob5, openRow, sectionHeading, setStatus,
+  BEZANIJSKA_KOSA,
 } from './e05-helpers';
 
 test.setTimeout(180_000);
@@ -32,7 +33,7 @@ test.describe('US-0076 worker withdraws a bid', () => {
     bids.cancelled = insertBid5(jobs.cancelled.id, NIKOLA, { minutesAgo: 7 });
     mk('already', {});
     bids.already = insertBid5(jobs.already.id, NIKOLA, { status: 'Withdrawn', minutesAgo: 8 });
-    mk('marko', { trade: 'Electrical', areaId: 113 });
+    mk('marko', { trade: 'Electrical', areaId: BEZANIJSKA_KOSA });
     bids.marko = insertBid5(jobs.marko.id, MARKO, { minutesAgo: 9 });
     mk('pending', { trade: 'Painting' });
     bids.pending = insertBid5(jobs.pending.id, STEFAN, { minutesAgo: 10 });

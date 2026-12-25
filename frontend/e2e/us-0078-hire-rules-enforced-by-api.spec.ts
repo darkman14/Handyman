@@ -2,6 +2,7 @@ import { test, type Page } from '@playwright/test';
 import {
   ADMIN, ANA, API, IVANA, JELENA, MARKO, NIKOLA, PETAR, STEFAN, T6, api, bid6, bidStatuses, cleanup6, confirmHire, expect, hire6, hireButton, home, insertBid5, insertJob5, job6, jobRow,
   nextJobJson, openRequest, setBlocked, text, withdrawBid6, type J6, MILAN,
+  CUBURA,
 } from './e06-helpers';
 
 test.setTimeout(240_000);
@@ -47,7 +48,7 @@ test.describe('US-0078 hire rules are enforced by the API (as the app sees them)
     bids.mAssigned = { nikola: insertBid5(jobs.mAssigned.id, NIKOLA, { minutesAgo: 3 }), jelena: insertBid5(jobs.mAssigned.id, JELENA, { minutesAgo: 4 }) };
     hire6(jobs.mAssigned.id, bids.mAssigned.jelena);
     // Ivana owes a rating (seeded) and has her own Open job with a bid
-    jobs.ivana = insertJob5({ title: `${T6} ${P} ivana`, client: IVANA, trade: 'Appliance repair', areaId: 108 });
+    jobs.ivana = insertJob5({ title: `${T6} ${P} ivana`, client: IVANA, trade: 'Appliance repair', areaId: CUBURA });
     bids.ivana = { jelena: bid6(jobs.ivana.id, JELENA, { minutesAgo: 5 }) };
   });
   test.afterAll(() => {
