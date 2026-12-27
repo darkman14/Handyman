@@ -54,18 +54,18 @@ Microservices, Kubernetes, message brokers, MediatR or any other mediator/CQRS l
 ### Job lifecycle
 
 ```
-Open ──(client hires a bid)──> Assigned ──(either side finishes)──> Done ──(both have rated)──> Closed
+Open ──(client hires a bid)──> Assigned ──(either side finishes)──> Done ──(both have rated, or 14 days pass)──> Closed
   │                               │
-  └──────(client cancels)─────────┴──> Cancelled
+  └──(client cancels)──┴──(client or hired worker cancels)──> Cancelled
 ```
 
 | Status | What happens | Who can act |
 | --- | --- | --- |
 | Open | Matched workers are notified and see the neighborhood and street; each can send one bid and withdraw it | Client: hire, cancel. Worker: bid, withdraw |
-| Assigned | Hired worker sees the full address (house number, entrance, floor, apartment), the client's name and phone; the client sees the hired worker's phone; other bidders are told they weren't selected | Client: finish, cancel. Hired worker: finish |
-| Done | Both sides must rate. Until they do, the client can't post and the worker can't bid | Client and hired worker: rate |
-| Closed | Ratings are revealed to both; both rating averages update | Nobody |
-| Cancelled | All bidders are notified | Nobody |
+| Assigned | Hired worker sees the full address (house number, entrance, floor, apartment), the client's name and phone; the client sees the hired worker's phone; other bidders are told they weren't selected | Client: finish, cancel. Hired worker: finish, cancel |
+| Done | Both sides must rate. Until they do, the client can't post and the worker can't bid. A side that hasn't rated 14 days after the job became Done is rated automatically (5 stars, comment "Automatically rated: no rating was left within 14 days.", flagged as automatic) | Client and hired worker: rate |
+| Closed | Ratings are revealed to both; both rating averages update; the hired worker sees the client's first name with the rating, but no phone or full name | Nobody |
+| Cancelled | All bidders are notified; the job records who cancelled (the other side is told) | Nobody |
 
 ### Step by step
 
@@ -75,7 +75,7 @@ Open ──(client hires a bid)──> Assigned ──(either side finishes)─�
 4. **Bid.** The worker sees the neighborhood and street, enough to judge travel time, and sends one bid: arrival window, diagnostic fee (RSD), hourly rate (RSD), optional note.
 5. **Hire.** The client compares bids, with each worker's rating, and hires one.
 6. **Finish.** After the work, either side marks the job finished.
-7. **Rate.** Both give 1–5 stars and an optional comment. Ratings stay hidden until both are in.
+7. **Rate.** Both give 1–5 stars and an optional comment (up to 500 characters, no editing). Ratings stay hidden until both are in. After 14 days an automatic 5-star rating fills in for a side that hasn't rated; the rating form says so up front.
 
 ### Business rules (enforced in the API)
 
@@ -83,7 +83,8 @@ Open ──(client hires a bid)──> Assigned ──(either side finishes)─�
 - One bid per worker per job (unique `job_id, worker_id`).
 - Hiring is atomic: `Job` carries a concurrency token, so if two hires race, only the first save succeeds and the second gets `409 Conflict` with code `job_not_open`.
 - **Rating gate:** `POST /jobs` and `POST /jobs/{id}/bids` return `409` with code `rating_pending` if the caller has any `Done` job without their rating.
-- The other side's rating is returned only when both ratings exist.
+- The other side's rating is returned only when both ratings exist (an automatic rating counts). You see your own at once; comments are visible only to the two parties.
+- A Done job whose other side is blocked doesn't count for the rating gate or the banner; the automatic rating still runs for it.
 - Address visibility: the client always sees everything; bidders and matched workers get `neighborhood` and `street` only; the hired worker also gets `houseNumber`, `entrance`, `floor`, `apartment`, `addressNote` and the client's name and phone, only while the job is Assigned or Done (Closed and Cancelled go back to street only). Bids shown to the client carry the worker's name and rating, never the worker's phone, except the hired bid: while the job is Assigned or Done the client also gets the hired worker's phone on that bid (and on no other). The response DTO is chosen per role, so hidden fields are never serialized.
 - SMS code limits are set in Supabase Auth's rate-limit settings.
 - Blocked users get `403` with code `user_blocked` on every API call and are also banned in Supabase Auth; their open jobs and active bids are hidden.
@@ -104,10 +105,10 @@ All tables live in schema `app`. Supabase's own `auth` and `storage` schemas are
 | areas | id, name, kind (city, municipality, neighborhood), parent_id — a tree; jobs and worker coverage point at neighborhoods |
 | worker_areas | worker_id, area_id (neighborhood) |
 | stores | id, name, area_id, referral_code |
-| jobs | id, number, client_id, trade_id, title, description, area_id (neighborhood), street, house_number, entrance, floor, apartment, address_note, store_id, status, accepted_bid_id, created_at, finished_at, closed_at |
+| jobs | id, number, client_id, trade_id, title, description, area_id (neighborhood), street, house_number, entrance, floor, apartment, address_note, store_id, status, accepted_bid_id, created_at, finished_at, closed_at, cancelled_by_id |
 | job_photos | id, job_id, storage_path |
 | bids | id, job_id, worker_id, arrival_window_start, arrival_window_end (UTC), diagnostic_fee, hourly_rate, note, status (active, accepted, rejected, withdrawn), created_at |
-| ratings | id, job_id, rater_id, ratee_id, stars, comment, created_at — unique (job_id, rater_id) |
+| ratings | id, job_id, rater_id, ratee_id, stars, comment, created_at, is_automatic — unique (job_id, rater_id) |
 | notifications | id, user_id, type, job_id, created_at, read_at |
 | device_tokens | id, user_id, token, platform |
 
@@ -125,8 +126,8 @@ All tables live in schema `app`. Supabase's own `auth` and `storage` schemas are
 | GET /jobs/{id} | Client, or a worker (see rule) | Job detail; address fields filtered by role. A worker may open it when they have a bid on it (any bid or job status, no approval needed) or when they are approved and match it while it is Open; a pending worker without a bid gets `403 worker_not_approved`; anyone else `404 job_not_found`. Photos are included for all of them |
 | POST /jobs/{id}/photos/upload-url | Client | Signed Supabase Storage upload URL; job must be Open, max 5 photos, JPEG, PNG, WebP or HEIC up to 10 MB |
 | POST /jobs/{id}/hire | Client | Body `{ bidId }`; `200` with the updated job (client shape). Order: caller checks, `400 validation_failed` on `bidId`, `404 job_not_found`, `409 job_not_open`, `404 bid_not_found` (unknown bid, another job's bid or a blocked worker's bid), `409 bid_not_active` (withdrawn). Not rating-gated. The job becomes Assigned, the bid Accepted, other active bids Rejected; no un-hire (cancel is E07). Concurrent hire, bid or withdraw on the same job: one wins, the other gets a `409` |
-| POST /jobs/{id}/finish | Client or hired worker | Move to Done |
-| POST /jobs/{id}/cancel | Client | From Open or Assigned |
+| POST /jobs/{id}/finish | Client or hired worker | Move to Done; `409 job_not_assigned` otherwise; anyone else: `404 job_not_found`. Takes the per-job lock first |
+| POST /jobs/{id}/cancel | Client (Open or Assigned) or hired worker (Assigned) | `200` with the job in the caller's shape. A worker on an Open job: `403 not_allowed` if they can see the job, else `404 job_not_found`. `409 job_not_cancellable` for Done, Closed or Cancelled. Takes the per-job lock first |
 | POST /jobs/{id}/rating | Client or hired worker | Body `{ stars, comment }` |
 | GET /jobs/open | Worker | Matching open jobs not yet bid on |
 | GET /bids/mine | Worker | Own bids with job status |
@@ -142,7 +143,7 @@ Lists that can grow are paged with an opaque cursor: `?cursor=` (omit it for the
 
 Sign-in, SMS codes and token refresh are handled by Supabase Auth, so the API has no auth endpoints.
 
-Errors use RFC 7807 problem details with a stable `code` field (`profile_missing`, `rating_pending`, `job_not_open`, `photo_limit_reached`, `already_bid`, `worker_not_approved`, `bid_not_active`, `not_allowed`, `user_blocked`, `validation_failed` with per-field errors, and `<thing>_not_found` such as `job_not_found`). On the public endpoints (`/trades`, `/areas`, `/r/{code}`, `/health`) an expired or invalid token is treated as anonymous, but a blocked user's valid token still gets `403`. On every other endpoint a missing or invalid token, or one with no valid `sub`, returns `401`; a blocked user returns `403` with code `user_blocked`.
+Errors use RFC 7807 problem details with a stable `code` field (`profile_missing`, `rating_pending`, `job_not_open`, `photo_limit_reached`, `already_bid`, `worker_not_approved`, `bid_not_active`, `job_not_cancellable`, `job_not_assigned`, `job_not_done`, `already_rated`, `not_allowed`, `user_blocked`, `validation_failed` with per-field errors, and `<thing>_not_found` such as `job_not_found`). On the public endpoints (`/trades`, `/areas`, `/r/{code}`, `/health`) an expired or invalid token is treated as anonymous, but a blocked user's valid token still gets `403`. On every other endpoint a missing or invalid token, or one with no valid `sub`, returns `401`; a blocked user returns `403` with code `user_blocked`.
 
 ---
 
@@ -624,7 +625,7 @@ Each slice is done only when its backend tests, frontend tests and CI pass. Ever
 | 4 | Post a job | `POST /jobs` with structured address (the first post sets the client's home neighborhood), `GET /jobs/mine` (paged, with bids), Supabase Storage signed upload/download URLs, store code | New request form with neighborhood picker (pre-filled from the home neighborhood) and address fields, My requests list | Validation errors (neighborhood, street, house number required), rating gate returns `rating_pending` |
 | 5 | Open jobs + bids | `GET /jobs/open`, `POST /jobs/{id}/bids`, withdraw, `GET /bids/mine` | Open jobs list showing neighborhood + street, bid form, My bids | Matching by trade and neighborhood, one bid per job, rating gate, open-job and bid responses contain no house number, entrance, floor, apartment or note |
 | 6 | Hire | `HireBid` command with the `xmin` concurrency token | Bid comparison on job detail, hire button, full address + call button for the hired worker | Two concurrent hires → one `200`, one `409`; hired worker gets the full address, other bidders still get street only |
-| 7 | Finish + rate | Finish, cancel, rating with hidden reveal, average update | Finish button, rating form, gate banner | Gate blocks posting and bidding until rated; ratings hidden until both exist |
+| 7 | Finish + rate | Finish, cancel (client, or hired worker once Assigned), rating with hidden reveal, average update, automatic rating after 14 days (background service, idempotent, per-job lock) | Finish button, rating form, gate banner | Gate blocks posting and bidding until rated; ratings hidden until both exist; cancel, finish and hire racing: one wins; automatic rating after 14 days with a fake clock; `already_rated`, `job_not_done` |
 | 8 | Notifications | Inbox table, `PushQueue` + `PushWorker`, `ExpoPushSender` and `WebPushSender` (VAPID), `/devices` accepts both kinds | Permission prompt (on web only after a user click), token or subscription registration, service worker, inbox screen, tap opens job | Each event writes the right notifications and goes to every device of the user; invalid tokens and expired subscriptions are removed |
 | 9 | Store referral | `GET /r/{code}` redirect, referral stored on first job | Deep link handling on native, `?ref=` handling on web, code kept until first job | Referral attached once, unknown code ignored, web flow works without the app |
 | 10 | Admin | Razor Pages: approve workers, list jobs, block user (also bans in Supabase Auth via the admin API) | — | Non-admin gets `403` |
@@ -813,7 +814,6 @@ Be realistic about it: savings grow with repo size. On a fresh repo the graph sa
 - Which city and which first store for the pilot?
 - Business model after the pilot: worker subscription, pay per lead, or store partnership?
 - SMS provider for Supabase phone auth: one with built-in support (Twilio, Vonage), or Infobip through Supabase's Send SMS hook. Compare delivery and price for Serbian numbers.
-- Should a no-show be a separate status, or is cancel plus an admin report enough?
 - Neighborhood list for the pilot city: which level matches how people describe location (settlements, local communities, or informal neighborhood names)? Seed by hand for the pilot; consider importing an official address register later if its license allows.
 
 ---
