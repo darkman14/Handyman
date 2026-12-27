@@ -3,7 +3,7 @@ id: US-0080
 title: Worker opens a job before and after bidding
 epic: E06
 feature: F06.2
-status: in-qa
+status: done
 ---
 
 ## Story

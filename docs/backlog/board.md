@@ -46,12 +46,26 @@
 | US-0074 | Worker who owes a rating can't bid | E05 | done |
 | US-0075 | Worker sees My bids | E05 | done |
 | US-0076 | Worker withdraws a bid | E05 | done |
-| US-0077 | Client hires a worker from the request page | E06 | in-qa |
-| US-0078 | Hire rules are enforced by the API | E06 | in-qa |
-| US-0079 | Only one outcome wins when a hire races another action | E06 | in-qa |
-| US-0080 | Worker opens a job before and after bidding | E06 | in-qa |
-| US-0081 | Hired worker sees the full address and calls the client | E06 | in-qa |
-| US-0082 | Client sees the hired worker's phone and can call them | E06 | in-qa |
+| US-0077 | Client hires a worker from the request page | E06 | done |
+| US-0078 | Hire rules are enforced by the API | E06 | done |
+| US-0079 | Only one outcome wins when a hire races another action | E06 | done |
+| US-0080 | Worker opens a job before and after bidding | E06 | done |
+| US-0081 | Hired worker sees the full address and calls the client | E06 | done |
+| US-0082 | Client sees the hired worker's phone and can call them | E06 | done |
+| US-0083 | Client cancels an open request | E07 | ready |
+| US-0084 | Client cancels after hiring a worker | E07 | ready |
+| US-0085 | Client or hired worker marks the work as finished | E07 | ready |
+| US-0086 | Finish and cancel rules are enforced by the API | E07 | ready |
+| US-0087 | Only one outcome wins when a cancel or finish races another action | E07 | ready |
+| US-0088 | Client and worker rate each other after the work | E07 | ready |
+| US-0089 | Rating rules are enforced by the API | E07 | ready |
+| US-0090 | Ratings are revealed only when both are in | E07 | ready |
+| US-0091 | The job closes and both averages update, also when ratings arrive together | E07 | ready |
+| US-0092 | See rating averages on my profile and on bids | E07 | ready |
+| US-0093 | Home shows which finished job I still have to rate | E07 | ready |
+| US-0094 | Request and bid forms say up front that a rating is due | E07 | ready |
+| US-0095 | A missing rating is given automatically after 14 days | E07 | ready |
+| US-0096 | Hired worker cancels a job they can't do | E07 | ready |
 | BUG-0001 | Referral code uniqueness bypassed by tab/nbsp/newline padding (US-0012 AC4) | E01 | fixed |
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
 | BUG-0003 | AC2 rule misses IServiceProvider / plain DbContext in handlers (US-0016 AC2, low) | E01 | fixed |
@@ -60,7 +74,7 @@
 | BUG-0006 | [RegularExpression] validation message echoes the regex pattern (US-0017 AC4, low) | E01 | fixed |
 | BUG-0007 | Nested request objects are not validated (US-0017 AC4, low) | E01 | fixed |
 | BUG-0008 | Job has no concurrency token; real concurrent saves never raise a conflict (US-0017 AC2, medium) | E01 | verified |
-| BUG-0010 | Parallel ratings by both parties leave the job Done, not Closed; xmin cannot detect it (US-0017 AC2, medium) | E01 | open (E07) |
+| BUG-0010 | Parallel ratings by both parties leave the job Done, not Closed; xmin cannot detect it (US-0017 AC2, medium) | E01 | open (E07, US-0091) |
 | BUG-0009 | Flaky backend tests: container start timeout and a timing-sensitive US_0012 test (test reliability, medium) | E01 | fixed |
 | BUG-0011 | ReferenceData migration aborts when areas has duplicate parent names (US-0018 AC5, medium) | E01 | verified |
 | BUG-0012 | ReferenceData Down deletes a foreign neighborhood on a reference id and fails on child areas (US-0018 AC4, low) | E01 | fixed |

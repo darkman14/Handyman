@@ -3,7 +3,7 @@ id: US-0078
 title: Hire rules are enforced by the API
 epic: E06
 feature: F06.1
-status: in-qa
+status: done
 ---
 
 ## Story

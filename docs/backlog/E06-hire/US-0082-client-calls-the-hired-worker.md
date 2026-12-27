@@ -3,7 +3,7 @@ id: US-0082
 title: Client sees the hired worker's phone and can call them
 epic: E06
 feature: F06.1
-status: in-qa
+status: done
 ---
 
 ## Story

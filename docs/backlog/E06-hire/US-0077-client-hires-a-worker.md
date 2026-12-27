@@ -3,7 +3,7 @@ id: US-0077
 title: Client hires a worker from the request page
 epic: E06
 feature: F06.1
-status: in-qa
+status: done
 ---
 
 ## Story

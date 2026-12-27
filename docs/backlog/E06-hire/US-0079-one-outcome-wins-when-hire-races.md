@@ -3,7 +3,7 @@ id: US-0079
 title: Only one outcome wins when a hire races another action
 epic: E06
 feature: F06.1
-status: in-qa
+status: done
 ---
 
 ## Story

@@ -3,7 +3,7 @@ id: US-0081
 title: Hired worker sees the full address and calls the client
 epic: E06
 feature: F06.2
-status: in-qa
+status: done
 ---
 
 ## Story
