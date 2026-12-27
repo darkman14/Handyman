@@ -3,7 +3,7 @@ id: US-0083
 title: Client cancels an open request
 epic: E07
 feature: F07.1
-status: ready
+status: in-progress
 ---
 
 ## Story
@@ -44,7 +44,15 @@ As a client whose dishwasher started working again, I want to cancel my open req
 - Uses the request page (US-0062) and My bids (US-0075).
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+`POST /api/jobs/{id}/cancel` (no body) and `POST /api/jobs/{id}/finish` (no body, US-0085). Both answer `200` with the job in the caller's shape: `ClientJobResponse` for a client, `WorkerJobResponse` for a worker (same as `GET /api/jobs/{id}`). Cancel gives `status: "cancelled"`.
+
+New optional field `cancelledBy` (`"client"` or `"worker"`) on both job shapes; the key is absent unless the job is cancelled and the caller may know. Client: always present once cancelled. Worker: only the hired worker; other bidders never get the key. Client page names the worker from the accepted bid ("Jelena cancelled this job."). Used by US-0084/US-0096; for an Open cancel it is `"client"`.
+
+Cancel errors (problem+json `code`): 401; 403 `user_blocked`; 404 `profile_missing`; 403 `not_allowed` (admin, or a worker on a job they can see but may not cancel); 404 `job_not_found` (unknown, another client's job, or a worker who can't see it); 409 `job_not_cancellable` (Done, Closed or Cancelled). Takes the per-job lock first.
+
+Finish errors: same 401/403/404 set (anyone not the client or hired worker: 404 `job_not_found`); 409 `job_not_assigned`.
+
+Stubs: handlers throw `NotImplementedException` until build mode.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |

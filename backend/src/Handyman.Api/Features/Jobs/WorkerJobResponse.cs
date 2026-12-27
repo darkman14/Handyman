@@ -11,6 +11,7 @@ namespace Handyman.Api.Features.Jobs;
 /// (no keys, not null) unless the caller is the hired worker and the job is Assigned or Done; Entrance, Floor, Apartment and
 /// AddressNote are also omitted when empty. Never a client id. MyBid is the caller's own bid on the job in any status
 /// (null when they have none); it is street only like My bids.
+/// CancelledBy ("client" or "worker") is serialized only for the hired worker of a cancelled job; other bidders never get the key.
 /// </summary>
 public sealed record WorkerJobResponse(
     Guid Id,
@@ -30,7 +31,8 @@ public sealed record WorkerJobResponse(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Floor = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Apartment = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AddressNote = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JobClientResponse? Client = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JobClientResponse? Client = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CancelledBy = null);
 
 /// <summary>The client's name and phone (E.164), only for the hired worker while the job is Assigned or Done.</summary>
 public sealed record JobClientResponse(string Name, string Phone);

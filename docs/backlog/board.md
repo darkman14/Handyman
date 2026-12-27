@@ -52,7 +52,7 @@
 | US-0080 | Worker opens a job before and after bidding | E06 | done |
 | US-0081 | Hired worker sees the full address and calls the client | E06 | done |
 | US-0082 | Client sees the hired worker's phone and can call them | E06 | done |
-| US-0083 | Client cancels an open request | E07 | ready |
+| US-0083 | Client cancels an open request | E07 | in-progress |
 | US-0084 | Client cancels after hiring a worker | E07 | ready |
 | US-0085 | Client or hired worker marks the work as finished | E07 | ready |
 | US-0086 | Finish and cancel rules are enforced by the API | E07 | ready |
