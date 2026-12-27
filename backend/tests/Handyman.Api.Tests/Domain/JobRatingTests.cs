@@ -30,7 +30,7 @@ public class JobRatingTests(SchemaFixture fx) : IClassFixture<SchemaFixture>
                 if (status == JobStatus.Done) job.Finish(Now);
                 break;
             case JobStatus.Cancelled:
-                job.Cancel();
+                job.Cancel(job.ClientId);
                 break;
             case JobStatus.Closed:
                 job.Hire(bid, [bid]);

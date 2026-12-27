@@ -55,7 +55,7 @@ public class US_0017_ConcurrencyTokenTests(ApiFactory factory) : IClassFixture<A
                 job.Hire(bids.First(x => x.Status == BidStatus.Active), bids);
                 break;
             case "finish": job.Finish(Now); break;
-            case "cancel": job.Cancel(); break;
+            case "cancel": job.Cancel(job.ClientId); break;
         }
     }
 
@@ -106,7 +106,7 @@ public class US_0017_ConcurrencyTokenTests(ApiFactory factory) : IClassFixture<A
         var before = job.Version;
         before.ShouldNotBe(0u);
 
-        job.Cancel();
+        job.Cancel(job.ClientId);
         await db.SaveChangesAsync();
         job.Version.ShouldNotBe(before);
     }
@@ -152,8 +152,8 @@ public class US_0017_ConcurrencyTokenTests(ApiFactory factory) : IClassFixture<A
         await using var b = NewContext();
         var jobA = await a.Jobs.SingleAsync(j => j.Id == jobId);
         var jobB = await b.Jobs.SingleAsync(j => j.Id == jobId);
-        jobA.Cancel();
-        jobB.Cancel();
+        jobA.Cancel(jobA.ClientId);
+        jobB.Cancel(jobB.ClientId);
 
         await a.SaveChangesAsync();
         await Should.ThrowAsync<DbUpdateConcurrencyException>(() => b.SaveChangesAsync());

@@ -32,7 +32,7 @@ public class JobTests
                 if (status == JobStatus.Done) job.Finish(Now);
                 break;
             case JobStatus.Cancelled:
-                job.Cancel();
+                job.Cancel(job.ClientId);
                 break;
             case JobStatus.Closed:
                 Set(job, nameof(Job.Status), JobStatus.Closed); // closing comes with US-0014
@@ -206,7 +206,7 @@ public class JobTests
         var active = NewBid(job);
         var withdrawn = NewBid(job, BidStatus.Withdrawn);
 
-        job.Cancel();
+        job.Cancel(job.ClientId);
 
         Assert.Equal(JobStatus.Cancelled, job.Status);
         Assert.Equal(BidStatus.Active, active.Status);
@@ -221,7 +221,7 @@ public class JobTests
         var nikola = NewBid(job);
         job.Hire(jelena, [jelena, nikola]);
 
-        job.Cancel();
+        job.Cancel(job.ClientId);
 
         Assert.Equal(JobStatus.Cancelled, job.Status);
         Assert.Equal(jelena.Id, job.AcceptedBidId);
@@ -240,7 +240,7 @@ public class JobTests
     {
         var job = JobIn(status);
 
-        Assert.Throws<DomainException>(job.Cancel);
+        Assert.Throws<DomainException>(() => job.Cancel(job.ClientId));
 
         Assert.Equal(status, job.Status);
     }

@@ -182,7 +182,7 @@ public class US_0006_QaExploratoryTests
 
             Assert.Equal("job_not_open", Assert.Throws<DomainException>(() => done.Hire(accepted, bids)).Code);
             Assert.Equal("job_not_assigned", Assert.Throws<DomainException>(() => done.Finish(DateTimeOffset.UtcNow)).Code);
-            Assert.Equal("job_not_cancellable", Assert.Throws<DomainException>(() => done.Cancel()).Code);
+            Assert.Equal("job_not_cancellable", Assert.Throws<DomainException>(() => done.Cancel(done.ClientId)).Code);
 
             var clientRating = done.AddRating(done.ClientId, 5, null, DateTimeOffset.UtcNow, accepted, []);
             Assert.Equal(JobStatus.Done, done.Status);

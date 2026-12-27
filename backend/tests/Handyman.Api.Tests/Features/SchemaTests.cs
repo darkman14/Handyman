@@ -80,7 +80,7 @@ public class SchemaTests(SchemaFixture fx) : IClassFixture<SchemaFixture>
             ["stores"] = ["id", "name", "area_id", "referral_code"],
             ["jobs"] = ["id", "number", "client_id", "trade_id", "title", "description", "area_id", "street",
                 "house_number", "entrance", "floor", "apartment", "address_note", "store_id", "status",
-                "accepted_bid_id", "created_at", "finished_at", "closed_at"],
+                "accepted_bid_id", "created_at", "finished_at", "closed_at", "cancelled_by_id"],
             ["job_photos"] = ["id", "job_id", "storage_path"],
             ["bids"] = ["id", "job_id", "worker_id", "arrival_window_start", "arrival_window_end",
                 "diagnostic_fee", "hourly_rate", "note", "status", "created_at"],

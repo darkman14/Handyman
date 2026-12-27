@@ -65,34 +65,8 @@ public sealed class GetJobHandler : IQueryHandler<GetJobQuery, object>
             if (!matches) throw notFound;
         }
 
-        var trade = await _db.Trades.Where(t => t.Id == job.TradeId).Select(t => new TradeResponse(t.Id, t.Name)).FirstAsync(ct);
-        var area = await _db.Areas.Where(a => a.Id == job.AreaId)
-            .Join(_db.Areas, a => a.ParentId, p => p.Id, (a, p) => new MeAreaResponse(a.Id, a.Name, p.Id, p.Name)).FirstAsync(ct);
-        var photoRows = await _db.JobPhotos.Where(p => p.JobId == jobId).OrderBy(p => p.Id).ToListAsync(ct);
-        var photos = await JobPhotoRules.SignAll(_storage, photoRows, jobId, _log, ct);
-        var myBid = bid is null ? null : (await BidProjection.Build([bid], _db.Jobs, _db.Trades, _db.Areas, ct))[0];
-
-        var response = new WorkerJobResponse(job.Id, job.Number, job.Title, job.Description, trade, area, job.Street,
-            job.Status.ToString().ToLowerInvariant(), job.CreatedAt, photoRows.Count, photos, myBid);
-
-        // Full address and the client's contact: only the hired worker, only while Assigned or Done (E06 Q2, Q3).
-        var hired = bid is not null && job.AcceptedBidId == bid.Id && bid.Status == BidStatus.Accepted
-            && job.Status is JobStatus.Assigned or JobStatus.Done;
-        if (!hired) return response;
-
-        var client = await _db.Users.Where(u => u.Id == job.ClientId).Select(u => new JobClientResponse(u.Name, u.Phone)).FirstAsync(ct);
-        return response with
-        {
-            HouseNumber = job.HouseNumber,
-            Entrance = Filled(job.Entrance),
-            Floor = Filled(job.Floor),
-            Apartment = Filled(job.Apartment),
-            AddressNote = Filled(job.AddressNote),
-            Client = client,
-        };
+        return await WorkerJobProjection.Build(job, bid, _db.Trades, _db.Areas, _db.JobPhotos, _db.Jobs, _db.Users, _storage, _log, ct);
     }
-
-    private static string? Filled(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 }
 
 public static class GetJob

@@ -63,7 +63,7 @@ public class US_0057_to_0064_PostARequestTests(ApiFactory factory) : IClassFixtu
         var job = Job.Post(clientId, r.Trade, title, "The tap leaks all day long.", r.Hood, "Njegoševa", "24", "2", "3", "12",
             "Ring the bell", null, createdAt ?? DateTimeOffset.UtcNow);
         var bid = status is JobStatus.Assigned or JobStatus.Done or JobStatus.Closed ? NewBidFor(job, await NewWorker()) : null;
-        if (status == JobStatus.Cancelled) job.Cancel();
+        if (status == JobStatus.Cancelled) job.Cancel(job.ClientId);
         if (bid is not null)
         {
             job.Hire(bid, [bid]);

@@ -83,7 +83,7 @@ public class US_0069_to_0076_OpenJobsAndBidsTests(ApiFactory factory) : IClassFi
             job.Hire(hired, [hired]);
             if (status == JobStatus.Done) job.Finish(DateTimeOffset.UtcNow);
         }
-        if (status == JobStatus.Cancelled) job.Cancel();
+        if (status == JobStatus.Cancelled) job.Cancel(job.ClientId);
         await Db(async db =>
         {
             db.Jobs.Add(job);
