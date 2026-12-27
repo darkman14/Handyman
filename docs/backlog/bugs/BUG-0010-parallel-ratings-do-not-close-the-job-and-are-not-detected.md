@@ -29,3 +29,5 @@ In the rating handler, make the job row part of the write: mark it modified (`En
 
 ## Disposition
 Deferred to E07 (rating handler), decided by the coordinator 2026-11-24: the fix belongs in the handler (lock the job row with SELECT ... FOR UPDATE or mark it modified, and map the unique (job_id, rater_id) violation to 409 `already_rated`). Not a blocker for US-0017, whose AC2 is met for the rows it updates. Must become an acceptance criterion when E07 is planned.
+
+Planned 2026-12-25: US-0091 AC3 (both sides at once) and US-0089 AC5 (same person twice).

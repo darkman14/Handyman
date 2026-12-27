@@ -10,7 +10,8 @@ metadata:
 - Fixture ages: bids inserted "5 minutes ago" read "8 minutes ago" minutes later; assert `/^Sent \d+ minutes ago$/`.
 - My bids label for a Cancelled job is "Job cancelled" only for ACTIVE bids; a Rejected bid on a cancelled job says "Not selected".
 - Open jobs hides jobs the worker has a bid on, so "Open job #n title" (Open jobs card) and the My bids "Open job" button never collide on one job.
-- A worker on `/requests/<id>` (matched or bidder) gets a broken client page since E06 (BUG-0100); the client on `/jobs/<id>` is redirected correctly.
-- Web "Call <name>" is a `<button>` that sets `location.href = tel:...` (no anchor); headless Chromium stays on the page, the number is selectable text. ConfirmDialog traps Tab and Escape returns focus to the trigger.
+- (fixed, BUG-0100 closed) A worker on `/requests/<id>` (matched or bidder) gets a broken client page since E06 (BUG-0100); the client on `/jobs/<id>` is redirected correctly.
+- Web "Call <name>" is now an `<a href=tel:>` (role link; callButton helper uses link); headless Chromium stays on the page, the number is selectable text. ConfirmDialog traps Tab and Escape returns focus to the trigger.
 - Do not use `describe.configure({ mode: 'serial' })` for long fixture specs: one failure skips the rest and the retry costs another 3 min beforeAll. Photos on fixtures: clean with `deleteClientData` from e04-helpers (storage).
 - Full E06 run (46 tests, 6 files) takes about 25 min with `--workers=1`.
+- Since E06 Open jobs rows and My bids "Open job" buttons share the accessible name "Open job #n title": openRow filters hasText ' · ' (trade/area line) to pick the Open jobs card. Bid route reload no longer bounces home. Full us-0069..0082 run = 96 tests, ~1.1 h.
