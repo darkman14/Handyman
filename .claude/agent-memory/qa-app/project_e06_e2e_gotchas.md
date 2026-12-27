@@ -15,3 +15,4 @@ metadata:
 - Do not use `describe.configure({ mode: 'serial' })` for long fixture specs: one failure skips the rest and the retry costs another 3 min beforeAll. Photos on fixtures: clean with `deleteClientData` from e04-helpers (storage).
 - Full E06 run (46 tests, 6 files) takes about 25 min with `--workers=1`.
 - Since E06 Open jobs rows and My bids "Open job" buttons share the accessible name "Open job #n title": openRow filters hasText ' · ' (trade/area line) to pick the Open jobs card. Bid route reload no longer bounces home. Full us-0069..0082 run = 96 tests, ~1.1 h.
+- E07: Jelena (+381600000102) owes a rating from a stray Done job ("Washing machine will not spin"), so her bids hit 409 rating_pending: use Nikola for UI bid sends. `await import('./e06-helpers')` gives undefined named exports; import statically. Playwright wipes e2e/artifacts on each run. Regression bundle us-0062/63/75/77 = 36 tests, 20 min.

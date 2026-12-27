@@ -3,7 +3,7 @@ id: US-0083
 title: Client cancels an open request
 epic: E07
 feature: F07.1
-status: in-progress
+status: done
 ---
 
 ## Story
@@ -55,12 +55,13 @@ Finish errors: same 401/403/404 set (anyone not the client or hired worker: 404 
 Stubs: handlers throw `NotImplementedException` until build mode.
 
 ## QA results
+App tests: frontend/e2e/us-0083-client-cancels-an-open-request.spec.ts (10 tests). Regression us-0062, 0063, 0075, 0077: 36 pass. No bugs.
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (API: Cancel_by_the_client_answers_the_cancelled_job_and_records_who, Cancel_works_without_bids, Cancelling_twice_gives_409_the_second_time) | pass (AC1 Cancel request opens ...) |
+| AC2 | pass (Cancelled_job_is_shown_as_cancelled_to_the_client_on_get_and_in_the_list, My_bids_and_my_requests_report_the_cancelled_job) | pass (AC2 after confirming ...; AC2 no bids / withdrawn only; AC2 client who owes a rating) |
+| AC3 | pass (After_cancel_a_matching_worker_without_a_bid_no_longer_sees_the_job_and_cannot_bid, After_cancel_hire_withdraw_and_new_bid_are_all_refused_with_job_not_open) | pass (AC3 matched worker without a bid ...) |
+| AC4 | pass (After_cancel_a_bidder_sees_the_job_as_cancelled_without_the_address_or_cancelledBy_and_the_bid_keeps_its_status, My_bids_and_my_requests_report_the_cancelled_job) | pass (AC4 workers with active bids ...) |
+| AC5 | pass (Cancel_returns_409_job_not_cancellable_for_finished_jobs) | pass (AC5 409 job_not_cancellable; AC5 5xx or network failure; gated loading test) |
 
 ## Dev notes
