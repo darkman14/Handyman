@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { ApiError } from '@/api/client';
+import { jobRoute } from '@/features/jobs/routes';
 import { arrivalLabel, fill, formatMoney } from '@/features/requests/requestUtils';
 import { en } from '@/i18n/en';
 import { Badge, Banner, Button, Card, ConfirmDialog, LoadingScreen, Text, useTheme } from '@/ui';
@@ -12,6 +14,7 @@ const t = en.bids;
 
 function Row({ bid, onWithdraw, busy }: { bid: MyBid; onWithdraw: (bid: MyBid) => void; busy: boolean }) {
   const { spacing } = useTheme();
+  const router = useRouter();
   const title = fill(en.openJobs.rowLabel, { number: Number(bid.jobNumber), title: bid.jobTitle });
   return (
     <Card>
@@ -24,6 +27,12 @@ function Row({ bid, onWithdraw, busy }: { bid: MyBid; onWithdraw: (bid: MyBid) =
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md }}>
         <Badge label={bidStatusLabel(bid)} tone={bidStatusTone(bid)} />
       </View>
+      <Button
+        variant="secondary"
+        title={t.openJob}
+        accessibilityLabel={fill(t.openJobLabel, { title })}
+        onPress={() => router.push(jobRoute(bid.jobId))}
+      />
       {canWithdraw(bid) ? (
         <Button
           variant="secondary"

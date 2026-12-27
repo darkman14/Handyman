@@ -51,3 +51,6 @@ export function floorLine(job: Pick<ClientJob, 'entrance' | 'floor' | 'apartment
   const line = parts.join(', ');
   return line.charAt(0).toUpperCase() + line.slice(1);
 }
+
+/** "Jelena Ilić" -> "Jelena". */
+export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? name;

@@ -185,14 +185,14 @@ test.describe('US-0072 worker sends a bid', () => {
     await ctx.close();
   });
 
-  test('opening the bid route directly (reload) goes back to Open jobs without an error page', async ({ page }) => {
+  test('opening the bid route directly (reload) shows the bid form again without an error page', async ({ page }) => {
     await home(page, MARKO);
     await openBidForm(page, `${T} form`);
     await page.reload();
-    await expect(page).toHaveURL(/\/home$/);
-    await expect(sectionHeading(page, 'Open jobs')).toBeVisible();
+    await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]+\/bid$/);
+    await expect(page.getByRole('heading', { name: 'Send a bid' })).toBeVisible();
     await page.goto(`/jobs/${jobs.form.id}/bid`);
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.getByRole('heading', { name: 'Send a bid' })).toBeVisible();
     await expect(page.getByText(/Page not found|Something went wrong/i)).toHaveCount(0);
   });
 

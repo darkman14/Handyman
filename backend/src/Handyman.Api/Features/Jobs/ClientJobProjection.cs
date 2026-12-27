@@ -64,6 +64,21 @@ public static class JobPhotoRules
         path is not null && Regex.IsMatch(path,
             $@"\Ajobs/{jobId:D}/[0-9a-f]{{32}}\.({string.Join('|', Extensions.Values)})\z", RegexOptions.CultureInvariant);
 
+    /// <summary>Signs every photo; one missing or unsignable file is logged and left out so it can't take the page down.</summary>
+    public static async Task<List<JobPhotoResponse>> SignAll(IBlobStorage storage, IEnumerable<JobPhoto> photos, Guid jobId, ILogger? log, CancellationToken ct)
+    {
+        var signed = new List<JobPhotoResponse>();
+        foreach (var photo in photos)
+        {
+            try { signed.Add(await ToResponse(storage, photo, ct)); }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                log?.LogWarning("Photo {PhotoId} of job {JobId} could not be signed ({ErrorType}); left out.", photo.Id, jobId, e.GetType().Name);
+            }
+        }
+        return signed;
+    }
+
     public static async Task<JobPhotoResponse> ToResponse(IBlobStorage storage, JobPhoto photo, CancellationToken ct)
     {
         var url = await storage.GetSignedUrlAsync(Bucket, photo.StoragePath, DownloadLifetime, ct);
@@ -77,8 +92,14 @@ public static class ClientJobProjection
     private sealed record JobRow(Guid Id, int Number, string Title, string Description, int TradeId, int AreaId, string Street,
         string HouseNumber, string? Entrance, string? Floor, string? Apartment, string? AddressNote, JobStatus Status, DateTimeOffset CreatedAt);
 
-    /// <summary>Photos are signed and filled in only when <paramref name="storage"/> is given (single job); else Photos is null.</summary>
-    public static async Task<List<ClientJobResponse>> Load(ReadDbContext db, IQueryable<Job> orderedJobs, IBlobStorage? storage, ILogger? log, CancellationToken ct)
+    /// <summary>Photos are signed and filled in only when <paramref name="storage"/> is given (single job); else Photos is null.
+    /// The hired worker's phone is added (accepted bid, job Assigned or Done) only for a single job, i.e. when storage is given.</summary>
+    public static Task<List<ClientJobResponse>> Load(ReadDbContext db, IQueryable<Job> orderedJobs, IBlobStorage? storage, ILogger? log, CancellationToken ct) =>
+        Load(db.Trades, db.Areas, db.JobPhotos, db.Bids, db.Users, orderedJobs, storage, log, ct);
+
+    /// <summary>Same, on plain queryables so a command can build its answer on its own context (inside its transaction).</summary>
+    public static async Task<List<ClientJobResponse>> Load(IQueryable<Trade> tradeSet, IQueryable<Area> areaSet, IQueryable<JobPhoto> photoSet,
+        IQueryable<Bid> bidSet, IQueryable<User> userSet, IQueryable<Job> orderedJobs, IBlobStorage? storage, ILogger? log, CancellationToken ct)
     {
         var rows = await orderedJobs.Select(j => new JobRow(j.Id, j.Number, j.Title, j.Description, j.TradeId, j.AreaId, j.Street,
             j.HouseNumber, j.Entrance, j.Floor, j.Apartment, j.AddressNote, j.Status, j.CreatedAt)).ToListAsync(ct);
@@ -88,47 +109,43 @@ public static class ClientJobProjection
         var tradeIds = rows.Select(r => r.TradeId).Distinct().ToList();
         var areaIds = rows.Select(r => r.AreaId).Distinct().ToList();
 
-        var trades = await db.Trades.Where(t => tradeIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => new TradeResponse(t.Id, t.Name), ct);
-        var areas = await db.Areas.Where(a => areaIds.Contains(a.Id))
-            .Join(db.Areas, a => a.ParentId, p => p.Id, (a, p) => new MeAreaResponse(a.Id, a.Name, p.Id, p.Name))
+        var trades = await tradeSet.Where(t => tradeIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => new TradeResponse(t.Id, t.Name), ct);
+        var areas = await areaSet.Where(a => areaIds.Contains(a.Id))
+            .Join(areaSet, a => a.ParentId, p => p.Id, (a, p) => new MeAreaResponse(a.Id, a.Name, p.Id, p.Name))
             .ToDictionaryAsync(a => a.Id, ct);
 
-        var photoRows = await db.JobPhotos.Where(p => jobIds.Contains(p.JobId)).OrderBy(p => p.Id).ToListAsync(ct);
+        var photoRows = await photoSet.Where(p => jobIds.Contains(p.JobId)).OrderBy(p => p.Id).ToListAsync(ct);
         var photosByJob = photoRows.GroupBy(p => p.JobId).ToDictionary(g => g.Key, g => g.ToList());
 
         // Withdrawn bids and bids of a blocked worker are never shown or counted. Never selects the worker's phone.
-        var bidRows = await db.Bids.Where(b => jobIds.Contains(b.JobId) && b.Status != BidStatus.Withdrawn)
-            .Join(db.Users.Where(u => u.BlockedAt == null), b => b.WorkerId, u => u.Id, (b, u) => new
+        var bidRows = await bidSet.Where(b => jobIds.Contains(b.JobId) && b.Status != BidStatus.Withdrawn)
+            .Join(userSet.Where(u => u.BlockedAt == null), b => b.WorkerId, u => u.Id, (b, u) => new
             {
                 b.JobId, b.Id, b.WorkerId, WorkerName = u.Name, u.RatingSum, u.RatingCount,
                 b.ArrivalWindowStart, b.ArrivalWindowEnd, b.DiagnosticFee, b.HourlyRate, b.Note, b.Status, b.CreatedAt,
             })
             .OrderByDescending(b => b.CreatedAt).ThenBy(b => b.Id)
             .ToListAsync(ct);
+        // The hired worker's phone: accepted bid of a job that is Assigned or Done, single-job answers only.
+        var phones = new Dictionary<Guid, string>();
+        if (storage is not null)
+        {
+            var hiredWorkerIds = bidRows.Where(b => b.Status == BidStatus.Accepted
+                && rows.Any(r => r.Id == b.JobId && r.Status is JobStatus.Assigned or JobStatus.Done)).Select(b => b.WorkerId).ToList();
+            if (hiredWorkerIds.Count > 0)
+                phones = await userSet.Where(u => hiredWorkerIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Phone, ct);
+        }
         var bidsByJob = bidRows.GroupBy(b => b.JobId).ToDictionary(g => g.Key, g => g.Select(b => new ClientBidResponse(
             b.Id, b.WorkerId, b.WorkerName,
             b.RatingCount > 0 ? Math.Round((double)b.RatingSum / b.RatingCount, 2) : null, b.RatingCount,
             b.ArrivalWindowStart, b.ArrivalWindowEnd, b.DiagnosticFee, b.HourlyRate, b.Note,
-            b.Status.ToString().ToLowerInvariant(), b.CreatedAt)).ToList());
+            b.Status.ToString().ToLowerInvariant(), b.CreatedAt, phones.GetValueOrDefault(b.WorkerId) is { } phone && b.Status == BidStatus.Accepted ? phone : null)).ToList());
 
         var result = new List<ClientJobResponse>(rows.Count);
         foreach (var r in rows)
         {
             var photos = photosByJob.GetValueOrDefault(r.Id) ?? [];
-            List<JobPhotoResponse>? signed = null;
-            if (storage is not null)
-            {
-                signed = [];
-                foreach (var photo in photos)
-                {
-                    try { signed.Add(await JobPhotoRules.ToResponse(storage, photo, ct)); }
-                    catch (Exception e) when (e is not OperationCanceledException)
-                    {
-                        // One missing or unsignable file must not take the page down: leave that photo out.
-                        log?.LogWarning("Photo {PhotoId} of job {JobId} could not be signed ({ErrorType}); left out.", photo.Id, r.Id, e.GetType().Name);
-                    }
-                }
-            }
+            var signed = storage is null ? null : await JobPhotoRules.SignAll(storage, photos, r.Id, log, ct);
             var bids = bidsByJob.GetValueOrDefault(r.Id) ?? [];
             result.Add(new ClientJobResponse(r.Id, r.Number, r.Title, r.Description, trades[r.TradeId], areas[r.AreaId], r.Street,
                 r.HouseNumber, r.Entrance, r.Floor, r.Apartment, r.AddressNote, r.Status.ToString().ToLowerInvariant(), r.CreatedAt,

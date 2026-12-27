@@ -52,6 +52,10 @@ public sealed class CreateBidHandler : ICommandHandler<CreateBidCommand, BidResp
         await WorkerCaller.Require(_db.Users, workerId, ct);
         await WorkerCaller.RequireApproved(_db.WorkerProfiles, workerId, ct);
 
+        // Per-job lock first (same order everywhere): a bid and a hire on this job never run side by side. A bid that gets the lock
+        // first is saved before the hire reads the bids and ends Rejected; one that gets it second sees the job Assigned: 409 job_not_open.
+        await JobLock.Take(_db, command.JobId, ct);
+
         // One bid action per worker at a time (released at commit): a double tap sees the first bid and gets 409 already_bid.
         // The unique index (job_id, worker_id) stays the last line of defence.
         await _db.Database.ExecuteSqlInterpolatedAsync(

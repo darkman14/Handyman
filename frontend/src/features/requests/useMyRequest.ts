@@ -17,7 +17,7 @@ export function useMyRequest(id: string | undefined) {
     queryFn: async (): Promise<ClientJob> => {
       const { response, data, error } = await apiClient.GET('/api/jobs/{id}', { params: { path: { id: id! } } });
       await ensureOk(response, error);
-      return data as ClientJob;
+      return data as unknown as ClientJob;
     },
   });
 }

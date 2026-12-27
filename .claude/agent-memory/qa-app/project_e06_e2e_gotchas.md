@@ -1,0 +1,16 @@
+---
+name: e06-e2e-gotchas
+description: Traps for the E06 (hire, worker job page, call buttons) Playwright specs - helpers, fixtures, browser install, tel on web, route quirks
+metadata:
+  type: project
+---
+
+- Helpers: `frontend/e2e/e06-helpers.ts` (re-exports e05-helpers; job6/bid6 with FIXED instants W1/W2, hire6 also rejects other active bids, cleanup6(prefix), userContext, nextJobJson, watchHire). `export *` from e05 does NOT carry `API`: import it from e03-helpers (an undefined API made fetch hit the web server and answer 200).
+- Playwright browsers can vanish between sessions ("Executable doesn't exist ... chromium_headless_shell-1248"): `npx playwright install chromium` fixes it (MCP browser still unusable).
+- Fixture ages: bids inserted "5 minutes ago" read "8 minutes ago" minutes later; assert `/^Sent \d+ minutes ago$/`.
+- My bids label for a Cancelled job is "Job cancelled" only for ACTIVE bids; a Rejected bid on a cancelled job says "Not selected".
+- Open jobs hides jobs the worker has a bid on, so "Open job #n title" (Open jobs card) and the My bids "Open job" button never collide on one job.
+- A worker on `/requests/<id>` (matched or bidder) gets a broken client page since E06 (BUG-0100); the client on `/jobs/<id>` is redirected correctly.
+- Web "Call <name>" is a `<button>` that sets `location.href = tel:...` (no anchor); headless Chromium stays on the page, the number is selectable text. ConfirmDialog traps Tab and Escape returns focus to the trigger.
+- Do not use `describe.configure({ mode: 'serial' })` for long fixture specs: one failure skips the rest and the retry costs another 3 min beforeAll. Photos on fixtures: clean with `deleteClientData` from e04-helpers (storage).
+- Full E06 run (46 tests, 6 files) takes about 25 min with `--workers=1`.

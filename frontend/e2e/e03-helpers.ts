@@ -42,6 +42,29 @@ export function sql(query: string): Record<string, unknown>[] {
   return parsed.rows ?? [];
 }
 
+let refIds: { trades: Map<string, number>; areas: Map<string, number> } | undefined;
+/** Ids are not stable across dev databases: look a trade or a neighborhood up by name (one query, cached). */
+function refLookup() {
+  if (!refIds) {
+    refIds = {
+      trades: new Map(sql('select id, name from app.trades').map((r) => [String(r.name), Number(r.id)])),
+      areas: new Map(sql('select id, name from app.areas where parent_id is not null').map((r) => [String(r.name), Number(r.id)])),
+    };
+  }
+  return refIds;
+}
+export function tradeIdByName(name: string): number {
+  const id = refLookup().trades.get(name);
+  if (id === undefined) throw new Error(`No trade named ${name}`);
+  return id;
+}
+/** Neighborhood (child area) id by name, e.g. 'Čubura'. */
+export function areaIdByName(name: string): number {
+  const id = refLookup().areas.get(name);
+  if (id === undefined) throw new Error(`No neighborhood named ${name}`);
+  return id;
+}
+
 /** Deletes the profile (app.users row and its worker rows) of a test number so it is a "new user" again. */
 export function deleteProfile(phone: string) {
   // One statement (the CLI rejects several): data-modifying CTEs run on the same snapshot, so the user row goes last by FK order.

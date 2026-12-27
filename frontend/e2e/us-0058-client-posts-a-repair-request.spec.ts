@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { ERROR, N_WORKER2 as C3, NIKOLA, cleanCities, expect, greeting, problem, signIn } from './e03-helpers';
+import { ERROR, N_WORKER2 as C3, NIKOLA, areaIdByName, cleanCities, expect, greeting, problem, signIn } from './e03-helpers';
 import {
   PETAR,
   deleteClientData,
@@ -51,10 +51,10 @@ test.describe('US-0058 client posts a repair request', () => {
     // the newest request is first in the list
     await expect(page.getByRole('button', { name: /^#\d+ /, includeHidden: false }).first()).toHaveAccessibleName(new RegExp(VALID.title));
     expect(bodies).toHaveLength(1);
-    expect(bodies[0]).toMatchObject({ title: VALID.title, areaId: 112, street: 'Maksima Gorkog', houseNumber: '17' });
+    expect(bodies[0]).toMatchObject({ title: VALID.title, areaId: areaIdByName('Neimar'), street: 'Maksima Gorkog', houseNumber: '17' });
     const rows = jobsOf(PETAR);
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ status: 'Open', area_id: 112, street: 'Maksima Gorkog', house_number: '17' });
+    expect(rows[0]).toMatchObject({ status: 'Open', area_id: areaIdByName('Neimar'), street: 'Maksima Gorkog', house_number: '17' });
     // the confirmation is one-shot: a reload does not repeat it
     await page.reload();
     await expect(greeting(page, 'Petar Stojanović')).toBeVisible();
@@ -95,7 +95,7 @@ test.describe('US-0058 client posts a repair request', () => {
     mocked = false;
     await submitButton(page).click();
     await expect(page).toHaveURL(/\/home$/);
-    expect(homeArea(C3)).toBe(119);
+    expect(homeArea(C3)).toBe(areaIdByName('Đeram'));
     // the next form opens with it
     await openForm(page);
     await expect(page.getByText('Đeram, Zvezdara', { exact: true })).toBeVisible();
@@ -104,8 +104,8 @@ test.describe('US-0058 client posts a repair request', () => {
     await fillForm(page, { ...VALID, title: `${T} second` });
     await submitButton(page).click();
     await expect(page).toHaveURL(/\/home$/);
-    expect(homeArea(C3)).toBe(119);
-    expect(jobsOf(C3).map((j) => j.area_id)).toEqual([119, expect.any(Number)]);
+    expect(homeArea(C3)).toBe(areaIdByName('Đeram'));
+    expect(jobsOf(C3).map((j) => j.area_id)).toEqual([areaIdByName('Đeram'), expect.any(Number)]);
     void request;
   });
 
@@ -117,8 +117,8 @@ test.describe('US-0058 client posts a repair request', () => {
     await fillForm(page, VALID);
     await submitButton(page).click();
     await expect(page).toHaveURL(/\/home$/);
-    expect(jobsOf(PETAR)[0].area_id).toBe(108);
-    expect(homeArea(PETAR)).toBe(112);
+    expect(jobsOf(PETAR)[0].area_id).toBe(areaIdByName('Čubura'));
+    expect(homeArea(PETAR)).toBe(areaIdByName('Neimar'));
     await openForm(page);
     await expect(page.getByText('Neimar, Vračar', { exact: true })).toBeVisible();
   });

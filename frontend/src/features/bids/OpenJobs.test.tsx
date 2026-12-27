@@ -70,11 +70,11 @@ describe('US-0069 Open jobs', () => {
     expect(screen.queryByText(/24|\+381600000202/)).toBeNull();
   });
 
-  it('a row opens the bid form for that job', async () => {
+  it('a row opens the job page', async () => {
     pages[''] = page([openJob()]);
     await renderHome();
-    await press(/Send a bid for #14 Light switch sparks/);
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/jobs/[id]/bid', params: { id: 'j1' } });
+    await press(/Open job #14 Light switch sparks/);
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/jobs/[id]', params: { id: 'j1' } });
   });
 
   it('AC5 empty state', async () => {

@@ -1,17 +1,21 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { ApiError } from '@/api/client';
 import { en } from '@/i18n/en';
-import { Badge, Button, Card, LoadingScreen, Photo, PhotoViewer, Screen, Text, useTheme } from '@/ui';
+import { CallSection } from '@/features/calls/CallSection';
+import { jobRoute } from '@/features/jobs/routes';
+import { isClientShape } from '@/features/jobs/useWorkerJob';
+import { Badge, Banner, Button, Card, ConfirmDialog, LoadingScreen, Photo, PhotoViewer, Screen, Text, useTheme } from '@/ui';
 import { AddPhotos } from './AddPhotos';
 import {
-  arrivalLabel, fill, floorLine, formatDate, formatMoney, statusLabel, timeAgo,
+  arrivalLabel, fill, firstName, floorLine, formatDate, formatMoney, statusLabel, timeAgo,
   type ClientBid, type ClientJob,
 } from './requestUtils';
 import { HOME } from './routes';
 import { isRequestNotFound, useMyRequest } from './useMyRequest';
 import { useAddPhotos } from './useAddPhotos';
+import { useHireBid } from './useHireBid';
 import { MAX_PHOTOS } from './usePhotoPicker';
 
 const d = en.requests.detail;
@@ -26,7 +30,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function BidCard({ bid }: { bid: ClientBid }) {
+type Hire = { canHire: boolean; busyId: string | null; locked: boolean; onHire: (bid: ClientBid) => void };
+
+function BidCard({ bid, hire }: { bid: ClientBid; hire: Hire }) {
   const count = Number(bid.workerRatingCount);
   const average = bid.workerRatingAverage === null ? null : Number(bid.workerRatingAverage);
   const outcome = bid.status === 'accepted' ? d.bidAccepted : bid.status === 'rejected' ? d.bidRejected : null;
@@ -40,6 +46,19 @@ function BidCard({ bid }: { bid: ClientBid }) {
       {bid.note?.trim() ? <Text>{bid.note}</Text> : null}
       <Text muted>{fill(d.sent, { ago: timeAgo(bid.createdAt) })}</Text>
       {outcome ? <Badge label={outcome} tone={bid.status === 'accepted' ? 'success' : 'neutral'} /> : null}
+      {bid.status === 'accepted' && bid.workerPhone ? <CallSection name={bid.workerName} phone={bid.workerPhone} /> : null}
+      {hire.canHire && bid.status === 'active' ? (
+        <Button
+          title={fill(d.hire, { name: firstName(bid.workerName) })}
+          accessibilityLabel={fill(d.hireLabel, {
+            name: firstName(bid.workerName),
+            arrival: arrivalLabel(bid.arrivalWindowStart, bid.arrivalWindowEnd).replace(/^Arrives/, 'arrives'),
+          })}
+          onPress={() => hire.onHire(bid)}
+          loading={hire.busyId === bid.id}
+          disabled={hire.locked}
+        />
+      ) : null}
     </Card>
   );
 }
@@ -85,12 +104,44 @@ function JobDetails({ job }: { job: ClientJob }) {
   const router = useRouter();
   const line = floorLine(job);
   const bids = job.bids ?? [];
+  const hireBid = useHireBid(job.id);
+  const [asking, setAsking] = useState<ClientBid | null>(null);
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
+  const sending = useRef(false);
+
+  const confirm = async () => {
+    const bid = asking;
+    setAsking(null);
+    if (!bid || sending.current) return;
+    sending.current = true;
+    setNotice(null);
+    try {
+      await hireBid.mutateAsync(bid.id);
+      setNotice({ text: fill(d.hiredBanner, { name: firstName(bid.workerName) }), error: false });
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : null;
+      const text =
+        code === 'job_not_open' ? d.noLongerOpen
+        : code === 'bid_not_active' || code === 'bid_not_found' ? d.workerGone
+        : d.hireError;
+      setNotice({ text, error: true });
+    } finally {
+      sending.current = false;
+    }
+  };
+  const hire: Hire = {
+    canHire: job.status === 'open',
+    busyId: hireBid.isPending ? (hireBid.variables ?? null) : null,
+    locked: hireBid.isPending,
+    onHire: setAsking,
+  };
   return (
     <Screen>
       <Card>
         <Text variant="title" role="header">{fill(d.title, { number: Number(job.number) })}</Text>
         <Text variant="heading">{job.title}</Text>
         <Badge label={statusLabel(job.status)} />
+        {notice ? (notice.error ? <Text tone="danger" role="alert">{notice.text}</Text> : <Banner message={notice.text} />) : null}
         <Text muted>{fill(d.postedOn, { trade: job.trade.name, date: formatDate(job.createdAt) })}</Text>
 
         <Section title={d.problem}>
@@ -110,10 +161,19 @@ function JobDetails({ job }: { job: ClientJob }) {
           {bids.length === 0 ? (
             <Text muted>{d.noBids}</Text>
           ) : (
-            <View style={{ gap: spacing.md }}>{bids.map((b) => <BidCard key={b.id} bid={b} />)}</View>
+            <View style={{ gap: spacing.md }}>{bids.map((b) => <BidCard key={b.id} bid={b} hire={hire} />)}</View>
           )}
         </Section>
       </Card>
+      <ConfirmDialog
+        visible={asking !== null}
+        title={asking ? fill(d.hireTitle, { name: firstName(asking.workerName) }) : ''}
+        message={asking ? fill(d.hireBody, { name: firstName(asking.workerName) }) : undefined}
+        confirmLabel={d.hireConfirm}
+        cancelLabel={d.hireCancel}
+        onConfirm={() => void confirm()}
+        onCancel={() => setAsking(null)}
+      />
       <Button variant="secondary" title={d.backShort} onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} />
     </Screen>
   );
@@ -125,11 +185,14 @@ export function RequestDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const job = useMyRequest(typeof id === 'string' ? id : undefined);
   const notAllowed = job.error instanceof ApiError && job.error.code === 'not_allowed';
+  // A matched worker or bidder gets the worker shape (no `bids`): this is not their request, send them to the job page.
+  const workerId = job.data && !isClientShape(job.data) && typeof id === 'string' ? id : null;
   useEffect(() => {
     if (notAllowed) router.replace(HOME);
-  }, [notAllowed, router]);
+    else if (workerId) router.replace(jobRoute(workerId));
+  }, [notAllowed, workerId, router]);
 
-  if (job.isPending || notAllowed) return <LoadingScreen label={d.loading} />;
+  if (job.isPending || notAllowed || workerId) return <LoadingScreen label={d.loading} />;
   if (job.isError || !job.data) {
     const missing = isRequestNotFound(job.error);
     return (

@@ -3,7 +3,7 @@ id: US-0078
 title: Hire rules are enforced by the API
 epic: E06
 feature: F06.1
-status: ready
+status: done
 ---
 
 ## Story
@@ -43,15 +43,15 @@ As a client, I want the hire to follow the marketplace rules whatever app or too
 - None (uses `Job.Hire`, E01).
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+Same as US-0077 (check order in the endpoint summary of `HireBid.cs`).
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass: HireTests.Hire_assigns_the_job_accepts_one_bid_rejects_the_others_and_leaves_withdrawn_alone, HireTests.My_jobs_after_a_hire_...; live curl on 5080 too | pass: us-0078 "AC1 hire answers 200 in the client shape ..." (hire answer, My requests, no phone on other bids) |
+| AC2 | pass: HireTests.Hire_checks_the_caller_in_order_and_changes_nothing; live curl (401, 403 not_allowed worker/admin, 404 profile_missing) | pass: us-0078 "AC2 only a signed-in client may hire ..." (worker, admin, no token, blocked client; nothing changes) |
+| AC3 | pass: HireTests.Hire_with_a_missing_or_invalid_bid_id_is_400_naming_bidId, HireTests.Hire_an_unknown_job_or_another_clients_job_is_404_job_not_found, HireTests.Hire_on_a_job_that_is_not_open_is_409..., QaAdversarialTests.Hire_with_hostile_bodies_is_a_400... | pass: us-0078 "AC3 body, job and state checks ..." (400 bidId, 404 job_not_found, 409 job_not_open, page "We couldn't find this request.") |
+| AC4 | pass: HireTests.Hire_an_unknown_or_foreign_bid_is_404_bid_not_found..., HireTests.Hire_a_withdrawn_bid_is_409_bid_not_active..., HireTests.Hire_a_blocked_workers_bid_is_404_until_the_worker_is_unblocked, QaAdversarialTests.A_bid_of_a_blocked_worker_and_an_unknown_bid_cannot_be_told_apart... | pass: us-0078 "AC4 an unknown bid, another job's bid or a blocked worker's bid is 404 bid_not_found ..." |
+| AC5 | pass: HireTests.After_a_hire_the_job_is_gone_from_open_jobs_and_new_bids_and_withdraws_are_409_job_not_open, HireTests.Hire_is_not_blocked_by_an_unpaid_rating | pass: us-0078 "AC5 an Assigned job is not in Open jobs; ... a client who owes a rating can still hire" (Ivana hires in the UI) |
 
 ## Dev notes

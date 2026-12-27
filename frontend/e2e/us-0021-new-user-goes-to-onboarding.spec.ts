@@ -402,11 +402,13 @@ test.describe('US-0021 new user is taken to onboarding instead of an error', () 
     await expect(unmatched(page)).toHaveCount(0);
   });
 
-  test('AC2 unknown URL /jobs/123 signed in as a client goes to /home', async ({ page }) => {
+  test('AC2 unknown URL /jobs/123 signed in as a client shows "We couldn\'t find this job." (a real route since E06, no framework page) and Back goes to /home', async ({ page }) => {
     await signIn(page, ANA, /\/home$/);
     await page.goto('/jobs/123');
-    await expect(page).toHaveURL(/\/home$/);
+    await expect(page.getByText("We couldn't find this job.")).toBeVisible();
     await expect(unmatched(page)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Back', exact: true }).filter({ visible: true }).click();
+    await expect(page).toHaveURL(/\/home$/);
   });
 
   test('AC2 unknown URL /jobs/123 for a number without a profile goes to onboarding', async ({ page }) => {

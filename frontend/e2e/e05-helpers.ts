@@ -1,5 +1,5 @@
 import { type Page, type Route } from '@playwright/test';
-import { CORS, expect, sql } from './e03-helpers';
+import { CORS, areaIdByName, expect, sql } from './e03-helpers';
 
 export { expect, sql };
 
@@ -14,8 +14,8 @@ export const MILAN = '+381600000202';
 export const IVANA = '+381600000203';
 export const PETAR = '+381600000204';
 
-export const BEZANIJSKA_KOSA = 113; // Novi Beograd (Marko, Nikola)
-export const CUBURA = 108; // Vracar (Nikola, Jelena, Stefan)
+export const BEZANIJSKA_KOSA = areaIdByName('Bežanijska kosa'); // Novi Beograd (Marko, Nikola)
+export const CUBURA = areaIdByName('Čubura'); // Vracar (Nikola, Jelena, Stefan)
 export const TITLE = 'QA e05';
 
 const uid = (phone: string) => `(select id from app.users where phone = '${phone}')`;
@@ -107,8 +107,8 @@ export const home = async (page: Page, phone: string) => {
 };
 
 export const sectionHeading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true }).filter({ visible: true });
-/** Open jobs row (the card is a button named "Send a bid for #n title"). */
-export const openRow = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^Send a bid for #\\d+ ${title}`) }).filter({ visible: true });
+/** Open jobs row (the card is a button named "Open job #n title"). */
+export const openRow = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^Open job #\\d+ ${title}`) }).filter({ visible: true }).filter({ hasText: ' · ' });
 export const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true }).filter({ visible: true });
 export const sendButton = (page: Page) => page.getByRole('button', { name: 'Send bid', exact: true }).filter({ visible: true });
 
@@ -144,6 +144,8 @@ export function validBid(over: BidValues = {}): BidValues {
 
 export async function openBidForm(page: Page, title: string) {
   await openRow(page, title).click();
+  await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]+$/);
+  await page.getByRole('button', { name: 'Send bid', exact: true }).filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]+\/bid$/);
   await expect(page.getByRole('heading', { name: 'Send a bid' })).toBeVisible();
 }

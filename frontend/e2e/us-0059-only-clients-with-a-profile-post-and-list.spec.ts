@@ -1,10 +1,10 @@
 import { test } from '@playwright/test';
-import { ADMIN, API, N_WORKER2 as C3, NIKOLA, STEFAN, deleteProfile, expect, greeting, signIn, sql } from './e03-helpers';
+import { ADMIN, API, areaIdByName, tradeIdByName, N_WORKER2 as C3, NIKOLA, STEFAN, deleteProfile, expect, greeting, signIn, sql } from './e03-helpers';
 import { api, deleteClientData, jobCount, newClient } from './e04-helpers';
 
 test.setTimeout(150_000);
 
-const VALID_BODY = { tradeId: 1, title: 'QA e04 0059 body', description: 'A valid description of a problem.', areaId: 108, street: 'Njegoševa', houseNumber: '1' };
+const VALID_BODY = { tradeId: tradeIdByName('Plumbing'), title: 'QA e04 0059 body', description: 'A valid description of a problem.', areaId: areaIdByName('Čubura'), street: 'Njegoševa', houseNumber: '1' };
 const T = 'QA e04%';
 
 test.describe('US-0059 only clients with a profile post and list', () => {
@@ -48,8 +48,11 @@ test.describe('US-0059 only clients with a profile post and list', () => {
     expect([bad.status, bad.body.code]).toEqual([403, 'not_allowed']);
     const list = await api(page, 'GET', '/api/jobs/mine');
     expect([list.status, list.body.code]).toEqual([403, 'not_allowed']);
-    // a worker opening a request page by URL is sent home too (no dead end)
+    // a worker opening a request page by URL gets "not found" (404 job_not_found since E06) with a way back home: no dead end, no error page
     await page.goto('/requests/00000000-0000-4000-8000-000000000001');
+    await expect(page.getByText("We couldn't find this request.")).toBeVisible();
+    await expect(page.getByText('Something went wrong')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Back to My requests' }).filter({ visible: true }).click();
     await expect(page).toHaveURL(/\/home$/);
   });
 

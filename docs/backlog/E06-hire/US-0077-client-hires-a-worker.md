@@ -3,7 +3,7 @@ id: US-0077
 title: Client hires a worker from the request page
 epic: E06
 feature: F06.1
-status: ready
+status: done
 ---
 
 ## Story
@@ -50,15 +50,15 @@ As a client with a broken dishwasher and two offers, I want to compare the bids 
 - Depends on US-0078 (the endpoint). Uses the existing request page (US-0062).
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+`POST /api/jobs/{id}/hire`, body `{ bidId }`, `200` `ClientJobResponse` (status `assigned`; hired bid `accepted` with `workerPhone`, other active bids `rejected`). Errors: 400 validation_failed (bidId), 401, 403 user_blocked/not_allowed, 404 profile_missing/job_not_found/bid_not_found, 409 job_not_open/bid_not_active.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (api): bid cards data in GET /jobs/{id}; HireTests.Hire_answer_has_the_hired_workers_phone_only_on_the_accepted_bid | pass: us-0077 "AC1 each active bid card shows the comparison and a Hire <first name> button" (also phone width, dark mode) |
+| AC2 | n/a (UI dialog); api: hire sent once, double hire = one 200 (HireTests.Hiring_the_same_bid_twice_at_once..., QaAdversarialTests.Many_concurrent_hires_of_the_same_job_by_double_taps...) | pass: us-0077 "AC2 dialog asks first; Not now and Escape send nothing; Hire sends one POST ... double tap" (keyboard, focus stays in the dialog) |
+| AC3 | pass (api): HireTests.Hire_assigns_the_job_accepts_one_bid_rejects_the_others..., HireTests.My_jobs_after_a_hire_shows_assigned_with_the_same_bid_count_and_no_worker_phone, QaAdversarialTests.The_hire_answer_is_the_same_job_the_next_page_load_returns | pass: us-0077 "AC3 after the hire: banner, Worker hired, Hired / Not selected ... reload keeps it" |
+| AC4 | pass (api): 409 job_not_open / bid_not_active / 404 bid_not_found codes: HireTests.Hire_on_a_job_that_is_not_open..., HireTests.Hire_a_withdrawn_bid..., QaAdversarialTests.A_second_hire_after_a_withdraw_wins... | pass: us-0077 "AC4 another device hired first", "AC4 the worker withdrew meanwhile", "AC4 a 404 bid_not_found answer" |
+| AC5 | pass (api): HireTests.Hire_on_a_job_that_is_not_open_is_409...; hire gives no 5xx for hostile input (QaAdversarialTests.Hire_with_hostile_bodies...) | pass: us-0077 "AC5 no hire button on Assigned, Done, Closed, Cancelled ...", "AC5 a 5xx on hire ...", "AC5 a network failure on hire ..." |
 
 ## Dev notes

@@ -8,7 +8,7 @@ namespace Handyman.Api.Features.Jobs;
 /// Status is "open", "assigned", "done", "closed" or "cancelled". Area is the neighborhood with its municipality.
 /// Optional address fields are null when empty. BidCount = active + accepted + rejected (never withdrawn);
 /// Bids are newest first. Photos are signed download URLs; null in the list (use PhotoCount), filled by GET /api/jobs/{id}.
-/// Never contains a worker phone.
+/// A worker phone only on the hired (accepted) bid of GET /api/jobs/{id} and the hire answer, while the job is Assigned or Done; never in the list.
 /// </summary>
 public sealed record ClientJobResponse(
     Guid Id,
@@ -30,7 +30,8 @@ public sealed record ClientJobResponse(
     int BidCount,
     IReadOnlyList<ClientBidResponse> Bids);
 
-/// <summary>Status is "active", "accepted" or "rejected". Rating average is null when the worker has no ratings.</summary>
+/// <summary>Status is "active", "accepted" or "rejected". Rating average is null when the worker has no ratings.
+/// WorkerPhone (E.164) is not serialized unless this is the accepted bid and the job is Assigned or Done.</summary>
 public sealed record ClientBidResponse(
     Guid Id,
     Guid WorkerId,
@@ -43,7 +44,9 @@ public sealed record ClientBidResponse(
     int HourlyRate,
     string? Note,
     string Status,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? WorkerPhone = null);
 
-/// <summary>Url is a signed download URL that expires; it is only ever given to the job's client.</summary>
+/// <summary>Url is a signed download URL that expires; it is only given to the job's client, a worker with a bid on the job, or a matched worker.</summary>
 public sealed record JobPhotoResponse(Guid Id, string Url, DateTimeOffset ExpiresAt);
