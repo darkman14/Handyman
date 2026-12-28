@@ -377,7 +377,7 @@ public class US_0083_ClientCancelsOpenRequestTests(ApiFactory factory) : IClassF
         var s = await NewScene();
         await Hire(s.Job, s.JelenaBid);
 
-        await Problem(await Cancel(s.Nikola.Http, s.Job), HttpStatusCode.Forbidden, "not_allowed");
+        await Problem(await Cancel(s.Nikola.Http, s.Job), HttpStatusCode.NotFound, "job_not_found");
     }
 
     [Fact]

@@ -64,18 +64,19 @@ public sealed class CancelJobHandler : ICommandHandler<CancelJobCommand, object>
         var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == command.JobId && !_db.Users.Any(u => u.Id == j.ClientId && u.BlockedAt != null), ct)
             ?? throw notFound;
         var bid = await _db.Bids.FirstOrDefaultAsync(b => b.JobId == job.Id && b.WorkerId == workerId, ct);
-        if (bid is null)
-        {
-            var visible = job.Status == JobStatus.Open
-                && await _db.WorkerProfiles.AnyAsync(p => p.UserId == workerId && p.ApprovedAt != null, ct)
-                && await _db.WorkerTrades.AnyAsync(t => t.WorkerId == workerId && t.TradeId == job.TradeId, ct)
-                && await _db.WorkerAreas.AnyAsync(a => a.WorkerId == workerId && a.AreaId == job.AreaId, ct);
-            if (!visible) throw notFound;
-        }
-
         // Only the hired worker may cancel, and only an Assigned job (the domain refuses any other state with 409).
         var hired = bid is not null && job.AcceptedBidId == bid.Id && bid.Status == BidStatus.Accepted;
-        if (!hired) throw ForbiddenException.NotAllowed();
+        if (!hired)
+        {
+            // 403 only for a worker who can open an Open job (has a bid on it, or is approved and matches); everyone else gets 404.
+            var canOpen = job.Status == JobStatus.Open
+                && (bid is not null
+                    || (await _db.WorkerProfiles.AnyAsync(p => p.UserId == workerId && p.ApprovedAt != null, ct)
+                        && await _db.WorkerTrades.AnyAsync(t => t.WorkerId == workerId && t.TradeId == job.TradeId, ct)
+                        && await _db.WorkerAreas.AnyAsync(a => a.WorkerId == workerId && a.AreaId == job.AreaId, ct)));
+            if (!canOpen) throw notFound;
+            throw ForbiddenException.NotAllowed();
+        }
 
         job.Cancel(workerId);
         await _db.SaveChangesAsync(ct);
