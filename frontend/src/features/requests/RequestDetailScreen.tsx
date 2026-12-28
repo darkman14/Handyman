@@ -148,6 +148,12 @@ function JobDetails({ job }: { job: ClientJob }) {
       cancelSending.current = false;
     }
   };
+  const hired = bids.find((b) => b.status === 'accepted');
+  const cancelledLine =
+    job.status !== 'cancelled' ? null
+    : job.cancelledBy === 'worker' ? fill(d.workerCancelled, { name: hired ? firstName(hired.workerName) : '' }).trim()
+    : job.cancelledBy === 'client' ? d.youCancelled
+    : null;
   const busy = hireBid.isPending || cancelJob.isPending;
   const hire: Hire = {
     canHire: job.status === 'open',
@@ -161,6 +167,7 @@ function JobDetails({ job }: { job: ClientJob }) {
         <Text variant="title" role="header">{fill(d.title, { number: Number(job.number) })}</Text>
         <Text variant="heading">{job.title}</Text>
         <Badge label={statusLabel(job.status)} />
+        {cancelledLine ? <Text>{cancelledLine}</Text> : null}
         {notice ? (notice.error ? <Text tone="danger" role="alert">{notice.text}</Text> : <Banner message={notice.text} />) : null}
         <Text muted>{fill(d.postedOn, { trade: job.trade.name, date: formatDate(job.createdAt) })}</Text>
 
@@ -185,13 +192,13 @@ function JobDetails({ job }: { job: ClientJob }) {
           )}
         </Section>
       </Card>
-      {job.status === 'open' ? (
+      {job.status === 'open' || job.status === 'assigned' ? (
         <Button variant="secondary" title={d.cancel} onPress={() => setCancelling(true)} loading={cancelJob.isPending} disabled={hireBid.isPending} />
       ) : null}
       <ConfirmDialog
         visible={cancelling}
         title={d.cancelTitle}
-        message={d.cancelBody}
+        message={job.status === 'assigned' && hired ? fill(d.cancelAssignedBody, { name: firstName(hired.workerName) }) : d.cancelBody}
         confirmLabel={d.cancelConfirm}
         cancelLabel={d.cancelKeep}
         onConfirm={() => void confirmCancel()}

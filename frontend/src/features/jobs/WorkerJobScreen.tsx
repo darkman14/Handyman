@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { ApiError } from '@/api/client';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { bidStatusLabel, bidStatusTone } from '@/features/bids/bidUtils';
 import { bidRoute } from '@/features/bids/routes';
@@ -10,7 +11,8 @@ import { meKey } from '@/features/me/useMe';
 import { arrivalLabel, fill, floorLine, formatDate, formatMoney } from '@/features/requests/requestUtils';
 import { HOME, requestRoute } from '@/features/requests/routes';
 import { en } from '@/i18n/en';
-import { Badge, Banner, Button, Card, LoadingScreen, Photo, PhotoViewer, Screen, Text, useTheme } from '@/ui';
+import { Badge, Banner, Button, Card, ConfirmDialog, LoadingScreen, Photo, PhotoViewer, Screen, Text, useTheme } from '@/ui';
+import { useCancelWorkerJob } from './useCancelWorkerJob';
 import { isClientShape, isJobNotFound, isNotApproved, isNotWorker, useWorkerJob, type WorkerJob } from './useWorkerJob';
 
 const t = en.workerJob;
@@ -65,11 +67,34 @@ function JobPage({ job, onRefresh, refreshing }: { job: WorkerJob; onRefresh: ()
   const line = floorLine({ entrance: job.entrance ?? null, floor: job.floor ?? null, apartment: job.apartment ?? null });
   const bid = job.myBid;
   const canBid = job.status === 'open' && !bid;
+  const hired = job.status === 'assigned' && bid?.status === 'accepted';
+  const clientFirst = job.client?.name.trim().split(/\s+/)[0] ?? '';
+  const cancelJob = useCancelWorkerJob(job.id);
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const sending = useRef(false);
+  const confirmCancel = async () => {
+    setAsking(false);
+    if (sending.current) return;
+    sending.current = true;
+    setError(null);
+    try {
+      await cancelJob.mutateAsync();
+    } catch (e) {
+      setError(e instanceof ApiError && e.code === 'job_not_cancellable' ? t.notCancellable : t.cancelError);
+    } finally {
+      sending.current = false;
+    }
+  };
+  const cancelledLine =
+    job.status !== 'cancelled' ? null : job.cancelledBy === 'worker' ? t.youCancelled : job.cancelledBy === 'client' ? t.clientCancelled : null;
   return (
     <Screen onRefresh={onRefresh} refreshing={refreshing}>
       <Card>
         <Text variant="title" role="header">{fill(en.openJobs.rowLabel, { number: Number(job.number), title: job.title })}</Text>
         {badge ? <Badge label={badge.label} tone={badge.tone} /> : null}
+        {cancelledLine ? <Text>{cancelledLine}</Text> : null}
+        {error ? <Text tone="danger" role="alert">{error}</Text> : null}
         <Text muted>{fill(t.postedOn, { trade: job.trade.name, date: formatDate(job.createdAt) })}</Text>
 
         <Section title={t.problem}>
@@ -97,11 +122,23 @@ function JobPage({ job, onRefresh, refreshing }: { job: WorkerJob; onRefresh: ()
             <Text>{arrivalLabel(bid.arrivalWindowStart, bid.arrivalWindowEnd)}</Text>
             <Text>{fill(en.bids.diagnosticAndRate, { fee: formatMoney(bid.diagnosticFee), rate: formatMoney(bid.hourlyRate) })}</Text>
             {bid.note?.trim() ? <Text muted>{bid.note}</Text> : null}
-            <Badge label={bidStatusLabel(bid)} tone={bidStatusTone(bid)} />
+            <Badge label={bidStatusLabel({ status: bid.status, jobStatus: job.status })} tone={bidStatusTone({ status: bid.status, jobStatus: job.status })} />
           </Section>
         ) : null}
       </Card>
       {canBid ? <Button title={t.sendBid} onPress={() => router.push(bidRoute(job.id))} /> : null}
+      {hired ? (
+        <Button variant="secondary" title={t.cancelJob} onPress={() => setAsking(true)} loading={cancelJob.isPending} />
+      ) : null}
+      <ConfirmDialog
+        visible={asking}
+        title={t.cancelTitle}
+        message={fill(t.cancelBody, { name: clientFirst })}
+        confirmLabel={t.cancelConfirm}
+        cancelLabel={t.cancelKeep}
+        onConfirm={() => void confirmCancel()}
+        onCancel={() => setAsking(false)}
+      />
       <Button variant="secondary" title={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace(HOME))} />
     </Screen>
   );
