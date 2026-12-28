@@ -3,7 +3,7 @@ id: US-0096
 title: Hired worker cancels a job they can't do
 epic: E07
 feature: F07.1
-status: ready
+status: done
 ---
 
 ## Story
@@ -50,10 +50,10 @@ As a hired worker whose van broke down, I want to cancel the job, so that the cl
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (api): AC1_Only_the_hired_worker_may_cancel_other_workers_get_403_or_404_and_nothing_changes; blocked, 401, race tests in US_0084_0096_QaAdversarialTests (button and dialog are app) | pass (us-0096 e2e: AC1 button only for the hired worker on Assigned; AC1 dialog, Keep/Escape, double tap one POST) |
+| AC2 | pass (api): AC2_Cancel_by_the_hired_worker_answers_the_worker_shape_cancelled_street_only; AC2_My_bids_shows_the_accepted_bid_on_a_cancelled_job; The_cancel_answer_to_the_worker_and_the_later_GET_have_the_same_keys | pass (us-0096 e2e: AC2 200 worker shape, You cancelled this job., My bids Job cancelled) |
+| AC3 | pass (api): AC3_The_client_sees_cancelled_by_worker_without_the_worker_phone_and_keeps_the_address; AC3_Nobody_owes_a_rating_after_the_worker_cancels | pass (us-0096 e2e: AC3 Ana sees Jelena cancelled this job., no phone, My requests Cancelled, no ratings) |
+| AC4 | pass (api): AC4_Each_side_sees_who_cancelled_and_the_rejected_bidder_does_not | pass (us-0096 e2e: AC4 You cancelled this request. / The client cancelled this job. / Nikola only Cancelled) |
+| AC5 | pass (api): AC5_Cancel_by_the_hired_worker_gives_409_job_not_cancellable_when_the_job_is_no_longer_Assigned; AC5_Cancel_after_the_client_cancelled_gives_409; Client_and_hired_worker_cancelling_at_once_one_wins_one_gets_409 (finish endpoint is still a stub, so a cancel-vs-finish race is untestable; 5xx text is app) | pass (us-0096 e2e: AC5 409 message and reload; AC5 5xx and network error, button stays) |
 
 ## Dev notes

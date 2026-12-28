@@ -53,7 +53,7 @@
 | US-0081 | Hired worker sees the full address and calls the client | E06 | done |
 | US-0082 | Client sees the hired worker's phone and can call them | E06 | done |
 | US-0083 | Client cancels an open request | E07 | done |
-| US-0084 | Client cancels after hiring a worker | E07 | ready |
+| US-0084 | Client cancels after hiring a worker | E07 | done |
 | US-0085 | Client or hired worker marks the work as finished | E07 | ready |
 | US-0086 | Finish and cancel rules are enforced by the API | E07 | ready |
 | US-0087 | Only one outcome wins when a cancel or finish races another action | E07 | ready |
@@ -65,7 +65,7 @@
 | US-0093 | Home shows which finished job I still have to rate | E07 | ready |
 | US-0094 | Request and bid forms say up front that a rating is due | E07 | ready |
 | US-0095 | A missing rating is given automatically after 14 days | E07 | ready |
-| US-0096 | Hired worker cancels a job they can't do | E07 | ready |
+| US-0096 | Hired worker cancels a job they can't do | E07 | done |
 | BUG-0001 | Referral code uniqueness bypassed by tab/nbsp/newline padding (US-0012 AC4) | E01 | fixed |
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
 | BUG-0003 | AC2 rule misses IServiceProvider / plain DbContext in handlers (US-0016 AC2, low) | E01 | fixed |

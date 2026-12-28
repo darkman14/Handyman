@@ -3,7 +3,7 @@ id: US-0084
 title: Client cancels after hiring a worker
 epic: E07
 feature: F07.1
-status: ready
+status: done
 ---
 
 ## Story
@@ -49,10 +49,10 @@ As a client whose hired worker can't come after all, I want to cancel the job, s
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (api): US_0084 AC1_Cancel_after_hire_answers_200_cancelled_by_client | pass (us-0084 e2e: AC1 dialog text, Keep/Escape, double tap one POST; AC1 API answers 200 cancelled) |
+| AC2 | pass (api): AC2_The_hired_worker_gets_street_only_and_no_client_keys_after_the_client_cancels; US_0084_0096_QaAdversarialTests.Cancelled_by_the_worker_the_rejected_bidder_json_has_no_client_keys_or_phones | pass (us-0084 e2e: AC2 Jelena JSON and page, refresh drops cached address and phone) |
+| AC3 | pass (api): AC3_The_client_sees_no_worker_phone_but_keeps_the_full_address | pass (us-0084 e2e: AC3 Ana, no phone, no Call Jelena, own address kept) |
+| AC4 | pass (api): AC4_My_bids_shows_the_hired_bid_accepted_on_a_cancelled_job_and_the_rejected_one_rejected (status stays accepted, jobStatus cancelled; label is app) | pass (us-0084 e2e: AC4 My bids Job cancelled / Not selected) |
+| AC5 | pass (api): AC5_Neither_side_owes_a_rating_for_a_job_cancelled_after_the_hire; A_cancelled_assigned_job_creates_no_rating_obligation_for_either_side | pass (us-0084 e2e: AC5 new request and bid elsewhere, no rating_pending) |
 
 ## Dev notes
