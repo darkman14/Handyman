@@ -188,3 +188,90 @@ describe('US-0081 hired worker', () => {
     expect(screen.queryByText(/Call /)).toBeNull();
   });
 });
+
+describe('US-0084 / US-0096 hired worker cancels', () => {
+  const hiredJob = (over: object = {}) => workerJob({ status: 'assigned', myBid: bidOnJob({ status: 'accepted' }), ...full, ...over });
+  const cancelledJob = (by: string, bidStatus = 'accepted') =>
+    workerJob({ status: 'cancelled', myBid: bidOnJob({ status: bidStatus as never, jobStatus: 'cancelled' }), cancelledBy: by });
+  let cancels: number;
+  let cancelAnswer: () => Response | Promise<Response>;
+  beforeEach(() => {
+    cancels = 0;
+    cancelAnswer = () => json(200, cancelledJob('worker'));
+    answer = () => json(200, hiredJob());
+    installFetch(async (req, url) => {
+      if (url.pathname === '/api/me') return json(200, workerMe());
+      if (url.pathname === '/api/jobs/j1/cancel' && req.method === 'POST') {
+        cancels++;
+        return cancelAnswer();
+      }
+      if (url.pathname === '/api/jobs/j1') return answer();
+      return json(404);
+    });
+  });
+  const openDialog = async () => await fireEvent.press(await screen.findByRole('button', { name: 'Cancel job' }));
+
+  it('no Cancel job button unless hired on an Assigned job', async () => {
+    answer = () => json(200, workerJob({ status: 'open' }));
+    await render();
+    await screen.findByText('#14 Light switch sparks');
+    expect(screen.queryByRole('button', { name: 'Cancel job' })).toBeNull();
+  });
+
+  it('dialog copy, Keep job sends nothing', async () => {
+    await render();
+    await openDialog();
+    expect(screen.getByText('Cancel this job?')).toBeTruthy();
+    expect(screen.getByText("Ana will see that you cancelled and will have to find someone else. If you were on your way, call them first. You can't undo this.")).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep job' }));
+    await waitFor(() => expect(screen.queryByText('Cancel this job?')).toBeNull());
+    expect(cancels).toBe(0);
+  });
+
+  it('confirming sends once, then shows Cancelled, street only, no Call', async () => {
+    await render();
+    await openDialog();
+    const confirm = screen.getAllByRole('button', { name: 'Cancel job' }).at(-1)!;
+    await fireEvent.press(confirm);
+    await fireEvent.press(confirm);
+    expect(await screen.findByText('You cancelled this job.')).toBeTruthy();
+    expect(cancels).toBe(1);
+    expect(screen.getByText('Cancelled')).toBeTruthy();
+    expect(screen.getByText('Job cancelled')).toBeTruthy();
+    expect(screen.getByText('Jurija Gagarina')).toBeTruthy();
+    expect(screen.queryByText('Ring twice')).toBeNull();
+    expect(screen.queryByText(/Call /)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cancel job' })).toBeNull();
+  });
+
+  it('job_not_cancellable shows the message', async () => {
+    cancelAnswer = () => problem(409, 'job_not_cancellable');
+    await render();
+    await openDialog();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cancel job' }).at(-1)!);
+    expect(await screen.findByText('This job can no longer be cancelled.')).toBeTruthy();
+  });
+
+  it('a server error keeps the button', async () => {
+    cancelAnswer = () => problem(500, 'server_error');
+    await render();
+    await openDialog();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cancel job' }).at(-1)!);
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel job' })).toBeTruthy();
+  });
+
+  it('shows who cancelled and plain Cancelled for a rejected bidder', async () => {
+    answer = () => json(200, cancelledJob('client'));
+    await render();
+    expect(await screen.findByText('The client cancelled this job.')).toBeTruthy();
+  });
+
+  it('rejected bidder sees just Cancelled', async () => {
+    answer = () => json(200, workerJob({ status: 'cancelled', myBid: bidOnJob({ status: 'rejected' }) }));
+    await render();
+    expect(await screen.findByText('Cancelled')).toBeTruthy();
+    expect(screen.getByText('Not selected')).toBeTruthy();
+    expect(screen.queryByText(/cancelled this job/)).toBeNull();
+  });
+});

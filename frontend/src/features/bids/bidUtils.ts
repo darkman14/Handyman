@@ -5,7 +5,7 @@ const s = en.bids.status;
 
 export function bidStatusLabel(bid: Pick<MyBid, 'status' | 'jobStatus'>): string {
   switch (bid.status) {
-    case 'accepted': return s.hired;
+    case 'accepted': return bid.jobStatus === 'cancelled' ? s.cancelled : s.hired;
     case 'rejected': return s.rejected;
     case 'withdrawn': return s.withdrawn;
     default: return bid.jobStatus === 'cancelled' ? s.cancelled : s.waiting;
@@ -13,7 +13,7 @@ export function bidStatusLabel(bid: Pick<MyBid, 'status' | 'jobStatus'>): string
 }
 
 export const bidStatusTone = (bid: Pick<MyBid, 'status' | 'jobStatus'>): 'neutral' | 'success' | 'warning' | 'danger' =>
-  bid.status === 'accepted' ? 'success' : bid.status === 'rejected' || bid.jobStatus === 'cancelled' ? 'danger' : 'neutral';
+  bid.status === 'accepted' && bid.jobStatus !== 'cancelled' ? 'success' : bid.status === 'rejected' || bid.jobStatus === 'cancelled' ? 'danger' : 'neutral';
 
 /** Only an active bid on a job that is still open can be withdrawn. */
 export const canWithdraw = (bid: Pick<MyBid, 'status' | 'jobStatus'>) => bid.status === 'active' && bid.jobStatus === 'open';
