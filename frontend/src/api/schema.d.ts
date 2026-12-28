@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/{id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RateJob"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{id}/photos/upload-url": {
         parameters: {
             query?: never;
@@ -344,6 +360,8 @@ export interface components {
             bidCount: number | string;
             bids: components["schemas"]["ClientBidResponse"][];
             cancelledBy?: null | string;
+            myRating?: null | components["schemas"]["RatingResponse"];
+            otherRating?: null | components["schemas"]["RatingResponse"];
         };
         ConfirmJobPhotoRequest: {
             path: string;
@@ -460,6 +478,17 @@ export interface components {
             /** @description Stable machine-readable error code, e.g. user_blocked, profile_missing, unauthorized, validation_failed. */
             code?: string;
         };
+        RateJobRequest: {
+            /** Format: int32 */
+            stars: number | string;
+            comment: null | string;
+        };
+        RatingResponse: {
+            /** Format: int32 */
+            stars: number | string;
+            comment: null | string;
+            isAutomatic: boolean;
+        };
         SaveMeRequest: {
             role?: null | string;
             name?: null | string;
@@ -496,6 +525,9 @@ export interface components {
             addressNote?: null | string;
             client?: null | components["schemas"]["JobClientResponse"];
             cancelledBy?: null | string;
+            clientFirstName?: null | string;
+            myRating?: null | components["schemas"]["RatingResponse"];
+            otherRating?: null | components["schemas"]["RatingResponse"];
         };
     };
     responses: never;
@@ -996,6 +1028,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkerJobResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RateJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RateJobRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkerJobResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Unauthorized */

@@ -3,7 +3,7 @@ id: US-0088
 title: Client and worker rate each other after the work
 epic: E07
 feature: F07.2
-status: ready
+status: in-progress
 ---
 
 ## Story
@@ -43,7 +43,20 @@ As a client or a hired worker, I want to rate the other person once the work is 
 - Depends on US-0085 for new jobs; the seeded Done job allows building it earlier.
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+Shared by US-0088 (send), US-0089 (refusals), US-0090 (reveal) and US-0091 (close, averages).
+
+**`POST /api/jobs/{id}/rating`** (any signed-in client or worker; no body other than below)
+- Request: `{ "stars": 1..5, "comment": string|null }`. Comment is trimmed, empty becomes null, max 500 characters.
+- 200: the job in the caller's shape (`ClientJobResponse` for the client, `WorkerJobResponse` for the hired worker), same as finish/cancel. Status stays `done` after the first rating; becomes `closed` after the second.
+- Check order: 401, 403 `user_blocked`, 404 `profile_missing`, 403 `not_allowed` (admin), 404 `job_not_found` (unknown, or caller is neither the client nor the hired worker, incl. rejected bidders), 409 `job_not_done`, 409 `already_rated`, 400 `validation_failed` with field errors `stars` (missing, not an integer, outside 1 to 5) and `comment` (over 500 after trim, wrong type).
+
+**New fields on BOTH job shapes** (omitted from JSON when absent, never null):
+- `myRating`: `{ stars: int, comment: string|null, isAutomatic: bool }`. Present once the caller has rated (job Done or Closed).
+- `otherRating`: same shape. Present ONLY when both ratings exist (job `closed`).
+- Worker shape only: `clientFirstName` (string). Present for the hired worker while the job is `done` or `closed` (stays after Closed hides `client` name and phone). Never for other workers or a rejected bidder, who never get `myRating`, `otherRating` or `clientFirstName` either.
+- Client shape: the hired worker's first name is the first word of `workerName` on the accepted bid in `bids` (the accepted bid always stays in the list). No new field.
+
+Page copy: "Rate <first name>" while `status = done` and no `myRating`; "waiting" text while `myRating` is present and `otherRating` is not.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |

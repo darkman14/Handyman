@@ -3,7 +3,7 @@ id: US-0089
 title: Rating rules are enforced by the API
 epic: E07
 feature: F07.2
-status: ready
+status: in-progress
 ---
 
 ## Story
@@ -42,7 +42,7 @@ As a worker whose next jobs depend on my rating, I want only the person I worked
 - Depends on US-0088 (the endpoint).
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+Same endpoint and fields as US-0088 (`POST /api/jobs/{id}/rating`, `myRating`, `otherRating`, `clientFirstName`); see its "API contract" section. No extra endpoint.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |

@@ -3,7 +3,7 @@ id: US-0091
 title: The job closes and both averages update, also when ratings arrive together
 epic: E07
 feature: F07.2
-status: ready
+status: in-progress
 ---
 
 ## Story
@@ -44,7 +44,7 @@ As a client or a worker, I want our job to close and our averages to be right ho
 - Depends on US-0088 and US-0089. Fixes BUG-0010.
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+Same endpoint and fields as US-0088 (`POST /api/jobs/{id}/rating`, `myRating`, `otherRating`, `clientFirstName`); see its "API contract" section. No extra endpoint.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |

@@ -57,10 +57,10 @@
 | US-0085 | Client or hired worker marks the work as finished | E07 | done |
 | US-0086 | Finish and cancel rules are enforced by the API | E07 | done |
 | US-0087 | Only one outcome wins when a cancel or finish races another action | E07 | done |
-| US-0088 | Client and worker rate each other after the work | E07 | ready |
-| US-0089 | Rating rules are enforced by the API | E07 | ready |
+| US-0088 | Client and worker rate each other after the work | E07 | in-progress |
+| US-0089 | Rating rules are enforced by the API | E07 | in-progress |
 | US-0090 | Ratings are revealed only when both are in | E07 | ready |
-| US-0091 | The job closes and both averages update, also when ratings arrive together | E07 | ready |
+| US-0091 | The job closes and both averages update, also when ratings arrive together | E07 | in-progress |
 | US-0092 | See rating averages on my profile and on bids | E07 | ready |
 | US-0093 | Home shows which finished job I still have to rate | E07 | ready |
 | US-0094 | Request and bid forms say up front that a rating is due | E07 | ready |
