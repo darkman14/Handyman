@@ -105,6 +105,36 @@ internal sealed class CancelScene
 
     public Task<HttpResponseMessage> Cancel(Actor who) => who.Http.PostAsync($"/api/jobs/{Job}/cancel", null);
     public Task<HttpResponseMessage> Finish(Actor who) => who.Http.PostAsync($"/api/jobs/{Job}/finish", null);
+    /// <summary>Posts a raw JSON body to the rating endpoint of this scene's job.</summary>
+    public Task<HttpResponseMessage> RateRaw(Actor who, string json, Guid? job = null) =>
+        who.Http.PostAsync($"/api/jobs/{job ?? Job}/rating", new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+    public Task<HttpResponseMessage> Rate(Actor who, int stars, string? comment = null) =>
+        RateRaw(who, JsonSerializer.Serialize(new { stars, comment }));
+    /// <summary>Hired, then Finished through the API: the job is Done with nobody having rated.</summary>
+    public static async Task<CancelScene> Done(ApiFactory factory)
+    {
+        var s = await Hired(factory);
+        await Ok(await s.Finish(s.Ana));
+        return s;
+    }
+    /// <summary>Another Done job (hired and finished through the domain) between the given client and worker; returns its id.</summary>
+    public Task<Guid> ExtraDoneJob(Actor client, Actor worker) => Db(async db =>
+    {
+        var job = Handyman.Api.Domain.Entities.Job.Post(client.Id, W.Trade, "Extra job", "Another job.", W.Hood, "Bežanijska kosa", "5", null, null, null, null, null, DateTimeOffset.UtcNow);
+        var bid = NewBid(job, worker.Id);
+        db.Jobs.Add(job);
+        db.Bids.Add(bid);
+        await db.SaveChangesAsync();
+        job.Hire(bid, [bid]);
+        await db.SaveChangesAsync();
+        job.Finish(DateTimeOffset.UtcNow);
+        await db.SaveChangesAsync();
+        return job.Id;
+    });
+
+    public Task<List<Rating>> RatingsOf(Guid? job = null) => Db(db => db.Ratings.AsNoTracking().Where(r => r.JobId == (job ?? Job)).ToListAsync());
+    public Task<(int Sum, int Count)> AverageOf(Guid userId) =>
+        Db(async db => { var u = await db.Users.AsNoTracking().SingleAsync(x => x.Id == userId); return (u.RatingSum, u.RatingCount); });
     public Task<JobStatus> StatusOf() => Db(db => db.Jobs.Where(j => j.Id == Job).Select(j => j.Status).SingleAsync());
     public Task<HttpResponseMessage> Get(Actor who) => who.Http.GetAsync($"/api/jobs/{Job}");
 

@@ -84,7 +84,7 @@ public class SchemaTests(SchemaFixture fx) : IClassFixture<SchemaFixture>
             ["job_photos"] = ["id", "job_id", "storage_path"],
             ["bids"] = ["id", "job_id", "worker_id", "arrival_window_start", "arrival_window_end",
                 "diagnostic_fee", "hourly_rate", "note", "status", "created_at"],
-            ["ratings"] = ["id", "job_id", "rater_id", "ratee_id", "stars", "comment", "created_at"],
+            ["ratings"] = ["id", "job_id", "rater_id", "ratee_id", "stars", "comment", "created_at", "is_automatic"],
             ["notifications"] = ["id", "user_id", "type", "job_id", "created_at", "read_at"],
             ["device_tokens"] = ["id", "user_id", "token", "platform"],
         };

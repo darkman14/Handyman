@@ -95,11 +95,11 @@ public static class ClientJobProjection
     /// <summary>Photos are signed and filled in only when <paramref name="storage"/> is given (single job); else Photos is null.
     /// The hired worker's phone is added (accepted bid, job Assigned or Done) only for a single job, i.e. when storage is given.</summary>
     public static Task<List<ClientJobResponse>> Load(ReadDbContext db, IQueryable<Job> orderedJobs, IBlobStorage? storage, ILogger? log, CancellationToken ct) =>
-        Load(db.Trades, db.Areas, db.JobPhotos, db.Bids, db.Users, orderedJobs, storage, log, ct);
+        Load(db.Trades, db.Areas, db.JobPhotos, db.Bids, db.Users, db.Ratings, orderedJobs, storage, log, ct);
 
     /// <summary>Same, on plain queryables so a command can build its answer on its own context (inside its transaction).</summary>
     public static async Task<List<ClientJobResponse>> Load(IQueryable<Trade> tradeSet, IQueryable<Area> areaSet, IQueryable<JobPhoto> photoSet,
-        IQueryable<Bid> bidSet, IQueryable<User> userSet, IQueryable<Job> orderedJobs, IBlobStorage? storage, ILogger? log, CancellationToken ct)
+        IQueryable<Bid> bidSet, IQueryable<User> userSet, IQueryable<Rating> ratingSet, IQueryable<Job> orderedJobs, IBlobStorage? storage, ILogger? log, CancellationToken ct)
     {
         var rows = await orderedJobs.Select(j => new JobRow(j.Id, j.ClientId, j.Number, j.Title, j.Description, j.TradeId, j.AreaId, j.Street,
             j.HouseNumber, j.Entrance, j.Floor, j.Apartment, j.AddressNote, j.Status, j.CreatedAt, j.CancelledById)).ToListAsync(ct);
@@ -141,16 +141,24 @@ public static class ClientJobProjection
             b.ArrivalWindowStart, b.ArrivalWindowEnd, b.DiagnosticFee, b.HourlyRate, b.Note,
             b.Status.ToString().ToLowerInvariant(), b.CreatedAt, phones.GetValueOrDefault(b.WorkerId) is { } phone && b.Status == BidStatus.Accepted ? phone : null)).ToList());
 
+        // Ratings exist only for Done and Closed jobs; the caller (the job's client) sees their own, and the other side's once both exist.
+        var ratedJobIds = rows.Where(r => r.Status is JobStatus.Done or JobStatus.Closed).Select(r => r.Id).ToList();
+        var ratingsByJob = ratedJobIds.Count == 0
+            ? new Dictionary<Guid, List<Rating>>()
+            : (await ratingSet.Where(r => ratedJobIds.Contains(r.JobId)).ToListAsync(ct)).GroupBy(r => r.JobId).ToDictionary(g => g.Key, g => g.ToList());
+
         var result = new List<ClientJobResponse>(rows.Count);
         foreach (var r in rows)
         {
             var photos = photosByJob.GetValueOrDefault(r.Id) ?? [];
             var signed = storage is null ? null : await JobPhotoRules.SignAll(storage, photos, r.Id, log, ct);
             var bids = bidsByJob.GetValueOrDefault(r.Id) ?? [];
+            var (mine, other) = RatingViews.For(r.ClientId, r.Status, ratingsByJob.GetValueOrDefault(r.Id) ?? []);
             result.Add(new ClientJobResponse(r.Id, r.Number, r.Title, r.Description, trades[r.TradeId], areas[r.AreaId], r.Street,
                 r.HouseNumber, r.Entrance, r.Floor, r.Apartment, r.AddressNote, r.Status.ToString().ToLowerInvariant(), r.CreatedAt,
                 photos.Count, signed, bids.Count, bids,
-                r.Status == JobStatus.Cancelled && r.CancelledById is { } by ? (by == r.ClientId ? "client" : "worker") : null));
+                r.Status == JobStatus.Cancelled && r.CancelledById is { } by ? (by == r.ClientId ? "client" : "worker") : null,
+                mine, other));
         }
         return result;
     }

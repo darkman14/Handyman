@@ -26,7 +26,8 @@ public class US_0017_QaConcurrencyTokenTests(ApiFactory factory) : IClassFixture
         var n = Guid.NewGuid().ToString("N");
         var client = new User { Id = Guid.NewGuid(), Phone = TestPhones.Next(), Role = UserRole.Client, Name = "Ivana" };
         var trade = new Trade { Name = "T" + n };
-        var area = new Area { Name = "A" + n, Kind = AreaKind.Neighborhood };
+        var municipality = await db.Areas.Where(a => a.Kind == AreaKind.Municipality).OrderBy(a => a.Id).FirstAsync();
+        var area = new Area { Name = "A" + n, Kind = AreaKind.Neighborhood, ParentId = municipality.Id };
         var workers = Enumerable.Range(0, bids).Select(_ => new User { Id = Guid.NewGuid(), Phone = TestPhones.Next(), Role = UserRole.Worker, Name = "W" }).ToList();
         db.AddRange(client, trade, area);
         db.AddRange(workers);
@@ -151,30 +152,24 @@ public class US_0017_QaConcurrencyTokenTests(ApiFactory factory) : IClassFixture
     }
 
     /// <summary>
-    /// Both parties rate at the same moment on a Done job. Each handler sees no counterpart rating, so neither closes the job and
-    /// the job row is not updated, so the xmin token does not detect the race. The job stays Done with both ratings stored.
-    /// KNOWN_GAP_BUG_0010: flip to expect a DbUpdateConcurrencyException (or a Closed job) when fixed.
+    /// BUG-0010 (fixed by US-0091): both parties rate at the same moment through the endpoint. The per-job lock makes the second request
+    /// see the first rating, so the job always ends Closed with both ratings stored.
     /// </summary>
     [Fact]
-    public async Task KNOWN_GAP_BUG_0010_parallel_ratings_by_both_parties_leave_the_job_Done_not_Closed()
+    public async Task Parallel_ratings_by_both_parties_through_the_endpoint_close_the_job()
     {
         var s = await SeedJob(done: true);
-        await using var a = NewContext();
-        await using var b = NewContext();
-        var jobA = await a.Jobs.SingleAsync(j => j.Id == s.JobId);
-        var jobB = await b.Jobs.SingleAsync(j => j.Id == s.JobId);
-        var bidA = await a.Bids.SingleAsync(x => x.Id == s.BidIds[0]);
-        var bidB = await b.Bids.SingleAsync(x => x.Id == s.BidIds[0]);
-        var ratingsA = await a.Ratings.Where(r => r.JobId == s.JobId).ToListAsync();
-        var ratingsB = await b.Ratings.Where(r => r.JobId == s.JobId).ToListAsync();
+        var client = factory.ClientFor(s.ClientId);
+        var worker = factory.ClientFor(s.WorkerId);
+        static StringContent Body(int stars) => new($$"""{"stars":{{stars}}}""", System.Text.Encoding.UTF8, "application/json");
 
-        a.Add(jobA.AddRating(s.ClientId, 5, null, Now, bidA, ratingsA));
-        b.Add(jobB.AddRating(s.WorkerId, 4, null, Now, bidB, ratingsB));
-        await a.SaveChangesAsync();
-        await b.SaveChangesAsync(); // no exception today
+        var results = await Task.WhenAll(
+            client.PostAsync($"/api/jobs/{s.JobId}/rating", Body(5)),
+            worker.PostAsync($"/api/jobs/{s.JobId}/rating", Body(4)));
 
+        results.ShouldAllBe(r => r.StatusCode == System.Net.HttpStatusCode.OK);
         await using var check = NewContext();
         (await check.Ratings.CountAsync(r => r.JobId == s.JobId)).ShouldBe(2);
-        (await check.Jobs.AsNoTracking().SingleAsync(j => j.Id == s.JobId)).Status.ShouldBe(JobStatus.Done); // should be Closed
+        (await check.Jobs.AsNoTracking().SingleAsync(j => j.Id == s.JobId)).Status.ShouldBe(JobStatus.Closed);
     }
 }

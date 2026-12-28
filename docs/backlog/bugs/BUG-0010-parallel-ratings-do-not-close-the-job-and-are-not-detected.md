@@ -4,7 +4,7 @@ title: Two parties rating at the same moment leave the job Done (never Closed); 
 story: US-0017
 criterion: AC2
 severity: medium
-status: open
+status: fixed
 found-by: qa-api
 ---
 
@@ -31,3 +31,6 @@ In the rating handler, make the job row part of the write: mark it modified (`En
 Deferred to E07 (rating handler), decided by the coordinator 2026-11-24: the fix belongs in the handler (lock the job row with SELECT ... FOR UPDATE or mark it modified, and map the unique (job_id, rater_id) violation to 409 `already_rated`). Not a blocker for US-0017, whose AC2 is met for the rows it updates. Must become an acceptance criterion when E07 is planned.
 
 Planned 2026-12-25: US-0091 AC3 (both sides at once) and US-0089 AC5 (same person twice).
+
+## Fix (2026-12-29)
+`POST /api/jobs/{id}/rating` takes the per-job advisory lock first (`JobLock.Take`), so the second request reads the first one's committed rating, closes the job, and updates both averages in the same transaction. The same person twice gets `409 already_rated` (checked after the lock, so the unique index never fires). Tests: `US_0091_JobClosesAndAveragesTests` (20-round races) and `US_0017_QaConcurrencyTokenTests.Parallel_ratings_by_both_parties_through_the_endpoint_close_the_job` (the flipped KNOWN_GAP test).

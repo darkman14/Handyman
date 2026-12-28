@@ -60,7 +60,7 @@ public sealed class HireBidHandler : ICommandHandler<HireBidCommand, ClientJobRe
         await _db.SaveChangesAsync(ct);
 
         // Built on this context so it sees the unsaved-to-others state of this transaction.
-        var answer = await ClientJobProjection.Load(_db.Trades, _db.Areas, _db.JobPhotos, _db.Bids, _db.Users,
+        var answer = await ClientJobProjection.Load(_db.Trades, _db.Areas, _db.JobPhotos, _db.Bids, _db.Users, _db.Ratings,
             _db.Jobs.Where(j => j.Id == job.Id), _storage, _log, ct);
         return answer[0];
     }

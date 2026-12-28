@@ -253,4 +253,6 @@ public class Rating
     public int Stars { get; set; }
     public string? Comment { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+    /// <summary>True for the system rating given after 14 days (US-0095); false for a person's own rating.</summary>
+    public bool IsAutomatic { get; set; }
 }
