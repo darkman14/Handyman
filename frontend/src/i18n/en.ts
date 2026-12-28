@@ -148,7 +148,6 @@ export const en = {
       rejected: 'Not selected',
       withdrawn: 'Withdrawn',
       cancelled: 'Job cancelled',
-      finished: 'Job finished',
     },
     form: {
       title: 'Send a bid',

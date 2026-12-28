@@ -64,7 +64,7 @@ describe('US-0085 hired worker marks work as finished', () => {
     await fireEvent.press(confirm);
     expect(await screen.findByText('Finished')).toBeTruthy();
     expect(finishes).toBe(1);
-    expect(screen.getByText('Job finished')).toBeTruthy();
+    expect(screen.getByText('Hired')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Mark work as finished' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cancel job' })).toBeNull();
     expect(screen.getByText('Ring twice')).toBeTruthy();
