@@ -3,7 +3,7 @@ id: US-0086
 title: Finish and cancel rules are enforced by the API
 epic: E07
 feature: F07.1
-status: ready
+status: done
 ---
 
 ## Story
@@ -46,10 +46,10 @@ As a client or a hired worker, I want only the right people to finish or cancel 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (api): US_0086_FinishRulesTests AC1_*, US_0086_CancelRulesTests AC1_*, Cancel_returns_401_without_a_token | |
+| AC2 | pass (api): AC2_Admin_gets_403_not_allowed (finish and cancel), Cancel_returns_403_not_allowed_to_a_worker_who_can_see_the_open_job | |
+| AC3 | FAIL (api) cancel by rejected or withdrawn bidder on a non-Open job gives 403 not 404, BUG-0101: AC3_Cancel_by_a_rejected_bidder_is_404_job_not_found_on_an_assigned_job, AC3_Cancel_by_a_worker_whose_bid_was_withdrawn_..., AC3_Cancel_by_a_rejected_bidder_is_404_on_a_cancelled_or_done_job_too; finish side passes | |
+| AC4 | pass (api): AC4_Client_and_hired_worker_get_409_job_not_cancellable_and_nothing_changes, AC4_Client_and_hired_worker_get_409_on_a_finished_state_job, AC4_Client_on_an_open_job_gets_409_job_not_assigned | |
+| AC5 | pass (api): AC5_Hired_worker_with_approval_pending_again_can_finish / can_cancel, AC5_A_caller_who_owes_a_rating_on_another_job_can_finish / cancel | |
 
 ## Dev notes

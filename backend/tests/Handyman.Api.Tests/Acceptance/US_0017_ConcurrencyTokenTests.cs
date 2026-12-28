@@ -65,8 +65,8 @@ public class US_0017_ConcurrencyTokenTests(ApiFactory factory) : IClassFixture<A
     {
         await using var db = NewContext();
         var n = Guid.NewGuid().ToString("N");
-        var client = new User { Id = Guid.NewGuid(), Phone = "+38160" + Random.Shared.NextInt64(1_000_000, 9_999_999), Role = UserRole.Client, Name = "Ivana" };
-        var worker = new User { Id = Guid.NewGuid(), Phone = "+38161" + Random.Shared.NextInt64(1_000_000, 9_999_999), Role = UserRole.Worker, Name = "Jelena" };
+        var client = new User { Id = Guid.NewGuid(), Phone = TestPhones.Next(), Role = UserRole.Client, Name = "Ivana" };
+        var worker = new User { Id = Guid.NewGuid(), Phone = TestPhones.Next(), Role = UserRole.Worker, Name = "Jelena" };
         var trade = new Trade { Name = "T" + n };
         var area = new Area { Name = "A" + n, Kind = AreaKind.Neighborhood };
         db.AddRange(client, worker, trade, area);

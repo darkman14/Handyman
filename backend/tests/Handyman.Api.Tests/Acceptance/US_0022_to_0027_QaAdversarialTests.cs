@@ -35,7 +35,7 @@ public class US_0022_to_0027_QaAdversarialTests(ApiFactory factory) : IClassFixt
     private (Guid Id, string Phone, HttpClient Client) NewCaller()
     {
         var id = Guid.NewGuid();
-        var phone = "38168" + Random.Shared.NextInt64(1_000_000, 9_999_999);
+        var phone = TestPhones.NextDigits();
         return (id, phone, factory.ClientFor(id, phone));
     }
 
@@ -302,7 +302,7 @@ public class US_0022_to_0027_QaAdversarialTests(ApiFactory factory) : IClassFixt
         await Ref();
         var id = Guid.NewGuid();
         await factory.SeedUserAsync(id, blockedAt: DateTimeOffset.UtcNow.AddDays(-1));
-        var client = factory.ClientFor(id, "38168" + Random.Shared.NextInt64(1_000_000, 9_999_999));
+        var client = factory.ClientFor(id, TestPhones.NextDigits());
         var response = await Put(client, new { name = "Hack Hack", role = "client" });
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await Json(response)).GetProperty("code").GetString().ShouldBe("user_blocked");

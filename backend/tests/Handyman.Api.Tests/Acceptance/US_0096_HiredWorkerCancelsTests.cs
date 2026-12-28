@@ -160,7 +160,7 @@ public class US_0096_HiredWorkerCancelsTests(ApiFactory factory) : IClassFixture
         var s = await Hired(factory);
         var stranger = await s.NewWorker();
 
-        await Problem(await s.Cancel(s.Nikola), HttpStatusCode.Forbidden, "not_allowed");
+        await Problem(await s.Cancel(s.Nikola), HttpStatusCode.NotFound, "job_not_found");
         await Problem(await s.Cancel(stranger), HttpStatusCode.NotFound, "job_not_found");
 
         (await s.Db(db => Task.FromResult(db.Jobs.Where(j => j.Id == s.Job).Select(j => j.Status).Single()))).ShouldBe(JobStatus.Assigned);

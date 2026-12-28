@@ -24,10 +24,10 @@ public class US_0017_QaConcurrencyTokenTests(ApiFactory factory) : IClassFixture
     {
         await using var db = NewContext();
         var n = Guid.NewGuid().ToString("N");
-        var client = new User { Id = Guid.NewGuid(), Phone = "+38162" + Random.Shared.NextInt64(1_000_000, 9_999_999), Role = UserRole.Client, Name = "Ivana" };
+        var client = new User { Id = Guid.NewGuid(), Phone = TestPhones.Next(), Role = UserRole.Client, Name = "Ivana" };
         var trade = new Trade { Name = "T" + n };
         var area = new Area { Name = "A" + n, Kind = AreaKind.Neighborhood };
-        var workers = Enumerable.Range(0, bids).Select(_ => new User { Id = Guid.NewGuid(), Phone = "+38163" + Random.Shared.NextInt64(1_000_000, 9_999_999), Role = UserRole.Worker, Name = "W" }).ToList();
+        var workers = Enumerable.Range(0, bids).Select(_ => new User { Id = Guid.NewGuid(), Phone = TestPhones.Next(), Role = UserRole.Worker, Name = "W" }).ToList();
         db.AddRange(client, trade, area);
         db.AddRange(workers);
         await db.SaveChangesAsync();

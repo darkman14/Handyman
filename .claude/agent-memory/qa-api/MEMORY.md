@@ -2,4 +2,5 @@
 - [Live API checks and profile weak spots](feedback_live_api_checks.md) — dev-token works, DB probe, junk ref ids, NUL/ZWSP text weak spots
 - [E04 photo flow and probe notes](feedback_e04_photo_and_probe_notes.md) — real Storage curl flow, config-aware cleanup probe, E04 weak spots
 - [E06 hire QA notes](feedback_e06_hire_notes.md) — clean epic, live probe + Npgsql cleanup recipe, regex-edit trap on story tables
+- [E07 finish/cancel QA notes](feedback_e07_finish_cancel_notes.md) — rejected-bidder 403 vs 404 leak, race loop recipe, CancelScene
 - [E05 env, tooling and weak spots](feedback_e05_env_and_tooling.md) — Local issuer breaks tests/5080 tokens, \u quirk, no python, E05 bugs

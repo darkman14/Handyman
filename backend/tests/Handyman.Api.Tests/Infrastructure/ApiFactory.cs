@@ -70,7 +70,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         var user = new User
         {
             Id = id ?? Guid.NewGuid(),
-            Phone = "+38169" + Random.Shared.NextInt64(1_000_000, 9_999_999),
+            Phone = TestPhones.Next(),
             Role = role,
             Name = "Test User",
             BlockedAt = blockedAt,

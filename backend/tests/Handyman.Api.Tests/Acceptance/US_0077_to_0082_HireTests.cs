@@ -46,7 +46,7 @@ public class US_0077_to_0082_HireTests(ApiFactory factory) : IClassFixture<ApiFa
         return new World(trade.Id, hood.Id);
     });
 
-    private static string NewPhone() => "+38160" + Random.Shared.NextInt64(1_000_000, 9_999_999);
+    private static string NewPhone() => TestPhones.Next();
 
     private async Task<Worker> NewWorker(World? w = null, bool approved = true, string name = "Jelena Petrović", DateTimeOffset? blockedAt = null)
     {
