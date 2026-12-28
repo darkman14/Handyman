@@ -104,6 +104,8 @@ internal sealed class CancelScene
         Db(db => db.Jobs.Where(j => j.Id == Job).ExecuteUpdateAsync(s => s.SetProperty(j => j.Status, status)));
 
     public Task<HttpResponseMessage> Cancel(Actor who) => who.Http.PostAsync($"/api/jobs/{Job}/cancel", null);
+    public Task<HttpResponseMessage> Finish(Actor who) => who.Http.PostAsync($"/api/jobs/{Job}/finish", null);
+    public Task<JobStatus> StatusOf() => Db(db => db.Jobs.Where(j => j.Id == Job).Select(j => j.Status).SingleAsync());
     public Task<HttpResponseMessage> Get(Actor who) => who.Http.GetAsync($"/api/jobs/{Job}");
 
     public static async Task<JsonElement> Ok(HttpResponseMessage r)

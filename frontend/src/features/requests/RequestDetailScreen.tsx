@@ -16,6 +16,7 @@ import { HOME } from './routes';
 import { isRequestNotFound, useMyRequest } from './useMyRequest';
 import { useAddPhotos } from './useAddPhotos';
 import { useCancelJob } from './useCancelJob';
+import { useFinishJob } from './useFinishJob';
 import { useHireBid } from './useHireBid';
 import { MAX_PHOTOS } from './usePhotoPicker';
 
@@ -148,6 +149,23 @@ function JobDetails({ job }: { job: ClientJob }) {
       cancelSending.current = false;
     }
   };
+  const finishJob = useFinishJob(job.id);
+  const [finishing, setFinishing] = useState(false);
+  const finishSending = useRef(false);
+  const confirmFinish = async () => {
+    setFinishing(false);
+    if (finishSending.current) return;
+    finishSending.current = true;
+    setNotice(null);
+    try {
+      await finishJob.mutateAsync();
+    } catch (e) {
+      const stale = e instanceof ApiError && e.code === 'job_not_assigned';
+      setNotice({ text: stale ? d.alreadyUpdated : d.finishError, error: true });
+    } finally {
+      finishSending.current = false;
+    }
+  };
   const hired = bids.find((b) => b.status === 'accepted');
   const cancelledLine =
     job.status !== 'cancelled' ? null
@@ -192,9 +210,21 @@ function JobDetails({ job }: { job: ClientJob }) {
           )}
         </Section>
       </Card>
-      {job.status === 'open' || job.status === 'assigned' ? (
-        <Button variant="secondary" title={d.cancel} onPress={() => setCancelling(true)} loading={cancelJob.isPending} disabled={hireBid.isPending} />
+      {job.status === 'assigned' ? (
+        <Button title={d.finish} onPress={() => setFinishing(true)} loading={finishJob.isPending} disabled={cancelJob.isPending} />
       ) : null}
+      {job.status === 'open' || job.status === 'assigned' ? (
+        <Button variant="secondary" title={d.cancel} onPress={() => setCancelling(true)} loading={cancelJob.isPending} disabled={hireBid.isPending || finishJob.isPending} />
+      ) : null}
+      <ConfirmDialog
+        visible={finishing}
+        title={d.finishTitle}
+        message={fill(d.finishBody, { name: hired ? firstName(hired.workerName) : '' })}
+        confirmLabel={d.finishConfirm}
+        cancelLabel={d.finishCancel}
+        onConfirm={() => void confirmFinish()}
+        onCancel={() => setFinishing(false)}
+      />
       <ConfirmDialog
         visible={cancelling}
         title={d.cancelTitle}

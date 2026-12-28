@@ -1,5 +1,10 @@
 using Handyman.Api.Auth;
 using Handyman.Api.Cqrs;
+using Handyman.Api.Data;
+using Handyman.Api.Domain;
+using Handyman.Api.Domain.Entities;
+using Handyman.Api.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 namespace Handyman.Api.Features.Jobs;
 
@@ -12,7 +17,55 @@ public sealed record FinishJobCommand(Guid UserId, Guid JobId) : ICommand<object
 
 public sealed class FinishJobHandler : ICommandHandler<FinishJobCommand, object>
 {
-    public Task<object> Handle(FinishJobCommand command, CancellationToken ct) => throw new NotImplementedException();
+    private readonly AppDbContext _db;
+    private readonly IBlobStorage _storage;
+    private readonly ILogger<FinishJobHandler> _log;
+
+    public FinishJobHandler(AppDbContext db, IBlobStorage storage, ILogger<FinishJobHandler> log)
+    {
+        _db = db;
+        _storage = storage;
+        _log = log;
+    }
+
+    public async Task<object> Handle(FinishJobCommand command, CancellationToken ct)
+    {
+        var role = await _db.Users.AsNoTracking().Where(u => u.Id == command.UserId).Select(u => (UserRole?)u.Role).FirstOrDefaultAsync(ct)
+            ?? throw new ProfileMissingException();
+        if (role is not (UserRole.Client or UserRole.Worker)) throw ForbiddenException.NotAllowed();
+
+        // One change per job at a time (released at commit), before anything else is read.
+        await JobLock.Take(_db, command.JobId, ct);
+
+        return role == UserRole.Client ? await ByClient(command, ct) : await ByWorker(command, ct);
+    }
+
+    private async Task<object> ByClient(FinishJobCommand command, CancellationToken ct)
+    {
+        var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == command.JobId && j.ClientId == command.UserId, ct)
+            ?? throw new NotFoundException("job");
+        job.Finish(DateTimeOffset.UtcNow);
+        await _db.SaveChangesAsync(ct);
+
+        var answer = await ClientJobProjection.Load(_db.Trades, _db.Areas, _db.JobPhotos, _db.Bids, _db.Users,
+            _db.Jobs.Where(j => j.Id == job.Id), _storage, _log, ct);
+        return answer[0];
+    }
+
+    private async Task<object> ByWorker(FinishJobCommand command, CancellationToken ct)
+    {
+        var workerId = command.UserId;
+        // A blocked client's job is hidden; only the hired worker may finish, everyone else sees 404.
+        var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == command.JobId && !_db.Users.Any(u => u.Id == j.ClientId && u.BlockedAt != null), ct)
+            ?? throw new NotFoundException("job");
+        var bid = await _db.Bids.FirstOrDefaultAsync(b => b.JobId == job.Id && b.WorkerId == workerId, ct);
+        var hired = bid is not null && job.AcceptedBidId == bid.Id && bid.Status == BidStatus.Accepted;
+        if (!hired) throw new NotFoundException("job");
+
+        job.Finish(DateTimeOffset.UtcNow);
+        await _db.SaveChangesAsync(ct);
+        return await WorkerJobProjection.Build(job, bid!, _db.Trades, _db.Areas, _db.JobPhotos, _db.Jobs, _db.Users, _storage, _log, ct);
+    }
 }
 
 public static class FinishJob

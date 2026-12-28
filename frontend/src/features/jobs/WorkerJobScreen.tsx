@@ -13,6 +13,7 @@ import { HOME, requestRoute } from '@/features/requests/routes';
 import { en } from '@/i18n/en';
 import { Badge, Banner, Button, Card, ConfirmDialog, LoadingScreen, Photo, PhotoViewer, Screen, Text, useTheme } from '@/ui';
 import { useCancelWorkerJob } from './useCancelWorkerJob';
+import { useFinishWorkerJob } from './useFinishWorkerJob';
 import { isClientShape, isJobNotFound, isNotApproved, isNotWorker, useWorkerJob, type WorkerJob } from './useWorkerJob';
 
 const t = en.workerJob;
@@ -86,6 +87,22 @@ function JobPage({ job, onRefresh, refreshing }: { job: WorkerJob; onRefresh: ()
       sending.current = false;
     }
   };
+  const finishJob = useFinishWorkerJob(job.id);
+  const [finishing, setFinishing] = useState(false);
+  const finishSending = useRef(false);
+  const confirmFinish = async () => {
+    setFinishing(false);
+    if (finishSending.current) return;
+    finishSending.current = true;
+    setError(null);
+    try {
+      await finishJob.mutateAsync();
+    } catch (e) {
+      setError(e instanceof ApiError && e.code === 'job_not_assigned' ? t.alreadyUpdated : t.finishError);
+    } finally {
+      finishSending.current = false;
+    }
+  };
   const cancelledLine =
     job.status !== 'cancelled' ? null : job.cancelledBy === 'worker' ? t.youCancelled : job.cancelledBy === 'client' ? t.clientCancelled : null;
   return (
@@ -127,9 +144,19 @@ function JobPage({ job, onRefresh, refreshing }: { job: WorkerJob; onRefresh: ()
         ) : null}
       </Card>
       {canBid ? <Button title={t.sendBid} onPress={() => router.push(bidRoute(job.id))} /> : null}
+      {hired ? <Button title={t.finish} onPress={() => setFinishing(true)} loading={finishJob.isPending} disabled={cancelJob.isPending} /> : null}
       {hired ? (
-        <Button variant="secondary" title={t.cancelJob} onPress={() => setAsking(true)} loading={cancelJob.isPending} />
+        <Button variant="secondary" title={t.cancelJob} onPress={() => setAsking(true)} loading={cancelJob.isPending} disabled={finishJob.isPending} />
       ) : null}
+      <ConfirmDialog
+        visible={finishing}
+        title={t.finishTitle}
+        message={fill(t.finishBody, { name: clientFirst })}
+        confirmLabel={t.finishConfirm}
+        cancelLabel={t.finishCancel}
+        onConfirm={() => void confirmFinish()}
+        onCancel={() => setFinishing(false)}
+      />
       <ConfirmDialog
         visible={asking}
         title={t.cancelTitle}
