@@ -186,6 +186,10 @@ namespace Handyman.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("area_id");
 
+                    b.Property<Guid?>("CancelledById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cancelled_by_id");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid")
                         .HasColumnName("client_id");
@@ -268,6 +272,9 @@ namespace Handyman.Api.Data.Migrations
 
                     b.HasIndex("AreaId")
                         .HasDatabaseName("ix_jobs_area_id");
+
+                    b.HasIndex("CancelledById")
+                        .HasDatabaseName("ix_jobs_cancelled_by_id");
 
                     b.HasIndex("ClientId")
                         .HasDatabaseName("ix_jobs_client_id");
@@ -620,6 +627,12 @@ namespace Handyman.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_jobs_areas_area_id");
+
+                    b.HasOne("Handyman.Api.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CancelledById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_jobs_users_cancelled_by_id");
 
                     b.HasOne("Handyman.Api.Domain.Entities.User", null)
                         .WithMany()

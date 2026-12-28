@@ -78,8 +78,8 @@ public class US_0017_QaConcurrencyTokenTests(ApiFactory factory) : IClassFixture
         await using var b = NewContext();
         var j1 = await a.Jobs.SingleAsync(j => j.Id == s1.JobId);
         var j2 = await b.Jobs.SingleAsync(j => j.Id == s2.JobId);
-        j1.Cancel();
-        j2.Cancel();
+        j1.Cancel(j1.ClientId);
+        j2.Cancel(j2.ClientId);
         await Task.WhenAll(a.SaveChangesAsync(), b.SaveChangesAsync());
 
         // stale context, reload, change, save

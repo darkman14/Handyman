@@ -9,6 +9,7 @@ namespace Handyman.Api.Features.Jobs;
 /// Optional address fields are null when empty. BidCount = active + accepted + rejected (never withdrawn);
 /// Bids are newest first. Photos are signed download URLs; null in the list (use PhotoCount), filled by GET /api/jobs/{id}.
 /// A worker phone only on the hired (accepted) bid of GET /api/jobs/{id} and the hire answer, while the job is Assigned or Done; never in the list.
+/// CancelledBy is "client" (the caller) or "worker" (the hired worker; the page names them from the accepted bid) once the job is cancelled; the key is absent otherwise.
 /// </summary>
 public sealed record ClientJobResponse(
     Guid Id,
@@ -28,7 +29,9 @@ public sealed record ClientJobResponse(
     int PhotoCount,
     IReadOnlyList<JobPhotoResponse>? Photos,
     int BidCount,
-    IReadOnlyList<ClientBidResponse> Bids);
+    IReadOnlyList<ClientBidResponse> Bids,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? CancelledBy = null);
 
 /// <summary>Status is "active", "accepted" or "rejected". Rating average is null when the worker has no ratings.
 /// WorkerPhone (E.164) is not serialized unless this is the accepted bid and the job is Assigned or Done.</summary>

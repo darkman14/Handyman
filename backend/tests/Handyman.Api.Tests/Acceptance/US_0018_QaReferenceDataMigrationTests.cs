@@ -116,7 +116,7 @@ public class US_0018_QaReferenceDataMigrationTests : IAsyncLifetime
         var before = await NewDb();
         await MigrateTo(before, Before);
         var after = await NewDb();
-        await Ctx(after).Database.MigrateAsync();
+        await MigrateTo(after, "20261124180000_ReferenceData"); // later migrations add their own columns
 
         var rls = await Q(after, "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='app' AND c.relkind='r' AND NOT c.relrowsecurity");
         rls[0][0].ShouldBe(0L);

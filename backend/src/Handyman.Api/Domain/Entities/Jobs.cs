@@ -29,6 +29,8 @@ public class Job
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? FinishedAt { get; private set; }
     public DateTimeOffset? ClosedAt { get; private set; }
+    /// <summary>Who cancelled the job (the client or the hired worker); null unless Cancelled.</summary>
+    public Guid? CancelledById { get; private set; }
     /// <summary>Postgres xmin system column, the optimistic concurrency token. Not a real column; set by the database.</summary>
     public uint Version { get; private set; }
 
@@ -160,13 +162,20 @@ public class Job
         return rating;
     }
 
-    /// <summary>Open or Assigned -> Cancelled. Bids keep their status.</summary>
-    public void Cancel()
+    /// <summary>
+    /// Open or Assigned -> Cancelled, recording who did it. Bids keep their status. The handler decides who may cancel;
+    /// the caller is "client" when it is the job's client, otherwise the hired worker.
+    /// </summary>
+    public void Cancel(Guid cancelledById)
     {
         if (Status is not (JobStatus.Open or JobStatus.Assigned))
             throw new DomainException("job_not_cancellable", $"Job is {Status}; only an Open or Assigned job can be cancelled.");
         Status = JobStatus.Cancelled;
+        CancelledById = cancelledById;
     }
+
+    /// <summary>"client" or "worker" once cancelled, else null.</summary>
+    public string? CancelledBy => CancelledById is null ? null : CancelledById == ClientId ? "client" : "worker";
 }
 
 public class JobPhoto

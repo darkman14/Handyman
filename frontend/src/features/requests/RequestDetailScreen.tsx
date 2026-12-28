@@ -15,6 +15,7 @@ import {
 import { HOME } from './routes';
 import { isRequestNotFound, useMyRequest } from './useMyRequest';
 import { useAddPhotos } from './useAddPhotos';
+import { useCancelJob } from './useCancelJob';
 import { useHireBid } from './useHireBid';
 import { MAX_PHOTOS } from './usePhotoPicker';
 
@@ -129,10 +130,29 @@ function JobDetails({ job }: { job: ClientJob }) {
       sending.current = false;
     }
   };
+  const cancelJob = useCancelJob(job.id);
+  const [cancelling, setCancelling] = useState(false);
+  const cancelSending = useRef(false);
+  const confirmCancel = async () => {
+    setCancelling(false);
+    if (cancelSending.current) return;
+    cancelSending.current = true;
+    setNotice(null);
+    try {
+      await cancelJob.mutateAsync();
+      setNotice({ text: d.cancelledBanner, error: false });
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : null;
+      setNotice({ text: code === 'job_not_cancellable' ? d.notCancellable : d.cancelError, error: true });
+    } finally {
+      cancelSending.current = false;
+    }
+  };
+  const busy = hireBid.isPending || cancelJob.isPending;
   const hire: Hire = {
     canHire: job.status === 'open',
     busyId: hireBid.isPending ? (hireBid.variables ?? null) : null,
-    locked: hireBid.isPending,
+    locked: busy,
     onHire: setAsking,
   };
   return (
@@ -165,6 +185,18 @@ function JobDetails({ job }: { job: ClientJob }) {
           )}
         </Section>
       </Card>
+      {job.status === 'open' ? (
+        <Button variant="secondary" title={d.cancel} onPress={() => setCancelling(true)} loading={cancelJob.isPending} disabled={hireBid.isPending} />
+      ) : null}
+      <ConfirmDialog
+        visible={cancelling}
+        title={d.cancelTitle}
+        message={d.cancelBody}
+        confirmLabel={d.cancelConfirm}
+        cancelLabel={d.cancelKeep}
+        onConfirm={() => void confirmCancel()}
+        onCancel={() => setCancelling(false)}
+      />
       <ConfirmDialog
         visible={asking !== null}
         title={asking ? fill(d.hireTitle, { name: firstName(asking.workerName) }) : ''}

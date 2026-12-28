@@ -37,7 +37,7 @@ public class US_0013_JobLifecycleTests(SchemaFixture fx) : IClassFixture<SchemaF
             job.Hire(b, [b]);
             if (status == JobStatus.Done) job.Finish(Now);
         }
-        if (status == JobStatus.Cancelled) job.Cancel();
+        if (status == JobStatus.Cancelled) job.Cancel(job.ClientId);
         if (status == JobStatus.Closed) SetJob(job, nameof(Job.Status), JobStatus.Closed);
         return job;
     }
@@ -234,7 +234,7 @@ public class US_0013_JobLifecycleTests(SchemaFixture fx) : IClassFixture<SchemaF
         var job = JobIn(status, out var bid);
         var before = Snap(job);
         var bidBefore = bid?.Status;
-        Should.Throw<DomainException>(job.Cancel);
+        Should.Throw<DomainException>(() => job.Cancel(job.ClientId));
         Snap(job).ShouldBe(before);
         bid?.Status.ShouldBe(bidBefore!.Value);
     }
@@ -247,7 +247,7 @@ public class US_0013_JobLifecycleTests(SchemaFixture fx) : IClassFixture<SchemaF
         var jelena = NewBid(job); var nikola = NewBid(job); var withdrawn = NewBid(job, BidStatus.Withdrawn);
         job.Hire(jelena, [jelena, nikola, withdrawn]);
 
-        job.Cancel();
+        job.Cancel(job.ClientId);
 
         job.Status.ShouldBe(JobStatus.Cancelled);
         job.AcceptedBidId.ShouldBe(jelena.Id);
@@ -265,7 +265,7 @@ public class US_0013_JobLifecycleTests(SchemaFixture fx) : IClassFixture<SchemaF
     public void Cancelled_open_job_leaves_active_bids_active()
     {
         var job = NewJob(); var a = NewBid(job);
-        job.Cancel();
+        job.Cancel(job.ClientId);
         job.Status.ShouldBe(JobStatus.Cancelled);
         a.Status.ShouldBe(BidStatus.Active);
     }
@@ -394,7 +394,7 @@ public class US_0013_JobLifecycleTests(SchemaFixture fx) : IClassFixture<SchemaF
         }
         await using (var db = fx.NewContext())
         {
-            (await db.Jobs.SingleAsync(x => x.Id == jobId)).Cancel();
+            { var cj = await db.Jobs.SingleAsync(x => x.Id == jobId); cj.Cancel(cj.ClientId); }
             await db.SaveChangesAsync();
         }
         await using (var db = fx.NewContext())
