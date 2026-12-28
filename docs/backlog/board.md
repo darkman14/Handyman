@@ -142,3 +142,4 @@
 | BUG-0100 | A worker who opens the client route /requests/<id> sees a broken request page ("undefined" house number, "Bids (0)", "Add photos") (US-0080 AC5, low) | E06 | closed |
 | BUG-0101 | Cancel by a rejected or withdrawn bidder on a job no longer Open answers 403 not_allowed, spec says 404 job_not_found (US-0086 AC3, medium) | E07 | closed |
 | BUG-0102 | My bids label for the accepted bid on a Done job changed from "Hired" to "Job finished", US-0075 AC1 spec fails (US-0085 AC3, low) | E07 | closed |
+| BUG-0103 | Flaky backend tests: random test phone numbers collide on ix_users_phone (23505), found on PR #45 (medium) | E06 | closed |

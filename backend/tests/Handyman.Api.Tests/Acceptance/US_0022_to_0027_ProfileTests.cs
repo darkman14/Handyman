@@ -32,7 +32,7 @@ public class US_0022_to_0027_ProfileTests(ApiFactory factory) : IClassFixture<Ap
             hoods.Where(h => h.ParentId != firstParent).Select(h => h.Id).ToArray());
     }
 
-    private static string NewPhone() => "38169" + Random.Shared.NextInt64(1_000_000, 9_999_999);
+    private static string NewPhone() => TestPhones.NextDigits();
 
     private (Guid Id, string Phone, HttpClient Client) NewCaller()
     {
