@@ -54,9 +54,9 @@
 | US-0082 | Client sees the hired worker's phone and can call them | E06 | done |
 | US-0083 | Client cancels an open request | E07 | done |
 | US-0084 | Client cancels after hiring a worker | E07 | done |
-| US-0085 | Client or hired worker marks the work as finished | E07 | ready |
-| US-0086 | Finish and cancel rules are enforced by the API | E07 | ready |
-| US-0087 | Only one outcome wins when a cancel or finish races another action | E07 | ready |
+| US-0085 | Client or hired worker marks the work as finished | E07 | done |
+| US-0086 | Finish and cancel rules are enforced by the API | E07 | done |
+| US-0087 | Only one outcome wins when a cancel or finish races another action | E07 | done |
 | US-0088 | Client and worker rate each other after the work | E07 | ready |
 | US-0089 | Rating rules are enforced by the API | E07 | ready |
 | US-0090 | Ratings are revealed only when both are in | E07 | ready |
@@ -140,3 +140,5 @@
 | BUG-0073 | A wrongly typed bid body from a worker who owes a rating gets 400 instead of 409 rating_pending (US-0074 AC2, low) | E05 | fixed |
 | BUG-0074 | One backend test failed once in a full run, not reproduced in 4 runs (US-0072 AC1, low) | E05 | not-reproduced |
 | BUG-0100 | A worker who opens the client route /requests/<id> sees a broken request page ("undefined" house number, "Bids (0)", "Add photos") (US-0080 AC5, low) | E06 | closed |
+| BUG-0101 | Cancel by a rejected or withdrawn bidder on a job no longer Open answers 403 not_allowed, spec says 404 job_not_found (US-0086 AC3, medium) | E07 | closed |
+| BUG-0102 | My bids label for the accepted bid on a Done job changed from "Hired" to "Job finished", US-0075 AC1 spec fails (US-0085 AC3, low) | E07 | closed |

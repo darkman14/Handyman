@@ -3,7 +3,7 @@ id: US-0085
 title: Client or hired worker marks the work as finished
 epic: E07
 feature: F07.1
-status: ready
+status: done
 ---
 
 ## Story
@@ -49,10 +49,10 @@ As a client or a hired worker, I want to mark the work as finished, so that the 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (api): AC3_Client_finish..., Rejected_bidder_and_stranger_get_404...; button is app-side | pass (us-0085 spec "AC1 Mark work as finished shows to Ana and the hired worker on an Assigned job only...") |
+| AC2 | n/a (dialog is app-side); api: AC5_A_double_tap_on_finish_one_200_one_409 | pass (us-0085 spec "AC2 client: dialog ...", "AC2 worker: dialog names Ana ...", "while sending, a second tap is ignored") |
+| AC3 | pass (api): AC3_Client_finish_answers_200..., AC3_Worker_finish_answers_200..., AC3_The_other_side_sees_done_after_a_client_finish / worker_finish | pass (us-0085 spec "AC3 client confirms ...", "AC3 worker confirms ...") |
+| AC4 | pass (api): AC4_Done_job_keeps_full_address_and_phones_for_both_sides, AC4_The_finish_answer_itself_keeps_address_and_phone | pass (us-0085 spec "AC4 Done: the worker keeps the full address and Call Ana ...") |
+| AC5 | pass (api): AC5_Finishing_again_is_409_job_not_assigned_for_both_sides, AC5_Finishing_a_cancelled_job..., AC5_A_closed_job...; network/5xx copy is app-side | pass (us-0085 spec "AC5 client: 409 ...", "AC5 worker: other side finished first ...", "AC5 a 5xx or a network failure ..."); BUG-0102 low (My bids label) |
 
 ## Dev notes
