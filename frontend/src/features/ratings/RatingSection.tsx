@@ -48,7 +48,7 @@ function RateForm({ jobId, side, otherName, onSent }: { jobId: string; side: 'cl
     if (sending.current) return;
     const trimmed = comment.trim();
     const sErr = stars < 1 ? t.starsError : undefined;
-    const cErr = trimmed.length > MAX_COMMENT ? t.commentError : undefined;
+    const cErr = [...trimmed].length > MAX_COMMENT ? t.commentError : undefined;
     setStarsError(sErr);
     setCommentError(cErr);
     setFailed(false);

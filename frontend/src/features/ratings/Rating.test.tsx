@@ -130,6 +130,19 @@ describe.each(sides)('US-0088 $name rates after the work', ({ name, render, make
     expect(bodies).toHaveLength(1);
   });
 
+  it('BUG-0105 counts characters, not UTF-16 units: 300 emoji are accepted, 501 refused', async () => {
+    await render();
+    await fireEvent.press(await screen.findByLabelText('2 stars'));
+    await fireEvent.changeText(screen.getByLabelText('Comment (optional)'), '😀'.repeat(501));
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit rating' }));
+    expect(await screen.findByText('Keep the comment under 500 characters')).toBeTruthy();
+    expect(bodies).toHaveLength(0);
+    await fireEvent.changeText(screen.getByLabelText('Comment (optional)'), '😀'.repeat(300));
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit rating' }));
+    await screen.findByText('Rating sent');
+    expect(bodies).toHaveLength(1);
+  });
+
   it('AC5 already_rated reloads and shows my first rating', async () => {
     rateAnswer = () => problem(409, 'already_rated');
     await render();
