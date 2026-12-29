@@ -9,6 +9,8 @@ namespace Handyman.Api.Features.Jobs;
 /// Optional address fields are null when empty. BidCount = active + accepted + rejected (never withdrawn);
 /// Bids are newest first. Photos are signed download URLs; null in the list (use PhotoCount), filled by GET /api/jobs/{id}.
 /// A worker phone only on the hired (accepted) bid of GET /api/jobs/{id} and the hire answer, while the job is Assigned or Done; never in the list.
+/// MyRating is the caller's rating once given (Done or Closed); OtherRating (the hired worker's) only when both exist (Closed). Keys absent otherwise, never null.
+/// The hired worker's first name for "Rate Jelena" comes from the accepted bid in Bids (first word of WorkerName); the accepted bid always stays in Bids.
 /// CancelledBy is "client" (the caller) or "worker" (the hired worker; the page names them from the accepted bid) once the job is cancelled; the key is absent otherwise.
 /// </summary>
 public sealed record ClientJobResponse(
@@ -31,7 +33,11 @@ public sealed record ClientJobResponse(
     int BidCount,
     IReadOnlyList<ClientBidResponse> Bids,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    string? CancelledBy = null);
+    string? CancelledBy = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    RatingResponse? MyRating = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    RatingResponse? OtherRating = null);
 
 /// <summary>Status is "active", "accepted" or "rejected". Rating average is null when the worker has no ratings.
 /// WorkerPhone (E.164) is not serialized unless this is the accepted bid and the job is Assigned or Done.</summary>

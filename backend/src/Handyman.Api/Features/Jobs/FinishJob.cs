@@ -47,7 +47,7 @@ public sealed class FinishJobHandler : ICommandHandler<FinishJobCommand, object>
         job.Finish(DateTimeOffset.UtcNow);
         await _db.SaveChangesAsync(ct);
 
-        var answer = await ClientJobProjection.Load(_db.Trades, _db.Areas, _db.JobPhotos, _db.Bids, _db.Users,
+        var answer = await ClientJobProjection.Load(_db.Trades, _db.Areas, _db.JobPhotos, _db.Bids, _db.Users, _db.Ratings,
             _db.Jobs.Where(j => j.Id == job.Id), _storage, _log, ct);
         return answer[0];
     }
@@ -64,7 +64,7 @@ public sealed class FinishJobHandler : ICommandHandler<FinishJobCommand, object>
 
         job.Finish(DateTimeOffset.UtcNow);
         await _db.SaveChangesAsync(ct);
-        return await WorkerJobProjection.Build(job, bid!, _db.Trades, _db.Areas, _db.JobPhotos, _db.Jobs, _db.Users, _storage, _log, ct);
+        return await WorkerJobProjection.Build(job, bid!, _db.Trades, _db.Areas, _db.JobPhotos, _db.Jobs, _db.Users, _db.Ratings, _storage, _log, ct);
     }
 }
 

@@ -7,6 +7,7 @@ import { CallSection } from '@/features/calls/CallSection';
 import { jobRoute } from '@/features/jobs/routes';
 import { isClientShape } from '@/features/jobs/useWorkerJob';
 import { Badge, Banner, Button, Card, ConfirmDialog, LoadingScreen, Photo, PhotoViewer, Screen, Text, useTheme } from '@/ui';
+import { RatingSection } from '@/features/ratings/RatingSection';
 import { AddPhotos } from './AddPhotos';
 import {
   arrivalLabel, fill, firstName, floorLine, formatDate, formatMoney, statusLabel, timeAgo,
@@ -188,6 +189,15 @@ function JobDetails({ job }: { job: ClientJob }) {
         {cancelledLine ? <Text>{cancelledLine}</Text> : null}
         {notice ? (notice.error ? <Text tone="danger" role="alert">{notice.text}</Text> : <Banner message={notice.text} />) : null}
         <Text muted>{fill(d.postedOn, { trade: job.trade.name, date: formatDate(job.createdAt) })}</Text>
+
+        <RatingSection
+          jobId={job.id}
+          side="client"
+          status={job.status}
+          myRating={job.myRating}
+          otherRating={job.otherRating}
+          otherName={hired ? firstName(hired.workerName) : ''}
+        />
 
         <Section title={d.problem}>
           <Text>{job.description}</Text>

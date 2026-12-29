@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { bidStatusLabel, bidStatusTone } from '@/features/bids/bidUtils';
 import { bidRoute } from '@/features/bids/routes';
 import { CallSection } from '@/features/calls/CallSection';
+import { RatingSection } from '@/features/ratings/RatingSection';
 import { meKey } from '@/features/me/useMe';
 import { arrivalLabel, fill, floorLine, formatDate, formatMoney } from '@/features/requests/requestUtils';
 import { HOME, requestRoute } from '@/features/requests/routes';
@@ -113,6 +114,17 @@ function JobPage({ job, onRefresh, refreshing }: { job: WorkerJob; onRefresh: ()
         {cancelledLine ? <Text>{cancelledLine}</Text> : null}
         {error ? <Text tone="danger" role="alert">{error}</Text> : null}
         <Text muted>{fill(t.postedOn, { trade: job.trade.name, date: formatDate(job.createdAt) })}</Text>
+
+        {bid?.status === 'accepted' ? (
+          <RatingSection
+            jobId={job.id}
+            side="worker"
+            status={job.status}
+            myRating={job.myRating}
+            otherRating={job.otherRating}
+            otherName={job.clientFirstName?.trim() || clientFirst}
+          />
+        ) : null}
 
         <Section title={t.problem}>
           <Text>{job.description}</Text>

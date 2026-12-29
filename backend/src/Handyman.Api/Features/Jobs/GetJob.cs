@@ -65,7 +65,7 @@ public sealed class GetJobHandler : IQueryHandler<GetJobQuery, object>
             if (!matches) throw notFound;
         }
 
-        return await WorkerJobProjection.Build(job, bid, _db.Trades, _db.Areas, _db.JobPhotos, _db.Jobs, _db.Users, _storage, _log, ct);
+        return await WorkerJobProjection.Build(job, bid, _db.Trades, _db.Areas, _db.JobPhotos, _db.Jobs, _db.Users, _db.Ratings, _storage, _log, ct);
     }
 }
 

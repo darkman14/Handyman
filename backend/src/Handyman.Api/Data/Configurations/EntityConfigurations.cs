@@ -142,6 +142,7 @@ public class RatingConfiguration : IEntityTypeConfiguration<Rating>
     {
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.Comment).HasMaxLength(1000);
+        b.Property(x => x.IsAutomatic).HasDefaultValue(false);
         b.HasOne<Job>().WithMany().HasForeignKey(x => x.JobId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne<User>().WithMany().HasForeignKey(x => x.RaterId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => new { x.JobId, x.RaterId }).IsUnique(); // one rating per rater per job

@@ -3,7 +3,7 @@ id: US-0091
 title: The job closes and both averages update, also when ratings arrive together
 epic: E07
 feature: F07.2
-status: ready
+status: done
 ---
 
 ## Story
@@ -44,15 +44,15 @@ As a client or a worker, I want our job to close and our averages to be right ho
 - Depends on US-0088 and US-0089. Fixes BUG-0010.
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+Same endpoint and fields as US-0088 (`POST /api/jobs/{id}/rating`, `myRating`, `otherRating`, `clientFirstName`); see its "API contract" section. No extra endpoint.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (api): US_0091 AC1_* (both orders, closed_at UTC, sums add up) | |
+| AC2 | pass (api): US_0091 AC2_One_rating_on_its_own_changes_no_average; QA bid-card test (3.33 stays, then 3.75) | |
+| AC3 | pass (api): US_0091 AC3_* (20 rounds); QA US0091_AC3_Both_at_once_with_comments (20 rounds); full suite green twice | |
+| AC4 | pass (api): US_0091 AC4_* and Edge_* (20 rounds); QA US0091_AC4_Three_jobs_of_the_same_worker (20 rounds) | |
+| AC5 | pass (api): US_0091 AC5_* (refused ratings, forced failure rolls back); QA US0089_AC2_A_refused_body_leaves_the_door_open | |
 
 ## Dev notes

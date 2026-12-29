@@ -14,7 +14,7 @@ namespace Handyman.Api.Features.Jobs;
 public static class WorkerJobProjection
 {
     public static async Task<WorkerJobResponse> Build(Job job, Bid? bid, IQueryable<Trade> trades, IQueryable<Area> areas,
-        IQueryable<JobPhoto> photoSet, IQueryable<Job> jobs, IQueryable<User> users, IBlobStorage storage, ILogger log, CancellationToken ct)
+        IQueryable<JobPhoto> photoSet, IQueryable<Job> jobs, IQueryable<User> users, IQueryable<Rating> ratings, IBlobStorage storage, ILogger log, CancellationToken ct)
     {
         var trade = await trades.Where(t => t.Id == job.TradeId).Select(t => new TradeResponse(t.Id, t.Name)).FirstAsync(ct);
         var area = await areas.Where(a => a.Id == job.AreaId)
@@ -32,6 +32,15 @@ public static class WorkerJobProjection
         // Who cancelled: only the hired worker is told.
         response = response with { CancelledBy = job.Status == JobStatus.Cancelled ? job.CancelledBy : null };
 
+        // Ratings and the client's first name: only the hired worker, only once the work is Done or Closed.
+        if (job.Status is JobStatus.Done or JobStatus.Closed)
+        {
+            var jobRatings = await ratings.Where(r => r.JobId == job.Id).ToListAsync(ct);
+            var (mine, other) = RatingViews.For(bid!.WorkerId, job.Status, jobRatings);
+            var firstName = await users.Where(u => u.Id == job.ClientId).Select(u => u.Name).FirstAsync(ct);
+            response = response with { MyRating = mine, OtherRating = other, ClientFirstName = FirstWord(firstName) };
+        }
+
         // Full address and the client's contact: only the hired worker, only while Assigned or Done (E06 Q2, Q3).
         if (job.Status is not (JobStatus.Assigned or JobStatus.Done)) return response;
 
@@ -46,6 +55,8 @@ public static class WorkerJobProjection
             Client = client,
         };
     }
+
+    private static string FirstWord(string name) => name.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? name;
 
     private static string? Filled(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 }

@@ -42,6 +42,12 @@ public sealed class LenientBody<T> where T : class
         }
     }
 
+    /// <summary>The JSON type of a top-level property as sent (Undefined when absent), for fields that must not be read from a string ("4").</summary>
+    public JsonValueKind KindOf(string property) =>
+        _root.ValueKind != JsonValueKind.Object
+            ? JsonValueKind.Undefined
+            : _root.EnumerateObject().FirstOrDefault(p => string.Equals(p.Name, property, StringComparison.OrdinalIgnoreCase)).Value.ValueKind;
+
     /// <summary>Reads the record. Throws 400 validation_failed naming every field whose value has the wrong type.</summary>
     public T Read()
     {

@@ -3,3 +3,4 @@
 - [E05 e2e gotchas](project_e05_e2e_gotchas.md) — bid/open-jobs fixtures, timing, body capture, no MCP browser, binding-order bugs
 - [E06 e2e gotchas](project_e06_e2e_gotchas.md) — e06-helpers, API import trap, browser reinstall, BUG-0100, tel on web, 25 min run
 - [E07 e2e gotchas](project_e07_e2e_gotchas.md) — 30-day bid window, dialog fade strict violation, Jelena shared list, run times
+- [E07 rating e2e gotchas](project_e07_rating_e2e_gotchas.md) — e88-helpers mkJob, log not in artifacts, no serial, gate pair, 94-test regression

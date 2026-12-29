@@ -3,7 +3,7 @@ id: US-0089
 title: Rating rules are enforced by the API
 epic: E07
 feature: F07.2
-status: ready
+status: done
 ---
 
 ## Story
@@ -42,15 +42,15 @@ As a worker whose next jobs depend on my rating, I want only the person I worked
 - Depends on US-0088 (the endpoint).
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+Same endpoint and fields as US-0088 (`POST /api/jobs/{id}/rating`, `myRating`, `otherRating`, `clientFirstName`); see its "API contract" section. No extra endpoint.
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (api): US_0089 AC1_* (4 tests, bad body ignored) | |
+| AC2 | pass (api): US_0089 AC2_* matrix; QA US0089_AC2_Odd_bodies_and_encodings_are_never_5xx, ..._huge_comment_and_wrong_content_type | |
+| AC3 | pass (api): US_0089 AC3_* (unknown, other client, no bid, rejected, withdrawn); live 404 probes on 5080 | |
+| AC4 | pass (api): US_0089 AC4_* (Open, Assigned, Cancelled; client and worker) | |
+| AC5 | pass (api): US_0089 AC5_* (closed, 20-round identical-request race); QA US0089_AC2_A_refused_body_leaves_the_door_open | |
 
 ## Dev notes

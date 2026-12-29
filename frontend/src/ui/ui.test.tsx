@@ -105,6 +105,39 @@ describe('Stars', () => {
     await fireEvent.press(screen.getByLabelText('4 stars'));
     expect(onChange).toHaveBeenCalledWith(4);
   });
+  it('exposes the picked value as a radio group with checked radios', async () => {
+    await render(<Stars value={4} onChange={jest.fn()} />);
+    expect(screen.getByLabelText('Rating 4 of 5')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: '4 stars', checked: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: '5 stars', checked: false })).toBeTruthy();
+  });
+  it('moves the pick with the arrow keys on web', async () => {
+    const onChange = jest.fn();
+    await render(<Stars value={3} onChange={onChange} />);
+    const group = screen.getByLabelText('Rating 3 of 5');
+    await fireEvent(group, 'keyDown', { key: 'ArrowRight' });
+    await fireEvent(group, 'keyDown', { key: 'ArrowLeft' });
+    await fireEvent(group, 'keyDown', { key: 'Enter' });
+    expect(onChange).toHaveBeenNthCalledWith(1, 4);
+    expect(onChange).toHaveBeenNthCalledWith(2, 2);
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+  it('picks the focused star with Space (and Spacebar) and prevents page scroll', async () => {
+    const onChange = jest.fn();
+    const preventDefault = jest.fn();
+    await render(<Stars value={1} onChange={onChange} />);
+    await fireEvent(screen.getByRole('radio', { name: '4 stars' }), 'keyDown', { key: ' ', preventDefault });
+    await fireEvent(screen.getByRole('radio', { name: '2 stars' }), 'keyDown', { key: 'Spacebar', preventDefault });
+    expect(onChange).toHaveBeenNthCalledWith(1, 4);
+    expect(onChange).toHaveBeenNthCalledWith(2, 2);
+    expect(preventDefault).toHaveBeenCalledTimes(2);
+  });
+  it('does not go past 1 or 5 and ignores keys when disabled', async () => {
+    const onChange = jest.fn();
+    await render(<Stars value={5} onChange={onChange} disabled />);
+    await fireEvent(screen.getByLabelText('Rating 5 of 5'), 'keyDown', { key: 'ArrowLeft' });
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });
 
 describe('ConfirmDialog', () => {
