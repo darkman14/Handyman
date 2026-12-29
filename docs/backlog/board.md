@@ -57,10 +57,10 @@
 | US-0085 | Client or hired worker marks the work as finished | E07 | done |
 | US-0086 | Finish and cancel rules are enforced by the API | E07 | done |
 | US-0087 | Only one outcome wins when a cancel or finish races another action | E07 | done |
-| US-0088 | Client and worker rate each other after the work | E07 | in-progress |
-| US-0089 | Rating rules are enforced by the API | E07 | in-progress |
-| US-0090 | Ratings are revealed only when both are in | E07 | ready |
-| US-0091 | The job closes and both averages update, also when ratings arrive together | E07 | in-progress |
+| US-0088 | Client and worker rate each other after the work | E07 | done |
+| US-0089 | Rating rules are enforced by the API | E07 | done |
+| US-0090 | Ratings are revealed only when both are in | E07 | done |
+| US-0091 | The job closes and both averages update, also when ratings arrive together | E07 | done |
 | US-0092 | See rating averages on my profile and on bids | E07 | ready |
 | US-0093 | Home shows which finished job I still have to rate | E07 | ready |
 | US-0094 | Request and bid forms say up front that a rating is due | E07 | ready |
@@ -74,7 +74,7 @@
 | BUG-0006 | [RegularExpression] validation message echoes the regex pattern (US-0017 AC4, low) | E01 | fixed |
 | BUG-0007 | Nested request objects are not validated (US-0017 AC4, low) | E01 | fixed |
 | BUG-0008 | Job has no concurrency token; real concurrent saves never raise a conflict (US-0017 AC2, medium) | E01 | verified |
-| BUG-0010 | Parallel ratings by both parties leave the job Done, not Closed; xmin cannot detect it (US-0017 AC2, medium) | E01 | open (E07, US-0091) |
+| BUG-0010 | Parallel ratings by both parties leave the job Done, not Closed; xmin cannot detect it (US-0017 AC2, medium) | E01 | closed |
 | BUG-0009 | Flaky backend tests: container start timeout and a timing-sensitive US_0012 test (test reliability, medium) | E01 | fixed |
 | BUG-0011 | ReferenceData migration aborts when areas has duplicate parent names (US-0018 AC5, medium) | E01 | verified |
 | BUG-0012 | ReferenceData Down deletes a foreign neighborhood on a reference id and fails on child areas (US-0018 AC4, low) | E01 | fixed |
@@ -143,3 +143,5 @@
 | BUG-0101 | Cancel by a rejected or withdrawn bidder on a job no longer Open answers 403 not_allowed, spec says 404 job_not_found (US-0086 AC3, medium) | E07 | closed |
 | BUG-0102 | My bids label for the accepted bid on a Done job changed from "Hired" to "Job finished", US-0075 AC1 spec fails (US-0085 AC3, low) | E07 | closed |
 | BUG-0103 | Flaky backend tests: random test phone numbers collide on ix_users_phone (23505), found on PR #45 (medium) | E06 | closed |
+| BUG-0104 | Space does not pick the focused star in the rating form on web, only Enter and arrows do (US-0088 AC1, medium) | E07 | closed |
+| BUG-0105 | Rating form counts UTF-16 units: 300 emoji are refused as over 500 characters, the API accepts them (US-0088 AC4, low) | E07 | closed |

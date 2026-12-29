@@ -3,7 +3,7 @@ id: US-0088
 title: Client and worker rate each other after the work
 epic: E07
 feature: F07.2
-status: in-progress
+status: done
 ---
 
 ## Story
@@ -61,10 +61,10 @@ Page copy: "Rate <first name>" while `status = done` and no `myRating`; "waiting
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (api): US_0088 AC3 reload, US0090 Done shapes; worker gets clientFirstName while Done (US0090_Hired_worker_gets_the_client_first_name_while_Done...) | pass (`us-0088-rate-each-other.spec.ts`: "AC1 client", "AC1 worker", "AC1 right after Mark work as finished" x2, star picker mouse/keyboard, phone/dark, desktop, long name, rejected bidder). Space key does not pick a star: BUG-0104 (medium, open) |
+| AC2 | pass (api): US_0088 AC2_Client/Worker_rating_answers_200, AC2_A_double_tap, AC2_The_ratee_comes_from_the_job | pass (`us-0088-rate-each-other.spec.ts`: "AC2 pick 4 stars ... double tap", "AC2 worker ...", "AC2 comment with emoji and line breaks") |
+| AC3 | pass (api): US_0088 AC3_After_a_reload_my_rating_is_still_there | pass (`us-0088-rate-each-other.spec.ts`: "AC3 client ...", "AC3 worker ...", reload; gate test: post and bid work again after rating) |
+| AC4 | pass (api): n/a for API; server side US_0089 AC2 matrix (400 naming stars/comment) | pass with a low bug (`us-0088-rate-each-other.spec.ts`: "AC4 no star picked", "AC4 comment over 500", "AC4 only spaces"); 300 emoji wrongly refused: BUG-0105 (low, open) |
+| AC5 | pass (api): US_0088 AC5_A_second_rating_..._409_already_rated; US0089_AC2_Odd_bodies_never_5xx | pass (`us-0088-rate-each-other.spec.ts`: "AC5 409 already_rated from a second tab", "AC5 a 500 and then a network failure") |
 
 ## Dev notes

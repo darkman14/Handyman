@@ -4,7 +4,7 @@ title: Two parties rating at the same moment leave the job Done (never Closed); 
 story: US-0017
 criterion: AC2
 severity: medium
-status: fixed
+status: closed
 found-by: qa-api
 ---
 

@@ -3,7 +3,7 @@ id: US-0090
 title: Ratings are revealed only when both are in
 epic: E07
 feature: F07.2
-status: ready
+status: done
 ---
 
 ## Story
@@ -48,10 +48,10 @@ As a client or a worker, I want ratings to stay hidden until we have both rated,
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (api): QA US0090_AC1_Before_the_client_rates... / ..._worker_rates... (raw JSON of GET job, /jobs/mine, /me, errors) | pass (`us-0090-ratings-revealed-when-both-are-in.spec.ts`: "AC1 worker rated first") |
+| AC2 | pass (api): US_0088 US0090_When_both_rated_the_job_is_closed_and_each_side_sees_both_ratings | pass (`us-0090-ratings-revealed-when-both-are-in.spec.ts`: "AC2 client second", "AC2 dark mode at 390 px", "AC2 the second rater ... already_rated") |
+| AC3 | pass (api): US_0088 US0090_When_both_rated... (worker reload via GET) | pass (`us-0090-ratings-revealed-when-both-are-in.spec.ts`: "AC3 worker reloads the Closed job", "AC3 other order") |
+| AC4 | pass (api): QA US0090_AC4_Closed_worker_json_has_no_private_address_phone_or_surname... (raw text) + US_0088 US0090_A_closed_job_hides... | pass (`us-0090-ratings-revealed-when-both-are-in.spec.ts`: "AC4 Closed worker page", "AC4 Closed client page") |
+| AC5 | pass (api): QA US0090_AC5_The_rejected_bidder_sees_no_ratings... (Done and Closed, raw text) | pass (`us-0090-ratings-revealed-when-both-are-in.spec.ts`: "AC5 rejected bidder"; plus US-0091 bid-card average test) |
 
 ## Dev notes
