@@ -24,6 +24,12 @@ export function Stars({ value, onChange, disabled, invalid }: Props) {
     e.preventDefault?.();
     onChange(next);
   };
+  // Space is the radio key, but react-native-web's Pressable only turns Enter into a press: pick the star that has focus.
+  const onStarKeyDown = (n: number) => (e: { key: string; preventDefault?: () => void }) => {
+    if (!onChange || disabled || (e.key !== ' ' && e.key !== 'Spacebar')) return;
+    e.preventDefault?.();
+    onChange(n);
+  };
   const group = onChange
     ? ({ role: 'radiogroup', accessibilityRole: 'radiogroup', 'aria-invalid': invalid || undefined, onKeyDown } as object)
     : {};
@@ -43,6 +49,7 @@ export function Stars({ value, onChange, disabled, invalid }: Props) {
             accessibilityState={{ checked: n === value, selected: n === value, disabled: !!disabled }}
             aria-checked={n === value}
             disabled={disabled}
+            {...({ onKeyDown: onStarKeyDown(n) } as object)}
             onPress={() => onChange(n)}
             style={{
               minWidth: layout.minTouchTarget,

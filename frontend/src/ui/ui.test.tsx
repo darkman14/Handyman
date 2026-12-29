@@ -122,6 +122,16 @@ describe('Stars', () => {
     expect(onChange).toHaveBeenNthCalledWith(2, 2);
     expect(onChange).toHaveBeenCalledTimes(2);
   });
+  it('picks the focused star with Space (and Spacebar) and prevents page scroll', async () => {
+    const onChange = jest.fn();
+    const preventDefault = jest.fn();
+    await render(<Stars value={1} onChange={onChange} />);
+    await fireEvent(screen.getByRole('radio', { name: '4 stars' }), 'keyDown', { key: ' ', preventDefault });
+    await fireEvent(screen.getByRole('radio', { name: '2 stars' }), 'keyDown', { key: 'Spacebar', preventDefault });
+    expect(onChange).toHaveBeenNthCalledWith(1, 4);
+    expect(onChange).toHaveBeenNthCalledWith(2, 2);
+    expect(preventDefault).toHaveBeenCalledTimes(2);
+  });
   it('does not go past 1 or 5 and ignores keys when disabled', async () => {
     const onChange = jest.fn();
     await render(<Stars value={5} onChange={onChange} disabled />);
