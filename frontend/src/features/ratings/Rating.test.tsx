@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { myBid, workerJob } from '@/features/bids/testSupport';
+import { formatDate } from '@/features/requests/requestUtils';
 import { RequestDetailScreen } from '@/features/requests/RequestDetailScreen';
 import { WorkerJobScreen } from '@/features/jobs/WorkerJobScreen';
 import { bid, clientMe, installFetch, job, json, problem, renderWithProviders, signIn, workerMe } from '@/features/requests/testSupport';
@@ -178,6 +179,48 @@ describe.each(sides)('US-0088 $name rates after the work', ({ name, render, make
     expect(screen.getByText('Automatic')).toBeTruthy();
     expect(screen.getByText('No answer')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Submit rating' })).toBeNull();
+  });
+
+  it('US-0095 AC3 shows the auto-rating date while I owe a rating', async () => {
+    detail = () => json(200, make('done', { ratingDueAt: '2026-12-22T10:00:00Z' }));
+    await render();
+    expect(await screen.findByText(`If you don't rate by ${formatDate('2026-12-22T10:00:00Z')}, we'll give 5 stars for you.`)).toBeTruthy();
+  });
+
+  it('US-0095 AC3 without a due date the notice is absent', async () => {
+    await render();
+    await screen.findByText(`Rate ${other}`);
+    expect(screen.queryByText(/we'll give 5 stars/)).toBeNull();
+  });
+
+  it('US-0095 AC3 waiting text names the date after I rated', async () => {
+    detail = () => json(200, make('done', { myRating: mine, ratingDueAt: '2026-12-22T10:00:00Z' }));
+    await render();
+    expect(
+      await screen.findByText(`You'll see ${other}'s rating once they have rated you too, or by ${formatDate('2026-12-22T10:00:00Z')} at the latest.`),
+    ).toBeTruthy();
+  });
+
+  it('US-0095 AC5 labels an automatic rating by the flag, even with another comment, for both ratings', async () => {
+    detail = () =>
+      json(200, make('closed', {
+        myRating: { stars: 5, comment: 'Thanks a lot', isAutomatic: true },
+        otherRating: { stars: 5, comment: 'Thanks a lot', isAutomatic: true },
+      }));
+    await render();
+    expect(await screen.findAllByText('Automatic')).toHaveLength(2);
+    expect(screen.getAllByText('Thanks a lot')).toHaveLength(2);
+  });
+
+  it('US-0095 AC5 a comment equal to the automatic text without the flag is not labelled', async () => {
+    detail = () =>
+      json(200, make('closed', {
+        myRating: { stars: 5, comment: 'Automatic rating', isAutomatic: false },
+        otherRating: theirs,
+      }));
+    await render();
+    expect(await screen.findByText('Automatic rating')).toBeTruthy();
+    expect(screen.queryByText('Automatic')).toBeNull();
   });
 
   it('US-0090 the second rating closes the job: Closed, both ratings, banner', async () => {

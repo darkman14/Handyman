@@ -283,7 +283,7 @@ test.describe('US-0088 client and worker rate each other', () => {
     await expect(page.getByRole('heading', { name: 'Your rating', exact: true }).filter({ visible: true })).toBeVisible();
     await expect(readStars(page, 4)).toBeVisible();
     await expect(txt(page, 'Came on time')).toBeVisible();
-    await expect(txt(page, "You'll see Nikola's rating once they have rated you too.")).toBeVisible();
+    await expect(txt(page, new RegExp(`^You'll see Nikola's rating once they have rated you too, or by [A-Z][a-z]{2} \\d{1,2}, \\d{4} at the latest\\.$`), false)).toBeVisible();
     await expect(txt(page, SENT)).toBeVisible();
     await expect(txt(page, 'Finished')).toBeVisible();
     await expect(txt(page, 'Closed')).toHaveCount(0);
@@ -294,7 +294,7 @@ test.describe('US-0088 client and worker rate each other', () => {
     await expect(page.getByRole('heading', { name: 'Your rating', exact: true }).filter({ visible: true })).toBeVisible();
     await expect(readStars(page, 4)).toBeVisible();
     await expect(txt(page, 'Came on time')).toBeVisible();
-    await expect(txt(page, "You'll see Nikola's rating once they have rated you too.")).toBeVisible();
+    await expect(txt(page, new RegExp(`^You'll see Nikola's rating once they have rated you too, or by [A-Z][a-z]{2} \\d{1,2}, \\d{4} at the latest\\.$`), false)).toBeVisible();
     await expect(txt(page, 'Finished')).toBeVisible();
     await expect(submitBtn(page)).toHaveCount(0);
     await expect(rateHeading(page, 'Nikola')).toHaveCount(0);
@@ -311,12 +311,12 @@ test.describe('US-0088 client and worker rate each other', () => {
     await expect(page.getByRole('heading', { name: 'Your rating', exact: true }).filter({ visible: true })).toBeVisible();
     await expect(readStars(page, 2)).toBeVisible();
     await expect(txt(page, 'Door was locked')).toBeVisible();
-    await expect(txt(page, "You'll see Ana's rating once they have rated you too.")).toBeVisible();
+    await expect(txt(page, new RegExp(`^You'll see Ana's rating once they have rated you too, or by [A-Z][a-z]{2} \\d{1,2}, \\d{4} at the latest\\.$`), false)).toBeVisible();
     await expect(txt(page, SENT)).toBeVisible();
     await expect(submitBtn(page)).toHaveCount(0);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Your rating', exact: true }).filter({ visible: true })).toBeVisible();
-    await expect(txt(page, "You'll see Ana's rating once they have rated you too.")).toBeVisible();
+    await expect(txt(page, new RegExp(`^You'll see Ana's rating once they have rated you too, or by [A-Z][a-z]{2} \\d{1,2}, \\d{4} at the latest\\.$`), false)).toBeVisible();
     await expect(starGroup(page)).toHaveCount(0);
     await expect(submitBtn(page)).toHaveCount(0);
   });

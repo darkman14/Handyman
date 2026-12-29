@@ -90,7 +90,7 @@ public static class JobPhotoRules
 public static class ClientJobProjection
 {
     private sealed record JobRow(Guid Id, Guid ClientId, int Number, string Title, string Description, int TradeId, int AreaId, string Street,
-        string HouseNumber, string? Entrance, string? Floor, string? Apartment, string? AddressNote, JobStatus Status, DateTimeOffset CreatedAt, Guid? CancelledById);
+        string HouseNumber, string? Entrance, string? Floor, string? Apartment, string? AddressNote, JobStatus Status, DateTimeOffset CreatedAt, Guid? CancelledById, DateTimeOffset? FinishedAt);
 
     /// <summary>Photos are signed and filled in only when <paramref name="storage"/> is given (single job); else Photos is null.
     /// The hired worker's phone is added (accepted bid, job Assigned or Done) only for a single job, i.e. when storage is given.</summary>
@@ -102,7 +102,7 @@ public static class ClientJobProjection
         IQueryable<Bid> bidSet, IQueryable<User> userSet, IQueryable<Rating> ratingSet, IQueryable<Job> orderedJobs, IBlobStorage? storage, ILogger? log, CancellationToken ct)
     {
         var rows = await orderedJobs.Select(j => new JobRow(j.Id, j.ClientId, j.Number, j.Title, j.Description, j.TradeId, j.AreaId, j.Street,
-            j.HouseNumber, j.Entrance, j.Floor, j.Apartment, j.AddressNote, j.Status, j.CreatedAt, j.CancelledById)).ToListAsync(ct);
+            j.HouseNumber, j.Entrance, j.Floor, j.Apartment, j.AddressNote, j.Status, j.CreatedAt, j.CancelledById, j.FinishedAt)).ToListAsync(ct);
         if (rows.Count == 0) return [];
 
         var jobIds = rows.Select(r => r.Id).ToList();
@@ -158,7 +158,7 @@ public static class ClientJobProjection
                 r.HouseNumber, r.Entrance, r.Floor, r.Apartment, r.AddressNote, r.Status.ToString().ToLowerInvariant(), r.CreatedAt,
                 photos.Count, signed, bids.Count, bids,
                 r.Status == JobStatus.Cancelled && r.CancelledById is { } by ? (by == r.ClientId ? "client" : "worker") : null,
-                mine, other));
+                mine, other, Job.RatingDueAt(r.Status, r.FinishedAt)));
         }
         return result;
     }

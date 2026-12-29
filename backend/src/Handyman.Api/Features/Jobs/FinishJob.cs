@@ -20,9 +20,11 @@ public sealed class FinishJobHandler : ICommandHandler<FinishJobCommand, object>
     private readonly AppDbContext _db;
     private readonly IBlobStorage _storage;
     private readonly ILogger<FinishJobHandler> _log;
+    private readonly TimeProvider _clock;
 
-    public FinishJobHandler(AppDbContext db, IBlobStorage storage, ILogger<FinishJobHandler> log)
+    public FinishJobHandler(AppDbContext db, IBlobStorage storage, ILogger<FinishJobHandler> log, TimeProvider clock)
     {
+        _clock = clock;
         _db = db;
         _storage = storage;
         _log = log;
@@ -44,7 +46,7 @@ public sealed class FinishJobHandler : ICommandHandler<FinishJobCommand, object>
     {
         var job = await _db.Jobs.FirstOrDefaultAsync(j => j.Id == command.JobId && j.ClientId == command.UserId, ct)
             ?? throw new NotFoundException("job");
-        job.Finish(DateTimeOffset.UtcNow);
+        job.Finish(_clock.GetUtcNow());
         await _db.SaveChangesAsync(ct);
 
         var answer = await ClientJobProjection.Load(_db.Trades, _db.Areas, _db.JobPhotos, _db.Bids, _db.Users, _db.Ratings,
@@ -62,7 +64,7 @@ public sealed class FinishJobHandler : ICommandHandler<FinishJobCommand, object>
         var hired = bid is not null && job.AcceptedBidId == bid.Id && bid.Status == BidStatus.Accepted;
         if (!hired) throw new NotFoundException("job");
 
-        job.Finish(DateTimeOffset.UtcNow);
+        job.Finish(_clock.GetUtcNow());
         await _db.SaveChangesAsync(ct);
         return await WorkerJobProjection.Build(job, bid!, _db.Trades, _db.Areas, _db.JobPhotos, _db.Jobs, _db.Users, _db.Ratings, _storage, _log, ct);
     }

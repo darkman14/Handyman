@@ -36,6 +36,13 @@ public class Job
 
     public const int MaxPhotos = 5;
 
+    /// <summary>A missing rating is given automatically this long after the job became Done (US-0095).</summary>
+    public static readonly TimeSpan AutoRatingAfter = TimeSpan.FromDays(14);
+
+    /// <summary>When the automatic rating is due: FinishedAt + 14 days (UTC), only while the job is Done; null otherwise.</summary>
+    public static DateTimeOffset? RatingDueAt(JobStatus status, DateTimeOffset? finishedAt) =>
+        status == JobStatus.Done && finishedAt is { } f ? f.ToUniversalTime() + AutoRatingAfter : null;
+
     private static DateTimeOffset TruncateToMicroseconds(DateTimeOffset time)
     {
         var utc = time.ToUniversalTime();
@@ -123,6 +130,55 @@ public class Job
     public Rating AddRating(Guid raterId, int stars, string? comment, DateTimeOffset now,
         Bid acceptedBid, IEnumerable<Rating> jobRatings)
     {
+        var ratings = jobRatings.ToList();
+        var rating = NewRating(raterId, stars, comment, now, false, acceptedBid, ratings);
+        if (ratings.Any(r => r.RaterId == rating.RateeId))
+            Close(now);
+        return rating;
+    }
+
+    /// <summary>The exact comment of a rating given automatically (US-0095). The flag, never this text, marks a rating as automatic.</summary>
+    public const string AutomaticComment = "Automatically rated: no rating was left within 14 days.";
+    public const int AutomaticStars = 5;
+
+    /// <summary>True when the job is Done and 14 days have passed since it became Done (exactly 14 days counts).</summary>
+    public bool IsRatingOverdue(DateTimeOffset now) =>
+        Status == JobStatus.Done && FinishedAt is { } f && f + AutoRatingAfter <= now;
+
+    /// <summary>
+    /// Done and overdue -> Closed: every missing rating (client's and/or worker's) is created with 5 stars, the fixed comment and
+    /// IsAutomatic = true; an existing rating is left as it is. Returns only the new ratings; the caller adds them to the context.
+    /// Same arguments as <see cref="AddRating"/>. Nothing changes on a refusal (job_not_done, rating_not_due).
+    /// </summary>
+    public IReadOnlyList<Rating> AddAutomaticRatings(DateTimeOffset now, Bid acceptedBid, IEnumerable<Rating> jobRatings)
+    {
+        if (Status != JobStatus.Done)
+            throw new DomainException("job_not_done", $"Job is {Status}; only a Done job can be rated.");
+        if (!IsRatingOverdue(now))
+            throw new DomainException("rating_not_due", "The 14 days have not passed yet.");
+
+        var ratings = jobRatings.ToList();
+        var created = new List<Rating>();
+        foreach (var raterId in new[] { ClientId, acceptedBid.WorkerId })
+        {
+            if (ratings.Any(r => r.RaterId == raterId)) continue;
+            var rating = NewRating(raterId, AutomaticStars, AutomaticComment, now, true, acceptedBid, ratings);
+            ratings.Add(rating);
+            created.Add(rating);
+        }
+        Close(now);
+        return created;
+    }
+
+    private void Close(DateTimeOffset now)
+    {
+        Status = JobStatus.Closed;
+        ClosedAt = now.ToUniversalTime();
+    }
+
+    /// <summary>Checks everything about a new rating and builds it; changes nothing on the job.</summary>
+    private Rating NewRating(Guid raterId, int stars, string? comment, DateTimeOffset now, bool isAutomatic, Bid acceptedBid, List<Rating> ratings)
+    {
         if (Status != JobStatus.Done)
             throw new DomainException("job_not_done", $"Job is {Status}; only a Done job can be rated.");
         if (acceptedBid.JobId != Id || acceptedBid.Id != AcceptedBidId)
@@ -136,14 +192,12 @@ public class Job
 
         if (stars is < 1 or > 5)
             throw new DomainException("invalid_stars", "Stars must be between 1 and 5.");
-
-        var ratings = jobRatings.ToList();
         if (ratings.Any(r => r.JobId != Id))
             throw new DomainException("rating_job_mismatch", "A rating in the list belongs to another job.");
         if (ratings.Any(r => r.RaterId == raterId))
             throw new DomainException("already_rated", "This user has already rated the job.");
 
-        var rating = new Rating
+        return new Rating
         {
             Id = Guid.NewGuid(),
             JobId = Id,
@@ -152,14 +206,8 @@ public class Job
             Stars = stars,
             Comment = comment,
             CreatedAt = now.ToUniversalTime(),
+            IsAutomatic = isAutomatic,
         };
-
-        if (ratings.Any(r => r.RaterId == rateeId))
-        {
-            Status = JobStatus.Closed;
-            ClosedAt = now.ToUniversalTime();
-        }
-        return rating;
     }
 
     /// <summary>

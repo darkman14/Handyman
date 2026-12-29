@@ -19,6 +19,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public FakeBlobStorage Blobs { get; } = new();
 
+    /// <summary>The API's clock: real time until a test moves it. Replaces TimeProvider in the host.</summary>
+    public TestClock Clock { get; } = new();
+
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -45,6 +48,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             ["Supabase:Issuer"] = "",
             // A developer's appsettings.Local.json has Seed:Enabled=true; the seeder must never run in the general test host.
             ["Seed:Enabled"] = "false",
+            // The hourly automatic rating must not close jobs behind other tests' backs; tests run AutoRatingRunner themselves.
+            ["AutoRating:Enabled"] = "false",
         }));
 
         builder.ConfigureServices(services =>
@@ -53,6 +58,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             services.AddTransient<Microsoft.AspNetCore.Hosting.IStartupFilter, TestErrorEndpointsStartupFilter>();
             services.RemoveAll<IBlobStorage>();
             services.AddSingleton<IBlobStorage>(Blobs);
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(Clock);
         });
     }
 

@@ -12,6 +12,7 @@ namespace Handyman.Api.Features.Jobs;
 /// MyRating is the caller's rating once given (Done or Closed); OtherRating (the hired worker's) only when both exist (Closed). Keys absent otherwise, never null.
 /// The hired worker's first name for "Rate Jelena" comes from the accepted bid in Bids (first word of WorkerName); the accepted bid always stays in Bids.
 /// CancelledBy is "client" (the caller) or "worker" (the hired worker; the page names them from the accepted bid) once the job is cancelled; the key is absent otherwise.
+/// RatingDueAt (UTC) = finished time + 14 days, when a missing rating is given automatically; only while the job is Done, absent otherwise. Same value for both sides.
 /// </summary>
 public sealed record ClientJobResponse(
     Guid Id,
@@ -37,7 +38,9 @@ public sealed record ClientJobResponse(
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     RatingResponse? MyRating = null,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    RatingResponse? OtherRating = null);
+    RatingResponse? OtherRating = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    DateTimeOffset? RatingDueAt = null);
 
 /// <summary>Status is "active", "accepted" or "rejected". Rating average is null when the worker has no ratings.
 /// WorkerPhone (E.164) is not serialized unless this is the accepted bid and the job is Assigned or Done.</summary>

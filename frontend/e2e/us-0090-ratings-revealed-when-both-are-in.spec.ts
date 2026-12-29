@@ -13,7 +13,7 @@ let before: Avg;
 
 const H = (page: Page, name: string) => page.getByRole('heading', { name, exact: true }).filter({ visible: true });
 const callAny = (page: Page) => page.getByRole('link', { name: /^Call /i }).or(page.getByRole('button', { name: /^Call /i })).filter({ visible: true });
-const WAIT = (n: string) => `You'll see ${n}'s rating once they have rated you too.`;
+const WAIT = (n: string) => new RegExp(`^You'll see ${n}'s rating once they have rated you too, or by [A-Z][a-z]{2} \\d{1,2}, \\d{4} at the latest\\.$`);
 
 /** Raw text of GET /api/jobs/<id>, /api/jobs/mine and /api/me as the signed-in page sees them. */
 async function rawViews(page: Page, id: string) {
@@ -47,7 +47,7 @@ test.describe('US-0090 ratings are revealed only when both are in', () => {
       await expect(H(w.page, 'Your rating')).toBeVisible();
       await expect(readStars(w.page, 1)).toBeVisible();
       await expect(txt(w.page, 'zzNikolaSecretComment')).toBeVisible();
-      await expect(txt(w.page, WAIT('Ana'))).toBeVisible();
+      await expect(txt(w.page, WAIT('Ana'), false)).toBeVisible();
 
       const got = a.page.waitForResponse((x) => x.url().endsWith(`/api/jobs/${f.id}`) && x.request().method() === 'GET');
       await openClient(a.page, f.id);
@@ -98,7 +98,7 @@ test.describe('US-0090 ratings are revealed only when both are in', () => {
       await expect(txt(a.page, 'zzNikolaSecretComment')).toBeVisible();
       await expect(starGroup(a.page)).toHaveCount(0);
       await expect(submitBtn(a.page)).toHaveCount(0);
-      await expect(txt(a.page, WAIT('Nikola'))).toHaveCount(0);
+      await expect(txt(a.page, WAIT('Nikola'), false)).toHaveCount(0);
       expect(status88(f.id)).toBe('Closed');
       await a.page.reload();
       await expect(txt(a.page, 'Closed')).toBeVisible();
@@ -136,7 +136,7 @@ test.describe('US-0090 ratings are revealed only when both are in', () => {
       await openClient(a.page, f.id);
       await pick(a.page, 5); // no comment
       await submit(a.page);
-      await expect(txt(a.page, WAIT('Nikola'))).toBeVisible();
+      await expect(txt(a.page, WAIT('Nikola'), false)).toBeVisible();
       await openWorker(w.page, f);
       await expect(rateHeading(w.page, 'Ana')).toBeVisible();
       await expect(txt(w.page, "Ana's rating")).toHaveCount(0);
