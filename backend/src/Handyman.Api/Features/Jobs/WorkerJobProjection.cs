@@ -38,7 +38,7 @@ public static class WorkerJobProjection
             var jobRatings = await ratings.Where(r => r.JobId == job.Id).ToListAsync(ct);
             var (mine, other) = RatingViews.For(bid!.WorkerId, job.Status, jobRatings);
             var firstName = await users.Where(u => u.Id == job.ClientId).Select(u => u.Name).FirstAsync(ct);
-            response = response with { MyRating = mine, OtherRating = other, ClientFirstName = FirstWord(firstName) };
+            response = response with { MyRating = mine, OtherRating = other, RatingDueAt = Job.RatingDueAt(job.Status, job.FinishedAt), ClientFirstName = FirstWord(firstName) };
         }
 
         // Full address and the client's contact: only the hired worker, only while Assigned or Done (E06 Q2, Q3).

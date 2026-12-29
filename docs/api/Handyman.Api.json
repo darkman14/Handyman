@@ -1546,6 +1546,13 @@
                 "$ref": "#/components/schemas/RatingResponse"
               }
             ]
+          },
+          "ratingDueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -2297,6 +2304,13 @@
                 "$ref": "#/components/schemas/RatingResponse"
               }
             ]
+          },
+          "ratingDueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       }

@@ -362,6 +362,8 @@ export interface components {
             cancelledBy?: null | string;
             myRating?: null | components["schemas"]["RatingResponse"];
             otherRating?: null | components["schemas"]["RatingResponse"];
+            /** Format: date-time */
+            ratingDueAt?: null | string;
         };
         ConfirmJobPhotoRequest: {
             path: string;
@@ -528,6 +530,8 @@ export interface components {
             clientFirstName?: null | string;
             myRating?: null | components["schemas"]["RatingResponse"];
             otherRating?: null | components["schemas"]["RatingResponse"];
+            /** Format: date-time */
+            ratingDueAt?: null | string;
         };
     };
     responses: never;

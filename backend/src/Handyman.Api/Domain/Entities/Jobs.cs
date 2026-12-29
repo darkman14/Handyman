@@ -36,6 +36,13 @@ public class Job
 
     public const int MaxPhotos = 5;
 
+    /// <summary>A missing rating is given automatically this long after the job became Done (US-0095).</summary>
+    public static readonly TimeSpan AutoRatingAfter = TimeSpan.FromDays(14);
+
+    /// <summary>When the automatic rating is due: FinishedAt + 14 days (UTC), only while the job is Done; null otherwise.</summary>
+    public static DateTimeOffset? RatingDueAt(JobStatus status, DateTimeOffset? finishedAt) =>
+        status == JobStatus.Done && finishedAt is { } f ? f.ToUniversalTime() + AutoRatingAfter : null;
+
     private static DateTimeOffset TruncateToMicroseconds(DateTimeOffset time)
     {
         var utc = time.ToUniversalTime();

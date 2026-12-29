@@ -3,7 +3,7 @@ id: US-0095
 title: A missing rating is given automatically after 14 days
 epic: E07
 feature: F07.2
-status: ready
+status: in-progress
 ---
 
 ## Story
@@ -49,7 +49,15 @@ As a client or a worker whose other side never rates, I want the job to close by
 - Depends on US-0088, US-0090 and US-0091.
 
 ## API contract
-<Filled by backend-dev in contract mode: endpoints, request/response shapes, error codes.>
+No new endpoints, no new error codes. The automatic run is a background service with no HTTP surface. Contract changes (decisions follow epic Q14/Q15/Q16 recommendations):
+
+- `RatingResponse` (inside `myRating` / `otherRating`, unchanged): `{ stars, comment, isAutomatic }`. An automatic rating has `isAutomatic: true`, stars 5 and the fixed comment; the app labels "Automatic" by the flag only. Same JSON for both people (AC3).
+- New field `ratingDueAt` (ISO 8601 UTC, `finished_at + 14 days`, to the second) on:
+  - `ClientJobResponse` (GET /api/jobs/mine items, GET /api/jobs/{id}, POST /api/jobs, hire answer),
+  - `WorkerJobResponse` (GET /api/jobs/{id}), only for the hired worker.
+  - Present only while the job status is `done`; the key is absent (never null) for every other status, so after the automatic close it disappears and the ratings show instead. Use it for the form text (AC5: "If you don't rate by <date>, we'll give 5 stars for you.") and for the waiting text after rating. Same value for both sides.
+- Q14: the run also closes jobs where a side is blocked; Q16: jobs already Done (also seeded) are counted from `finished_at`, so `ratingDueAt` is set for them too (can be in the past until the next run).
+- Rating endpoint: `POST /api/jobs/{id}/rating` unchanged. If the automatic rating was stored first, it answers `409 already_rated` (AC4).
 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
