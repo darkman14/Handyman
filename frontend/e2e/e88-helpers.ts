@@ -36,12 +36,14 @@ export function mkJob(
     trade?: string;
     areaId?: number;
     street?: string;
+    /** Full title; default is `QA e88 <key>`. */
+    title?: string;
   } = {},
 ): Fixture {
   const client = o.client ?? ANA;
   const hired = o.hired ?? NIKOLA;
   const status = o.status ?? 'Done';
-  const title = `${P88} ${key}`;
+  const title = o.title ?? `${P88} ${key}`;
   const jid = randomUUID();
   const bid = randomUUID();
   const done = status === 'Done' || status === 'Closed';

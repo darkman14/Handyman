@@ -3,7 +3,7 @@ id: US-0095
 title: A missing rating is given automatically after 14 days
 epic: E07
 feature: F07.2
-status: in-progress
+status: done
 ---
 
 ## Story
@@ -62,11 +62,13 @@ No new endpoints, no new error codes. The automatic run is a background service 
 ## QA results
 | Criterion | API (qa-api) | App (qa-app) |
 | --- | --- | --- |
-| AC1 | | |
-| AC2 | | |
-| AC3 | | |
-| AC4 | | |
-| AC5 | | |
+| AC1 | pass (api): US_0095_AutomaticRatingTests AC1_* (own rating kept, both missing, exactly 14 days vs one second before, blocked sides, untouched statuses); US_0095_QaAdversarialTests One_microsecond_before_14_days_is_not_overdue, Own_rating_after_the_due_moment_but_before_the_run_is_accepted_as_a_normal_rating; live on 5080 with the real service (client rated 2, worker missing: auto 5 stars + comment + flag, own rating unchanged; neither rated: both auto; job 3 min short of 14 days untouched, closed by the next run when due) | n/a (no UI) |
+| AC2 | pass (api): AC2_* tests, Averages_add_to_the_existing_ratings_of_the_people, Blocked_user_gets_the_rating_counted...; live: Closed with closed_at, rating_sum/count moved once per ratee, worker view has no house number, client can post again (no rating_pending) | n/a here; the closed job shows no form and no due text (covered by AC3 tests) |
+| AC3 | pass (api): AC3_Both_people_see_both_ratings_with_the_same_automatic_flags, AC3_A_person_typing_exactly_the_automatic_comment_is_not_flagged, A_person_typing_the_automatic_comment_does_not_stop_the_other_side...; live: client and worker JSON mirror each other, isAutomatic true only on the system rating | pass: us-0095 "AC3 both automatic", "AC3 one rated, other automatic", "AC3 label follows the flag", "AC3 phone width and dark mode", "AC3 desktop width" |
+| AC4 | pass (api): AC4_* (25-round person vs run, 5 rounds of 3 runners), Both_people_rating_at_the_same_moment_as_two_runs_give_each_side_exactly_one_rating (20 rounds), After_the_automatic_close_every_try_to_rate_is_409_already_rated_or_404; full suite 1650 green | n/a (API concurrency) |
+| AC5 | pass (api part): RatingDueAt_* tests (finished+14 d for client and hired worker, same value, absent for assigned/cancelled/closed, strangers, admin, rejected worker), live ratingDueAt present while done and absent after the auto close | pass: us-0095 "AC5 the form says the due date in the device time zone...", "AC5 keyboard and phone width..." |
 
 ## Dev notes
 - Backend: `Features/Jobs/AutoRating.cs` holds `AutoRatingRunner` (one pass, batches, own transaction + `JobLock.Take` per job, failed jobs skipped for the rest of the pass and retried next run) and `AutoRatingService` (BackgroundService: first run after `AutoRating:StartupDelay` default 30 s, then every `AutoRating:Interval` default 1 h; `AutoRating:Enabled`, `AutoRating:BatchSize` default 100). Domain: `Job.AddAutomaticRatings`, `Job.IsRatingOverdue`. Averages shared with RateJob via `RatingAverages.Apply`. Clock is `TimeProvider` (tests replace it with `TestClock`; `ApiFactory` disables the service and exposes `factory.Clock`).
+
+- e2e `us-0095-automatic-rating.spec.ts` needs the dev API started with `AutoRating__Interval=00:01:00 AutoRating__StartupDelay=00:00:10 ./scripts/dev-up.sh --yes` (the real service closes the fixtures); restart without those variables afterwards. Run it after, not together with, the US-0088 and US-0090 specs.

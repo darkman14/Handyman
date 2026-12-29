@@ -64,7 +64,7 @@
 | US-0092 | See rating averages on my profile and on bids | E07 | ready |
 | US-0093 | Home shows which finished job I still have to rate | E07 | ready |
 | US-0094 | Request and bid forms say up front that a rating is due | E07 | ready |
-| US-0095 | A missing rating is given automatically after 14 days | E07 | in-progress |
+| US-0095 | A missing rating is given automatically after 14 days | E07 | done |
 | US-0096 | Hired worker cancels a job they can't do | E07 | done |
 | BUG-0001 | Referral code uniqueness bypassed by tab/nbsp/newline padding (US-0012 AC4) | E01 | fixed |
 | BUG-0002 | ReadDbContext writes via ExecuteUpdate/ExecuteDelete/ExecuteSql (US-0016 AC4, medium) | E01 | fixed |
