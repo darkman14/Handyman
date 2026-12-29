@@ -196,6 +196,7 @@ function JobDetails({ job }: { job: ClientJob }) {
           status={job.status}
           myRating={job.myRating}
           otherRating={job.otherRating}
+          ratingDueAt={job.ratingDueAt}
           otherName={hired ? firstName(hired.workerName) : ''}
         />
 

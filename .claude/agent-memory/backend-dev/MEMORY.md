@@ -1,3 +1,4 @@
 - [ApiFactory vs appsettings.Local.json](feedback_apifactory_local_json.md) — test host config must be overridden via ConfigureAppConfiguration, else tests hit the dev DB
 - [Rating endpoint design](project_rating_design.md) — averages via atomic SQL on close, body read last, test-data gotchas
 - [Docker in WSL for tests](project_docker_wsl_tests.md) — start dockerd in WSL (kept alive) before dotnet test, else ~970 instant failures
+- [Auto rating design](project_auto_rating.md) — AutoRatingRunner + TimeProvider/TestClock, how tests drive the run

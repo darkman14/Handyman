@@ -122,6 +122,7 @@ function JobPage({ job, onRefresh, refreshing }: { job: WorkerJob; onRefresh: ()
             status={job.status}
             myRating={job.myRating}
             otherRating={job.otherRating}
+            ratingDueAt={job.ratingDueAt}
             otherName={job.clientFirstName?.trim() || clientFirst}
           />
         ) : null}

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { components } from '@/api/schema';
 import { ApiError } from '@/api/client';
-import { fill } from '@/features/requests/requestUtils';
+import { fill, formatDate } from '@/features/requests/requestUtils';
 import { en } from '@/i18n/en';
 import { Banner, Button, Stars, Text, TextField, useTheme } from '@/ui';
 import { useRateJob } from './useRateJob';
@@ -17,6 +17,8 @@ type Props = {
   status: string;
   myRating?: Rating | null;
   otherRating?: Rating | null;
+  /** ISO UTC; present only while the job is done. */
+  ratingDueAt?: string | null;
   /** First name of the other person; empty when unknown. */
   otherName: string;
 };
@@ -27,14 +29,16 @@ function RatingView({ title, rating }: { title?: string; rating: Rating }) {
   return (
     <View style={{ gap: spacing.xs }}>
       {title ? <Text variant="label">{title}</Text> : null}
-      <Stars value={Number(rating.stars)} />
-      {rating.isAutomatic ? <Text muted>{t.automatic}</Text> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <Stars value={Number(rating.stars)} />
+        {rating.isAutomatic ? <Text muted>{t.automatic}</Text> : null}
+      </View>
       {comment ? <Text>{comment}</Text> : null}
     </View>
   );
 }
 
-function RateForm({ jobId, side, otherName, onSent }: { jobId: string; side: 'client' | 'worker'; otherName: string; onSent: () => void }) {
+function RateForm({ jobId, side, otherName, dueAt, onSent }: { jobId: string; side: 'client' | 'worker'; otherName: string; dueAt?: string; onSent: () => void }) {
   const { spacing } = useTheme();
   const rate = useRateJob(jobId, side);
   const [stars, setStars] = useState(0);
@@ -78,6 +82,7 @@ function RateForm({ jobId, side, otherName, onSent }: { jobId: string; side: 'cl
         }}
       />
       {starsError ? <Text tone="danger" role="alert">{starsError}</Text> : null}
+      {dueAt ? <Text muted>{fill(t.dueNotice, { date: formatDate(dueAt) })}</Text> : null}
       <TextField
         label={t.comment}
         value={comment}
@@ -96,13 +101,14 @@ function RateForm({ jobId, side, otherName, onSent }: { jobId: string; side: 'cl
 }
 
 /** US-0088/0090: the rating form while the job is Done and unrated, then my rating, then both ratings once Closed. */
-export function RatingSection({ jobId, side, status, myRating, otherRating, otherName }: Props) {
+export function RatingSection({ jobId, side, status, myRating, otherRating, otherName, ratingDueAt }: Props) {
+  const dueAt = ratingDueAt || undefined;
   const { spacing } = useTheme();
   const [sent, setSent] = useState(false);
   const name = otherName || t.otherFallback;
   const banner = sent ? <Banner message={t.sent} /> : null;
 
-  if (status === 'done' && !myRating) return <RateForm jobId={jobId} side={side} otherName={name} onSent={() => setSent(true)} />;
+  if (status === 'done' && !myRating) return <RateForm jobId={jobId} side={side} otherName={name} dueAt={dueAt} onSent={() => setSent(true)} />;
   if (!myRating) return null;
   if (otherRating) {
     return (
@@ -119,7 +125,9 @@ export function RatingSection({ jobId, side, status, myRating, otherRating, othe
       {banner}
       <Text variant="heading" role="header">{t.yours}</Text>
       <RatingView rating={myRating} />
-      {status === 'done' ? <Text muted>{fill(t.waiting, { name })}</Text> : null}
+      {status === 'done' ? (
+        <Text muted>{dueAt ? fill(t.waitingBy, { name, date: formatDate(dueAt) }) : fill(t.waiting, { name })}</Text>
+      ) : null}
     </View>
   );
 }

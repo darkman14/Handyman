@@ -3,6 +3,8 @@ using Handyman.Api.Auth;
 using Handyman.Api.Cqrs;
 using Handyman.Api.Data;
 using Handyman.Api.Data.Seed;
+using Handyman.Api.Features.Jobs;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Handyman.Api.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -36,6 +38,10 @@ builder.Services.AddDbContext<ReadDbContext>(options =>
         .AddInterceptors(new ReadOnlySessionInterceptor())
         .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
 builder.Services.AddCqrs(typeof(Program).Assembly);
+builder.Services.TryAddSingleton(TimeProvider.System); // tests replace it to move time
+builder.Services.Configure<AutoRatingOptions>(builder.Configuration.GetSection(AutoRatingOptions.Section));
+builder.Services.AddSingleton<AutoRatingRunner>();
+if (!isDocGeneration) builder.Services.AddHostedService<AutoRatingService>();
 builder.Services.AddHttpClient<IBlobStorage, SupabaseStorage>();
 builder.Services.AddSupabaseJwt();
 builder.Services.AddHttpClient<ISupabaseAdminClient, SupabaseAdminClient>();

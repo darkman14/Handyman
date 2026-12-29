@@ -34,12 +34,14 @@ public sealed class RateJobHandler : ICommandHandler<RateJobCommand, object>
     private readonly AppDbContext _db;
     private readonly IBlobStorage _storage;
     private readonly ILogger<RateJobHandler> _log;
+    private readonly TimeProvider _clock;
 
-    public RateJobHandler(AppDbContext db, IBlobStorage storage, ILogger<RateJobHandler> log)
+    public RateJobHandler(AppDbContext db, IBlobStorage storage, ILogger<RateJobHandler> log, TimeProvider clock)
     {
         _db = db;
         _storage = storage;
         _log = log;
+        _clock = clock;
     }
 
     public async Task<object> Handle(RateJobCommand command, CancellationToken ct)
@@ -69,19 +71,14 @@ public sealed class RateJobHandler : ICommandHandler<RateJobCommand, object>
         // The body is checked last, so nothing about its shape reveals a job the caller may not see.
         var (stars, comment) = Validate(command.Body.Read(), command.Body.KindOf("stars"));
 
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.GetUtcNow();
         var rating = job.AddRating(command.UserId, stars, comment, now, bid, ratings);
         _db.Ratings.Add(rating);
         await _db.SaveChangesAsync(ct);
 
-        // The second rating closed the job: both averages move now, never before. Atomic increments in this transaction, lowest id first,
-        // so two jobs of the same two people closing together take the row locks in the same order (no deadlock) and no update is lost.
+        // The second rating closed the job: both averages move now, never before.
         if (job.Status == JobStatus.Closed)
-        {
-            foreach (var r in ratings.Append(rating).OrderBy(r => r.RateeId))
-                await _db.Database.ExecuteSqlInterpolatedAsync(
-                    $"UPDATE app.users SET rating_sum = rating_sum + {r.Stars}, rating_count = rating_count + 1 WHERE id = {r.RateeId}", ct);
-        }
+            await RatingAverages.Apply(_db, ratings.Append(rating), ct);
 
         if (isClient)
         {

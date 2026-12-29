@@ -69,3 +69,4 @@ No new endpoints, no new error codes. The automatic run is a background service 
 | AC5 | | |
 
 ## Dev notes
+- Backend: `Features/Jobs/AutoRating.cs` holds `AutoRatingRunner` (one pass, batches, own transaction + `JobLock.Take` per job, failed jobs skipped for the rest of the pass and retried next run) and `AutoRatingService` (BackgroundService: first run after `AutoRating:StartupDelay` default 30 s, then every `AutoRating:Interval` default 1 h; `AutoRating:Enabled`, `AutoRating:BatchSize` default 100). Domain: `Job.AddAutomaticRatings`, `Job.IsRatingOverdue`. Averages shared with RateJob via `RatingAverages.Apply`. Clock is `TimeProvider` (tests replace it with `TestClock`; `ApiFactory` disables the service and exposes `factory.Clock`).

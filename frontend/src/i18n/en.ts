@@ -205,6 +205,8 @@ export const en = {
     error: 'Something went wrong. Try again.',
     sent: 'Rating sent',
     waiting: "You'll see {name}'s rating once they have rated you too.",
+    waitingBy: "You'll see {name}'s rating once they have rated you too, or by {date} at the latest.",
+    dueNotice: "If you don't rate by {date}, we'll give 5 stars for you.",
     ratings: 'Ratings',
     yours: 'Your rating',
     theirs: "{name}'s rating",
